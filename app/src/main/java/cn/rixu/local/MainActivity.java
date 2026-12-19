@@ -15,6 +15,7 @@ import android.view.*;
 import android.webkit.*;
 import android.widget.*;
 import java.io.*;
+import java.util.concurrent.*;
 import org.json.*;
 
 public class MainActivity extends Activity {
@@ -25,6 +26,12 @@ public class MainActivity extends Activity {
     private static volatile java.lang.ref.WeakReference<MainActivity> current=new java.lang.ref.WeakReference<>(null);
     private android.media.MediaPlayer listening;
     private volatile boolean measuring;
+    // WebView blocks JS until a bridge method returns. Only enqueue reads here.
+    private final ExecutorService editorReads=Executors.newSingleThreadExecutor(r->new Thread(r,"editor-reads"));
+    private void readForEditor(Runnable task){
+        try{editorReads.execute(task);}
+        catch(RejectedExecutionException ignored){} // Activity closed during a JS call
+    }
     private final Handler soundHandler=new Handler(Looper.getMainLooper());
     static boolean arrived(JSONObject event){
         MainActivity a=current.get();
@@ -117,7 +124,7 @@ public class MainActivity extends Activity {
     }
     @Override protected void onResume(){super.onResume();current=new java.lang.ref.WeakReference<>(this);resumed=true;web.onResume();if(ready){Store.refresh(this,true);Snooze.refresh(this);}sync();}
     @Override protected void onPause(){resumed=false;silenceSample();web.onPause();super.onPause();}
-    @Override protected void onDestroy(){if(current.get()==this)current.clear();ready=false;pending.clear();frame.removeAllViews();web.destroy();super.onDestroy();}
+    @Override protected void onDestroy(){if(current.get()==this)current.clear();ready=false;editorReads.shutdownNow();pending.clear();frame.removeAllViews();web.destroy();super.onDestroy();}
     @Override public void onBackPressed(){
         if(ready)web.evaluateJavascript("window.goBack && goBack()",v->{if(!"true".equals(v))moveTaskToBack(true);});
         else super.onBackPressed();
@@ -201,11 +208,33 @@ public class MainActivity extends Activity {
         @JavascriptInterface public String tones(){return ToneBank.library(ctx);}
         @JavascriptInterface public boolean usingMedia(boolean enabled){return ToneBank.stream(ctx,enabled)==android.media.AudioManager.STREAM_MUSIC;}
         @JavascriptInterface public boolean quietMode(){return ToneBank.silent(ctx);}
+        @JavascriptInterface public void requestAlertInfo(int id,boolean settings){
+            readForEditor(()->{
+                JSONObject data=new JSONObject();
+                try{
+                    data.put("allowed",allowed()).put("exact",exact()).put("fullAllowed",fullAllowed())
+                        .put("overlayAllowed",overlayAllowed()).put("timerChannelHigh",timerChannelHigh())
+                        .put("alarmMuted",alarmMuted());
+                    if(settings)data.put("report",report());
+                    else data.put("hasMotor",hasMotor()).put("usingMedia",usingMedia(true)).put("quietMode",quietMode());
+                }catch(JSONException|RuntimeException ignored){} // A vendor service can be unavailable.
+                notifyWeb("window.receiveAlertInfo && receiveAlertInfo("+id+","+data+")");
+            });
+        }
+        @JavascriptInterface public void requestToneLibrary(int id){
+            readForEditor(()->{
+                String result=ToneBank.library(ctx);
+                notifyWeb("window.receiveToneLibrary && receiveToneLibrary("+id+","+JSONObject.quote(result)+")");
+            });
+        }
         @JavascriptInterface public void measureTones(){
             if(measuring)return;
             measuring=true;
             new Thread(()->{
-                try{ToneBank.measureDefaults(ctx);notifyWeb("window.refreshTones && refreshTones()");}
+                try{
+                    ToneBank.measureDefaults(ctx);
+                    notifyWeb("window.receiveToneLengths && receiveToneLengths("+ToneBank.alarmMs+","+ToneBank.noticeMs+")");
+                }
                 finally{measuring=false;}
             },"tone-lengths").start();
         }

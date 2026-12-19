@@ -3,7 +3,7 @@
 const assert=require('node:assert/strict'),{chromium}=require('playwright');
 const {pathToFileURL}=require('node:url'),path=require('node:path');
 const app=pathToFileURL(process.env.TEST_INDEX||path.join(__dirname,'../app/src/main/assets/index.html')).href;
-const demo=pathToFileURL(process.env.PREVIEW||path.resolve('Xinghui-3.4.1-preview.html')).href;
+const demo=pathToFileURL(process.env.PREVIEW||path.resolve('Xinghui-3.4.2-preview.html')).href;
 async function test(browser,file,isDemo){
  const p=await browser.newPage({locale:'zh-CN',viewport:{width:390,height:844},isMobile:true,hasTouch:true});
  p.setDefaultTimeout(5000);
@@ -40,7 +40,7 @@ async function test(browser,file,isDemo){
    };
   };
  });
- for(const name of ['首页布局','日程分类','桌面小组件','主题与字体','页面外观与顺序','备份与恢复','回收站','计时历史']){
+ for(const name of ['首页布局','日程分类','计时结束界面','桌面小组件','主题与字体','页面外观与顺序','备份与恢复','回收站','计时历史']){
   const frames=await p.evaluate(t=>trackFrames(()=>[...document.querySelectorAll('main .line')].find(b=>b.querySelector('b')?.textContent===t).click()),name);
   // The sheet slides in once and stays opaque. No remount, reverse or height jump.
   const settled=frames[frames.length-1];
@@ -103,7 +103,7 @@ async function test(browser,file,isDemo){
  }
  await p.reload();await assertUI(`pref().instances.w101.pic&&pref().instances.w201.pic&&pref().widgetNames.w101==='测试plan'&&pref().widgetNames.w201==='测试days'`);
  assert.deepEqual(errors,[]);
- console.log(isDemo?'Preview':'APK UI','8 sheet openings,',count,'tab taps and 480 rapid changes passed');await p.close();
+ console.log(isDemo?'Preview':'APK UI','9 sheet openings,',count,'tab taps and 480 rapid changes passed');await p.close();
 }
 (async()=>{
  const browser=await chromium.launch({executablePath:process.env.CHROME,headless:true,args:['--disable-background-networking','--disable-component-update']});

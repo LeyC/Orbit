@@ -30,23 +30,38 @@ function clockMarkup(a){
  return a.digits==='off'?'':`<div class="zeroFace" ${a.digits==='now'?'data-wallclock':''}>${a.digits==='now'?finishClock():'00:00:00'}</div>`
 }
 function styleFinish(node,a){
- const pic=a.pic&&getPicture(a.pic);
- const paint=pic?`linear-gradient(${a.bg}${Math.round(a.shade*2.55).toString(16).padStart(2,'0')},${a.bg}${Math.round(a.shade*2.55).toString(16).padStart(2,'0')}),url("${pic}")`:`linear-gradient(156deg,${a.second},${a.bg} 84%)`;
+ const key=JSON.stringify([a.bg,a.second,a.shade,a.pic]);
+ if(node.id!=='finishDemo'||node.paintKey!==key){
+  const pic=a.pic&&getPicture(a.pic);
+  const shade=a.bg+Math.round(a.shade*2.55).toString(16).padStart(2,'0');
+  node.style.setProperty('--finishPaint',pic?`linear-gradient(${shade},${shade}),url("${pic}")`:`linear-gradient(156deg,${a.second},${a.bg} 84%)`);
+  node.paintKey=key
+ }
  const family=a.font==='local'?useFont(a.fontKey):a.font==='serif'?'serif':a.font==='mono'?'monospace':'system-ui';
  node.dataset.layout=a.layout;node.dataset.effect=a.effect;
  const on=contrastPair(a.accent,'#ffffff')>contrastPair(a.accent,'#101820')?'#ffffff':'#101820';
- node.style.cssText=`--finishText:${a.fg};--finishAccent:${a.accent};--onFinish:${on};--finishRadius:${a.radius}px;--finishSize:${a.size/100};--finishFont:${family};--finishBg:${a.bg};--finishPaint:${paint}`;
+ for(const [k,v] of Object.entries({finishText:a.fg,finishAccent:a.accent,onFinish:on,finishRadius:a.radius+'px',finishSize:a.size/100,finishFont:family,finishBg:a.bg}))node.style.setProperty('--'+k,v);
 }
 function finishHeading(a,title,detail,brand){
  const text=`<div class="arrivalCopy">${title}<span>${esc(a.message||detail)}</span></div>`;
  return `${a.mark==='none'?'':`<div class="arrivalOrb">${icon(a.mark,36)}</div>`}${a.brand?`<span class="arrivalBrand">${brand}</span>`:''}${a.layout==='poster'?clockMarkup(a)+text:text+clockMarkup(a)}`
 }
-function previewFinish(){
- const box=$('finishDemo');if(!box)return;
+function previewFinish(inside=$('inside')){
+ const box=inside?.querySelector('#finishDemo');if(!box)return;
  const a=arrivalDraft;
- styleFinish(box,a);
- box.innerHTML=`<div class="finishSample">${finishHeading(a,`<strong>${ui('专注阅读','Reading')}</strong>`,endLabel('down'),ui('星回','Xinghui'))}</div><div class="sampleActions"><b>${ui(a.delay+' 分钟后提醒我','Snooze '+a.delay+' min')}</b><span>${esc(a.dismiss||ui('知道了','Dismiss'))}</span></div>`;
- const note=$('contrastFinish');
+ // The slide uses the chosen palette. Read custom media only when it settles.
+ const shown=box.deferMedia?{...a,pic:'',font:a.font==='local'?'sans':a.font}:a;
+ const key=JSON.stringify(shown);
+ if(box.previewKey!==key){
+  styleFinish(box,shown);
+  box.previewKey=key;
+ }
+ const content=JSON.stringify([a.layout,a.mark,a.brand,a.digits,a.message,a.delay,a.dismiss]);
+ if(box.contentKey!==content){
+  box.contentKey=content;
+  box.innerHTML=`<div class="finishSample">${finishHeading(a,`<strong>${ui('专注阅读','Reading')}</strong>`,endLabel('down'),ui('星回','Xinghui'))}</div><div class="sampleActions"><b>${ui(a.delay+' 分钟后提醒我','Snooze '+a.delay+' min')}</b><span>${esc(a.dismiss||ui('知道了','Dismiss'))}</span></div>`;
+ }
+ const note=inside.querySelector('#contrastFinish');
  if(note)note.textContent=(!a.pic&&Math.min(contrastPair(a.fg,a.bg),contrastPair(a.fg,a.second))<3)?ui('文字对比度较低，建议调整文字或背景色。','Low text contrast. Try adjusting the text or background.'):''
 }
 function fullSample(){
@@ -56,14 +71,18 @@ function fullSample(){
 }
 function arrivalStudio(page='style'){
  arrivalDraft=safeArrival(pref().arrival||{});
- const temp=pref().quickAlert||{full:true};
  showSheet('arrivalStyle',ui('计时结束界面','Timer alert screen'),`<div class="finishTop"><button id="finishDemo" onclick="fullSample()" aria-label="${ui('全屏预览','Full preview')}"></button>
  <div class="segments wide" id="finishTabs">${[['style','样式','Style'],['paint','背景','Color'],['text','文字','Text'],['action','操作','Actions'],['quick','临时','Quick']].map(([id,z,e])=>`<button data-tab="${id}" onclick="finishTab('${id}')">${ui(z,e)}</button>`).join('')}</div></div>
  <div id="finishControls"></div>
- <div id="quickConfig" hidden><p class="tip">${ui('仅用于之后启动的临时倒计时。常用计时器沿用各自设置。','Applies to new quick timers. Saved timers keep their own alerts.')}</p>
- <input id="kind" type="hidden" value="down"><input id="name" type="hidden" value="${ui('临时倒计时','Quick timer')}">${alertFields({alert:temp})}</div>`,
- `<button class="secondary" onclick="fullSample()">${icon('expand',17)}${ui('全屏预览','Preview')}</button><button class="primary" onclick="saveArrival()" id="applyArrival">${ui('保存设置','Save')}</button>`);
- syncAlertForm();finishTab(page)
+ <div id="quickConfig" hidden></div>`,
+ `<button class="secondary" onclick="fullSample()">${icon('expand',17)}${ui('全屏预览','Preview')}</button><button class="primary" onclick="saveArrival()" id="applyArrival">${ui('保存设置','Save')}</button>`,inside=>{
+  const box=inside.querySelector('#finishDemo');
+  box.deferMedia=!!(N&&canMove()&&(arrivalDraft.pic||arrivalDraft.font==='local'));
+  finishTab(page,true,inside)
+ });
+ const box=$('finishDemo');
+ if(box.deferMedia)afterSheetMotion(box,()=>{box.deferMedia=false;previewFinish()});
+ if(page==='quick')syncAlertForm()
 }
 function tweakFinish(k,v){arrivalDraft[k]=v;previewFinish()}
 function applyFinishPreset(i){
@@ -104,12 +123,20 @@ function forgetFinish(i){
   if(!save())return false;finishTab('style',false)
  })
 }
-function finishTab(tab,reset=true){
+function finishTab(tab,reset=true,inside=$('inside')){
  arrivalTab=tab;
  if(tab!=='quick')stopSample();
- const root=$('finishControls'),a=arrivalDraft;
- for(const b of $('finishTabs').children){b.classList.toggle('chosen',b.dataset.tab===tab);b.setAttribute('aria-pressed',b.dataset.tab===tab)}
- $('quickConfig').hidden=tab!=='quick';root.hidden=tab==='quick';
+ const root=inside.querySelector('#finishControls'),quick=inside.querySelector('#quickConfig'),a=arrivalDraft;
+ for(const b of inside.querySelector('#finishTabs').children){b.classList.toggle('chosen',b.dataset.tab===tab);b.setAttribute('aria-pressed',b.dataset.tab===tab)}
+ quick.hidden=tab!=='quick';root.hidden=tab==='quick';
+ if(tab==='quick'&&!quick.childElementCount){
+  const temp=pref().quickAlert||{full:true};
+  quick.innerHTML=`<p class="tip">${ui('仅用于之后启动的临时倒计时。常用计时器沿用各自设置。','Applies to new quick timers. Saved timers keep their own alerts.')}</p>
+ <input id="kind" type="hidden" value="down"><input id="name" type="hidden" value="${ui('临时倒计时','Quick timer')}">${alertFields({alert:temp})}`;
+  if(inside.isConnected){
+   quick.querySelectorAll(choiceSelector).forEach(enhanceChoice);
+  }
+ }
  const pick=(k,label,values)=>field(label,dropdown('fin_'+k,values.map(([id,z,e])=>[id,ui(z,e)]),a[k],`tweakFinish('${k}',this.value)`));
  const slider=(k,label,low,high,unit='')=>`<label class="finishSlider"><span>${label}<b>${a[k]}${unit}</b></span><input type="range" id="fin_${k}" min="${low}" max="${high}" value="${a[k]}" oninput="this.previousElementSibling.lastElementChild.textContent=this.value+'${unit}';tweakFinish('${k}',+this.value)"></label>`;
  const palette=(k,label)=>colorField('fin_'+k,label,a[k]);
@@ -135,12 +162,16 @@ function finishTab(tab,reset=true){
  <p class="tip">${ui('设置「−」「+」每次调整的分钟数。系统通知的快捷延迟也会使用上方的默认时长。','Choose how many minutes each tap changes. The notification shortcut also uses your default snooze.')}</p>
  ${navLine('reset',ui('恢复默认界面','Reset appearance'),"arrivalDraft=finishPreset(0);finishTab('style')")}`;
  if(tab==='quick')root.innerHTML='';
- root.querySelectorAll(choiceSelector).forEach(enhanceChoice);previewFinish();
- if(reset)$('inside').scrollTop=0
+ if(inside.isConnected){
+  root.querySelectorAll(choiceSelector).forEach(enhanceChoice);
+  if(tab==='quick')syncAlertForm()
+ }
+ previewFinish(inside);
+ if(reset&&inside.isConnected)inside.scrollTop=0
 }
 function saveArrival(){
  pref().arrival=safeArrival(arrivalDraft);
- pref().quickAlert=editedOptions();
+ if($('quickConfig').childElementCount)pref().quickAlert=editedOptions();
  for(const c of ['bg','second','fg','accent'])rememberColor(arrivalDraft[c]);
  if(!save())return;
  closeSheet();draw();toast(ui('已保存计时结束界面','Alert screen saved'))

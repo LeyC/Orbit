@@ -34,6 +34,16 @@ if(reduced.addEventListener)reduced.addEventListener('change',()=>{if(reduced.ma
 
 // The backdrop dims independently. A sheet stays opaque even during the first frame.
 function isShown(layer){return !layer.hidden&&!layer.hasAttribute('data-exit')}
+// Keep these breakpoints aligned with the centered layouts in app.css.
+const modalCenter=matchMedia('(min-width:680px)'),choicesCenter=matchMedia('(min-width:650px)');
+function centeredLayer(layer){
+ return layer.id==='question'||(layer.id==='modal'&&modalCenter.matches)||(layer.id==='choices'&&choicesCenter.matches)
+}
+function afterSheetMotion(node,run){
+ const a=moving.get(modal.firstElementChild)||moving.get($('inside'));
+ const ready=()=>{if(node.isConnected&&isShown(modal))run()};
+ if(a&&a.finished)a.finished.then(ready,()=>{});else ready()
+}
 function openLayer(layer){
  cancelMove(layer);layer.removeAttribute('data-exit');layer.removeAttribute('aria-hidden');
  layer.hidden=false;
@@ -42,11 +52,9 @@ function openLayer(layer){
  cancelMove(box);
  if(!canMove())return;
  if(layer.id==='focus'){glide(layer,[{opacity:0},{opacity:1}],185);arrive(box,0,20,225);return}
- const style=getComputedStyle(layer);
- const centered=style.alignItems==='center';
+ const centered=centeredLayer(layer);
  const start=centered?'translate3d(0,14px,0) scale(.965)':down('100%');
  const ms=centered?185:255;
- glide(layer,[{backgroundColor:'rgba(14,29,25,0)'},{backgroundColor:style.backgroundColor}],ms);
  glide(box,[{transform:start},{transform:'none'}],ms)
 }
 function closeLayer(layer){
@@ -57,34 +65,26 @@ function closeLayer(layer){
   cancelMove(layer);cancelMove(box);
   layer.hidden=true;layer.innerHTML='';layer.removeAttribute('data-exit');layer.removeAttribute('aria-hidden');
  }
- const style=getComputedStyle(layer),background=style.backgroundColor,centered=style.alignItems==='center';
+ const centered=centeredLayer(layer);
  if(layer.contains(document.activeElement))document.activeElement.blur();
  layer.setAttribute('data-exit','');layer.setAttribute('aria-hidden','true');
  if(!box||!canMove()){clear();return}
- const from=getComputedStyle(box).transform;
+ const from=moving.has(box)?getComputedStyle(box).transform:'none';
  const ms=layer.id==='focus'?170:centered?130:185;
  if(layer.id==='focus'){
   glide(layer,[{opacity:1},{opacity:0}],ms,clear);
   return
  }
  const dest=centered?'translate3d(0,10px,0) scale(.97)':down('100%');
- glide(layer,[{backgroundColor:background},{backgroundColor:'rgba(14,29,25,0)'}],ms);
  glide(box,[{transform:from,opacity:1},{transform:dest,opacity:centered?0:1}],ms,clear,'cubic-bezier(.42,0,.85,.56)')
 }
 function swapSheet(sheet,from,body){
  cancelMove(sheet);
  if(!from||!canMove())return;
- if(sheet.dataset.kind==='widget'){
-  // Lay out the final editor once. Move its surface without resizing the flex
-  // viewport or animating a second scroller underneath the preview.
-  const travel=from.top-sheet.getBoundingClientRect().top;
-  if(travel>1)arrive(sheet,0,travel,travel>24?215:165);
-  else arrive(body,0,8,155); // Equal heights: leave the frame and header still.
-  return
- }
- const fromHeight=from.height,h=sheet.offsetHeight;
- if(Math.abs(h-fromHeight)>1)glide(sheet,[{height:fromHeight+'px'},{height:h+'px'}],220);
- arrive(body,12,0,180)
+ // Settle the flex viewport just once. Only move the surface or its content.
+ const travel=from.top-sheet.getBoundingClientRect().top;
+ if(travel>1)arrive(sheet,0,travel,travel>24?215:165);
+ else arrive(body,0,8,155)
 }
 function showPeriodChange(dir,moveGrid=false){
  const distance=dir*12;

@@ -43,9 +43,10 @@ function widgetMenu(){
  pageTurns.sample=0;
  const ids={plan:widgetIds('plan'),days:widgetIds('days')};
  showSheet('widgetMenu',ui('桌面小组件',"Home screen widgets"),`<p class="tip">${ui("先配置默认样式，再添加到桌面。已放置的小组件可以单独设置。","Customize a default style or choose an existing widget below to style it separately.")}</p>
- ${['plan','days'].map(k=>`<button class="widgetCard" data-kind="${k}" onclick="widgetForm('${k}')">${widgetHTML(k,pref().widgets[k],3)}<b>${kindLabel(k)}　${icon('right',15)}</b></button>${placed(k,ids[k])}`).join('')}`);
+ ${['plan','days'].map(k=>`<button class="widgetCard" data-kind="${k}" onclick="widgetForm('${k}')">${widgetHTML(k,pref().widgets[k],3,false,'',false,true)}<b>${kindLabel(k)}　${icon('right',15)}</b></button>${placed(k,ids[k])}`).join('')}`);
  // The picker owns the snapshot. Closing or replacing it drops the cache.
  $('inside').widgetPicker={ids,day:today(),rev};
+ finishWidgetMedia($('inside'));
 }
 function widgetIds(k){
  return N?JSON.parse(N.widgetIds(k)):(k==='plan'?[101,102]:[201,202]);
@@ -82,7 +83,25 @@ function pageTurn(which){
  pageTurns[which]++;
  if(which==='sample')sample();else if(window.refreshPreview)window.refreshPreview()
 }
-function widgetHTML(k,s,dim=3,interactive=false,instance='',mini=false){
+// The menu preview can move into the editor mid-animation. Re-check the node
+// there, and fill its media in place without rebuilding the widget or its rows.
+function finishWidgetMedia(scope){
+ for(const box of scope.querySelectorAll('[data-late-photo],[data-late-font]')){
+  afterSheetMotion(box,()=>{
+   const {latePhoto,lateFont}=box.dataset;
+   if(latePhoto){
+    const pic=getPicture(latePhoto);
+    if(pic)box.style.backgroundImage=`url("${pic}")`;
+    delete box.dataset.latePhoto
+   }
+   if(lateFont){
+    box.style.fontFamily=useFont(lateFont);
+    delete box.dataset.lateFont
+   }
+  })
+ }
+}
+function widgetHTML(k,s,dim=3,interactive=false,instance='',mini=false,opening=false){
  const custom=widgetName(instance),day=today(),plan=k==='plan';
  const [w,h]=dimensions[dim],small=w===1,header=s.showTitle&&w>2&&h>1;
  const single=s.layout==='single',skin=s.skin||'plain';
@@ -102,9 +121,12 @@ function widgetHTML(k,s,dim=3,interactive=false,instance='',mini=false){
   return {id:x.id,name:x.name,txt:plan?x.start:word+(n?' '+n+' '+dayUnit(n,word):''),done:d}
  });
  const pageBtn=pages>1?`<span class="pageTurn" style="color:${s.accent}" onclick="event.stopPropagation();pageTurn('${which}')">${pos+1} / ${pages} ›</span>`:`<span style="color:${s.accent}">↗</span>`;
- const type=s.font==='custom'?useFont(s.fontKey):s.font==='sans'?'system-ui':s.font;
+ const defer=opening&&N&&canMove();
+ const fontLate=defer&&s.font==='custom'&&s.fontKey&&!$('face'+s.fontKey);
+ const photoLate=defer&&s.pic&&!mediaCache.has(s.pic);
+ const type=fontLate?'system-ui':s.font==='custom'?useFont(s.fontKey):s.font==='sans'?'system-ui':s.font;
  const tint=s.bg+alphaHex(s.opacity),color=s.fill==='gradient'?`linear-gradient(135deg,${tint},${s.second+alphaHex(s.opacity)})`:tint;
- const pic=s.pic&&getPicture(s.pic);
+ const pic=s.pic&&!photoLate&&getPicture(s.pic);
  const cell=(x,index)=>{
   const hero=single&&!small,stub=hero&&skin==='ticket'&&w===4;
   let value=x.txt||(plan&&hero?ui('待办','Task'):'');
@@ -115,8 +137,8 @@ function widgetHTML(k,s,dim=3,interactive=false,instance='',mini=false){
   return `<div class="widgetCell ${tile?'stacked':''} ${hero?'heroCell':''} ${stub?'stub':''} ${x.done?'isDone':''}" ${interactive&&plan?`onclick="toggle('${x.id}',today())"`:''}>
   ${label}<span class="cellName">${esc(prefix+x.name)}</span><span class="cellValue">${tag}</span></div>`
  };
- return `<div class="widgetBox skin-${skin} ${small?'tiny':''} ${header?'hasTitle':''} ${h===1?'shallow':''}" style="width:${w*25}%;height:${h*74}px;color:${s.fg};--wc:${s.accent};--wg:${s.fg};--wash:${s.accent}18;--mute:${s.accent}44;font-size:${s.size}px;font-family:${type};font-weight:${s.bold?700:400};letter-spacing:${s.tracking/100}em;border-radius:${s.radius}px;box-shadow:inset 0 0 0 ${s.border}px ${s.stroke}">
- ${pic?`<div class="wallPhoto" style="background-image:url(${pic});background-position:${s.panX}% ${s.panY}%;filter:brightness(${s.light}%) blur(${s.blur}px);transform:scale(${s.zoom/100});transform-origin:${s.panX}% ${s.panY}%"></div>`:''}
+ return `<div ${fontLate?`data-late-font="${esc(s.fontKey)}"`:''} class="widgetBox skin-${skin} ${small?'tiny':''} ${header?'hasTitle':''} ${h===1?'shallow':''}" style="width:${w*25}%;height:${h*74}px;color:${s.fg};--wc:${s.accent};--wg:${s.fg};--wash:${s.accent}18;--mute:${s.accent}44;font-size:${s.size}px;font-family:${type};font-weight:${s.bold?700:400};letter-spacing:${s.tracking/100}em;border-radius:${s.radius}px;box-shadow:inset 0 0 0 ${s.border}px ${s.stroke}">
+ ${pic||photoLate?`<div class="wallPhoto" ${photoLate?`data-late-photo="${esc(s.pic)}"`:''} style="background-image:${pic?`url(${pic})`:'none'};background-position:${s.panX}% ${s.panY}%;filter:brightness(${s.light}%) blur(${s.blur}px);transform:scale(${s.zoom/100});transform-origin:${s.panX}% ${s.panY}%"></div>`:''}
  <div class="wallPhoto" style="background:${color}"></div>
  <div class="ornament"><i></i></div>
  ${header?`<div class="row between widgetCaption"><b>${esc(custom||kindLabel(k))}　${custom.length>=6?'':example&&!mini?ui('示例','Sample'):short(day)}</b>${pageBtn}</div>`:pages>1?`<span class="edgeTurn" onclick="event.stopPropagation();pageTurn('${which}')">›</span>`:''}
@@ -143,8 +165,9 @@ function widgetForm(k,id=''){
  <div class="tabbody" id="widgetControls" role="tabpanel" aria-labelledby="tab-${wTab}"><div class="panelMask"><div class="panelContent">${widgetPanel()}</div></div></div>`,`${wId?`<button class="secondary" onclick="useDefault()">${ui("跟随默认","Use default")}</button>`:`<button class="secondary" onclick="pinWidget()">${icon('plus',17)}${ui("添加到桌面","Add widget")}</button>`}<button class="primary" onclick="if(commitWidget())closeSheet()">${ui("完成","Done")}</button>`,inside=>{
   const target=inside.querySelector('#sample');
   if(preview)target.appendChild(preview);
-  else target.innerHTML=widgetHTML(wKind,draft,widgetSize,false,wId);
+  else target.innerHTML=widgetHTML(wKind,draft,widgetSize,false,wId,false,!inEditor);
  });
+ finishWidgetMedia($('sample'));
 }
 // A tab change updates only the controls. The preview and its image stay mounted.
 function selectWidgetTab(next){

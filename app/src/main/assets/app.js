@@ -132,6 +132,7 @@ function draw(top=false){
  if(pg==='plan')bindDrag();
  if(pg==='timer')bindTimerOrder();
  finishSlide(slide);
+ if(pg==='settings')requestSettingsInfo();
  if(!N&&window.refreshPreview)window.refreshPreview();
 }
 function resumeApp(page='',day='',id=''){
@@ -153,8 +154,8 @@ function resumeApp(page='',day='',id=''){
   const row=id&&document.querySelector(`[data-id="${id}"]`);
   if(row)row.scrollIntoView({block:'center'});
  }else draw();
- if($('permissions'))$('permissions').innerHTML=permissionRows();
- if(modalKind==='timer'||modalKind==='arrivalStyle')syncAlertForm();
+ if(modalKind==='access')modal.querySelector('#permissions').innerHTML=permissionRows();
+ if(modalKind==='timer'||modalKind==='arrivalStyle')syncAlertForm(true);
  if(focusId&&N)N.focusMode(true);
  if(modalKind==='storage')storageForm();
  if(modalKind==='widgetMenu')widgetMenu();
@@ -203,20 +204,47 @@ function readRule(start){
  if(until&&['work','weekly'].includes(repeat)&&!range(7).some(i=>occurs({...r,date:start},add(start,i))))throw Error(ui('这段时间内没有符合重复条件的日期',"No dates match this recurrence."));
  return r;
 }
-function permissionRows(){
- if(!N)return ui('<p class="tip">电脑预览只演示界面，安卓安装版可开启系统通知和精确闹钟。</p>',"<p class=\"tip\">Use the Android app to enable notifications and exact alarms.</p>");
- const rows=[['notify',ui('通知栏提醒','Notifications'),N.allowed(),'bell'],['exact',ui('闹钟和提醒','Alarms & reminders'),N.exact(),'clock']];
- if(pg==='settings'&&modalKind!=='access'){
-  if(N.allowed())rows.push(['progressChannel',ui('计时进度与锁屏显示','Timer lock screen'),true,'clock',ui('系统设置','Settings')]);
-  if(N.fullAllowed)rows.push(['full',ui('锁屏全屏提醒','Lock-screen alerts'),N.fullAllowed(),'expand']);
-  if(N.overlayAllowed)rows.push(['overlay',ui('在其他应用上层显示','Display over other apps'),N.overlayAllowed(),'clone']);
-  if(N.allowed()&&N.timerChannelHigh&&!N.timerChannelHigh())rows.push(['timerChannel',ui('计时通知优先级','Timer alert priority'),false,'bell',ui('去设置','Settings')]);
-  if(N.alarmMuted&&N.alarmMuted())rows.push(['volume',ui('闹钟音量为零','Alarm volume is off'),false,'bell',ui('去调整','Adjust')]);
+let alertRequestId=0,settingsRequest=0,settingsInfo=null;
+function directAccessInfo(settings){
+ const data={};
+ const keys=['allowed','exact','fullAllowed','overlayAllowed','timerChannelHigh','alarmMuted'];
+ if(!settings)keys.push('hasMotor','usingMedia','quietMode');
+ for(const k of keys)if(N[k])data[k]=k==='usingMedia'?N.usingMedia(true):N[k]();
+ return data
+}
+function requestSettingsInfo(){
+ if(N?.requestAlertInfo&&pg==='settings')N.requestAlertInfo(settingsRequest=++alertRequestId,true)
+}
+function receiveAlertInfo(id,data){
+ if(id===settingsRequest){
+  settingsInfo=data;
+  const panel=main.querySelector('#permissions'),report=main.querySelector('#report');
+  if(pg!=='settings'||!panel)return;
+  panel.innerHTML=permissionRows(data);
+  if(report)report.textContent=data.report||'';
+  return
  }
- return rows.map(([kind,title,on,symbol,action])=>`<button class="line" data-access="${kind}" onclick="N.authorize('${kind}')" ${on&&['exact','full'].includes(kind)?'disabled':''}>${icon(symbol)}<b>${title}</b><span class="${on?'':'warn'}">${action||(on?ui('已允许','Allowed'):ui('去开启','Enable'))}</span>${icon('right',16)}</button>`).join('')
+ const fields=$('alertFields');
+ if(fields?.infoId!==id||!isShown(modal))return;
+ fields.accessInfo=data;
+ if(!fields.hidden)paintAlertInfo(data)
+}
+function permissionRows(data){
+ if(!N)return ui('<p class="tip">电脑预览只演示界面，安卓安装版可开启系统通知和精确闹钟。</p>',"<p class=\"tip\">Use the Android app to enable notifications and exact alarms.</p>");
+ const settings=pg==='settings'&&modalKind!=='access';
+ if(!data)data=settings&&N.requestAlertInfo?(settingsInfo||{}):directAccessInfo(true);
+ const rows=[['notify',ui('通知栏提醒','Notifications'),data.allowed,'bell'],['exact',ui('闹钟和提醒','Alarms & reminders'),data.exact,'clock']];
+ if(settings){
+  if(data.allowed!==false)rows.push(['progressChannel',ui('计时进度与锁屏显示','Timer lock screen'),true,'clock',ui('系统设置','Settings')]);
+  if(N.fullAllowed)rows.push(['full',ui('锁屏全屏提醒','Lock-screen alerts'),data.fullAllowed,'expand']);
+  if(N.overlayAllowed)rows.push(['overlay',ui('在其他应用上层显示','Display over other apps'),data.overlayAllowed,'clone']);
+  if(data.allowed&&data.timerChannelHigh===false)rows.push(['timerChannel',ui('计时通知优先级','Timer alert priority'),false,'bell',ui('去设置','Settings')]);
+  if(data.alarmMuted)rows.push(['volume',ui('闹钟音量为零','Alarm volume is off'),false,'bell',ui('去调整','Adjust')]);
+ }
+ return rows.map(([kind,title,on,symbol,action])=>`<button class="line" data-access="${kind}" onclick="N.authorize('${kind}')" ${on==null||on&&['exact','full'].includes(kind)?'disabled':''}>${icon(symbol)}<b>${title}</b><span class="${on===false?'warn':''}">${on==null?'…':action||(on?ui('已允许','Allowed'):ui('去开启','Enable'))}</span>${icon('right',16)}</button>`).join('')
 }
 function ask(){
- if(N&&(!N.allowed()||!N.exact())&&!sessionAsked){
+ if(N&&!sessionAsked&&(!N.allowed()||!N.exact())){
    sessionAsked=true;
    showSheet('access',ui('开启提醒',"Enable reminders"),`<p class="bodycopy">${ui("开启通知，才能在通知栏看到提醒。允许精确闹钟有助于按时提醒，未开启时系统可能延后送达。","Allow notifications to receive alerts. Grant exact alarm access to reduce delays.")}</p><div id="permissions">${permissionRows()}</div>`,`<button class="primary" onclick="closeSheet()">${ui("完成","Done")}</button>`);
  }

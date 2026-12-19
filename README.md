@@ -1,6 +1,14 @@
-# 星回 3.4.1
+# 星回 3.4.2
 
-这是原「日序」的后续离线版本，沿用星回 3.4.0 的包名和数据目录。安装包未申请联网权限。
+这是原「日序」的后续离线版本，沿用星回 3.4.1 的包名和数据目录。安装包未申请联网权限。
+
+## 3.4.2 弹窗与设置页流畅度
+
+- 「设置 → 计时结束界面」打开时只创建正在看的标签。切到「临时」后才准备提醒选项，离开该标签会保留未保存的修改。只修改外观再保存也会保留原有铃声、振动和全屏偏好。
+- 安卓端在后台读取通知权限、音量状态和铃声列表。选用系统铃声或打开铃声列表时才检测系统音频时长。切换或关闭窗口后，过期的查询结果不会改写当前选项。
+- 设置中的结束页、小组件和单页外观预览会推迟读取尚未载入的本地图像或字体。启用过渡时可能先看到配色，滑入结束后再补上图像或字体。实际计时到点的提醒流程不变。
+- 弹窗内容先按最终尺寸排版，切换时通过位移动画过渡。优化了遮罩淡入淡出，以及后台计时对当前页面的刷新开销。
+- 升级后可在手机上依次试用「设置 → 计时结束界面」、临时倒计时右上角的「提醒」、常用计时器编辑、桌面小组件和「页面外观与顺序」。建议用自己的图片和铃声再试一次，核对首次进入、连续重开和保存后的状态。
 
 ## 3.4.1 临时计时提醒入口修复
 
@@ -103,7 +111,7 @@
 ## 升级和语言
 
 1. 建议先在原应用的「设置 → 备份与恢复」中导出完整备份。选择个人可访问、不会随应用卸载而清除的文件夹。
-2. 在手机上打开 Xinghui-3.4.1.apk，选择「更新」。**不要先卸载旧版，也不要清除应用数据。** 若系统提示签名冲突，请保留现有安装并核对来源。
+2. 在手机上打开 Xinghui-3.4.2.apk，选择「更新」。**不要先卸载旧版，也不要清除应用数据。** 若系统提示签名冲突，请保留现有安装并核对来源。
 3. 第一次进入后，确认日程、计时器、计日、首页布局和桌面组件。去「设置 → 备份与恢复」查看紧急恢复副本的状态。
 4. 「设置」右上角的「中 / EN」可选「跟随系统」「简体中文」「English」。默认跟随系统，中文系统显示简体中文，其他语言显示英文。设备语言偏好单独保存，导入旧备份时保留。自己写的名称和备注保持原文。桌面应用名始终为「星回」。系统文件选择器等系统界面使用设备语言。
 
@@ -129,7 +137,7 @@
 
 覆盖升级会保留已有首页卡片的顺序和显示状态。从 2.0 升级时，新增的「今日计时」「指定计日」初始隐藏。在「编辑首页」里打开即可。也可以先保存现在的布局，再切换到「日常」体验新版预设。支持从日序 2.0 至 3.0.3 的完整备份恢复。
 
-电脑上用浏览器打开 Xinghui-3.4.1-preview.html 就能体验。日程、计时器和示例小组件可操作，数据单独保存在该浏览器，无法与手机同步。通知、系统常亮、自动备份和实际桌面小组件需在安卓端使用。
+电脑上用浏览器打开 Xinghui-3.4.2-preview.html 就能体验。日程、计时器和示例小组件可操作，数据单独保存在该浏览器，无法与手机同步。通知、系统常亮、自动备份和实际桌面小组件需在安卓端使用。
 
 ## 日历与待办
 
@@ -178,7 +186,7 @@
 
 ## 构建和测试
 
-包名 cn.rixu.local，versionCode 16，versionName 3.4.1，目标 API 36。构建环境为 Windows、PowerShell 7、JDK 17、Android SDK Platform 36 和 Build Tools 36。设置 JAVA_HOME 与 ANDROID_HOME 后，在源码目录执行以下命令。
+包名 cn.rixu.local，versionCode 17，versionName 3.4.2，目标 API 36。构建环境为 Windows、PowerShell 7、JDK 17、Android SDK Platform 36 和 Build Tools 36。设置 JAVA_HOME 与 ANDROID_HOME 后，在源码目录执行以下命令。
 
 ```powershell
 ./build.ps1
@@ -189,11 +197,12 @@ node preview.cjs
 
 - 将 tests/AlarmPlanTest.java 与 AlarmPlan.java 一同加入下述编译，在相同类路径下运行 cn.rixu.local.AlarmPlanTest，覆盖九种内置音、两种系统音、自选铃声、三个独立开关、前台与后台显示、延迟补发、循环换段和防重复。
 - tests/CalendarTest.java 和 tests/SessionTest.java 在 JDK 17 加 JVM 版 org.json 环境中，连同 CalendarRules.java、Session.java 编译，运行 cn.rixu.local.CalendarTest 和 cn.rixu.local.SessionTest。APK 使用安卓系统自带的 JSON API。
-- 交互测试依赖 Node.js、Playwright 和 Chrome。环境变量 CHROME 指向浏览器可执行文件，TEST_INDEX 可指定解包的 assets/index.html，PREVIEW 指向 3.4.1 预览文件。依次运行 node tests/browser.cjs、node tests/features.cjs、node tests/touch.cjs、node tests/transitions.cjs、node tests/widget-entry.cjs 和 node tests/release.cjs。运行 node tests/upgrade.cjs 另需将 PREVIOUS_PREVIEW 指向 2.0 交互预览。
+- 交互测试依赖 Node.js、Playwright 和 Chrome。环境变量 CHROME 指向浏览器可执行文件，TEST_INDEX 可指定解包的 assets/index.html，PREVIEW 指向 3.4.2 预览文件。依次运行 node tests/browser.cjs、node tests/features.cjs、node tests/touch.cjs、node tests/transitions.cjs、node tests/widget-entry.cjs 和 node tests/release.cjs。运行 node tests/upgrade.cjs 另需将 PREVIOUS_PREVIEW 指向 2.0 交互预览。
 - node tests/picker330.cjs 覆盖两页下拉引文、滑动翻月、直接选年月、数字输入和闰日校验、保留表单草稿、日程调整、重复截止日、历史筛选、首页暂停与停止、小屏英文和电脑预览。
-- node tests/updates.cjs 覆盖搜索、计时、历史删除、组件样式、色板、主题、模拟通知。将 XINGHUI_304 指向 3.0.4、3.1.0、3.1.1、3.2.0、3.3.0、3.3.1、3.3.2、3.3.3 或 3.4.0 的电脑预览文件后，node tests/upgrade304.cjs 可验证升级迁移和写入失败重试。
+- node tests/updates.cjs 覆盖搜索、计时、历史删除、组件样式、色板、主题、模拟通知。将 XINGHUI_304 指向 3.0.4、3.1.0、3.1.1、3.2.0、3.3.0、3.3.1、3.3.2、3.3.3、3.4.0 或 3.4.1 的电脑预览文件后，node tests/upgrade304.cjs 可验证升级迁移和写入失败重试。
 - node tests/alerts.cjs 覆盖新旧计时器的提醒偏好、保存与恢复、试听停止、多个计时同时结束、通知权限提示、全屏和常规界面。Android 权限、试响参数、音量提示和设置返回通过模拟接口检查。
 - 将 tests/FollowUpsTest.java、FollowUps.java 与 AlarmPlan.java 一同编译，在相同类路径下运行 cn.rixu.local.FollowUpsTest。覆盖并发、过期操作、调整系统时间、重启、重复提醒、取消与旧数据兼容。
+- node tests/opening342.cjs 用解包的 APK 内置页模拟安卓接口，使用 4 倍 CPU 降速、80 条音频和 1320 × 1320 本地图，检查打开期间的同步调用、动画属性、高度与位移、标签草稿、后台结果乱序、快速重开、小组件预览复用及减少动态效果。测试不包含手机端实际渲染帧率。
 - node tests/quick-button341.cjs 在解包的 APK 页面和电脑预览中直接点击「提醒」，验证中英文、触摸与鼠标操作、保存后重开、取消修改、多选保留和常规设置入口一致性。
 - node tests/quick340.cjs 覆盖快捷启动、多选与自选、批量结束后固定、历史补固定、临时计时重载、独立上限、六套界面、方案、照片、色板、延迟步长、提醒偏好、备份校验和英文小屏。SessionTest.java 另测多计时调度、暂停、到期移除、历史及稍后提醒的关联。
 - node tests/reminders333.cjs 覆盖延迟时间显示与独立按钮、多条通知、锁屏示意、暂停修改与取消、重载、再次到期及英文小屏。
@@ -202,7 +211,7 @@ node preview.cjs
 - node tests/interaction311.cjs 覆盖选色器边界与字号、按住与左滑历史、五页下拉刷新与取消、数据更新、计时与日期保留、损坏数据保护和桌面预览拖动。
 - tests/release.cjs 用模拟的安卓存储接口和浏览器本地存储验证系统语言、语言偏好、切换后保留原文、提交失败后重试、版本冲突、恢复副本不可用、主数据损坏和从文件恢复。不会读取真实手机数据。
 - 小组件专项测试从设置实际点进两个编辑器，逐帧记录弹窗与控件区尺寸，检查重复读取及预览复用。用空列表、带背景图片的长列表、模拟桌面组件、横竖屏等场景验证。浏览器测试记录布局变化，无法测量手机上的真实帧率。
-- 测试覆盖日期和计时规则、数据恢复、弹窗进出、触摸翻页、隐藏与重排导航、拖动排序、日期跳转和减少动态效果。已验证 APK 签名、对齐及与 3.4.0 的证书一致性。界面、触屏和数据迁移使用电脑浏览器模拟，未连接安卓真机或模拟器。系统桌面、锁屏时的通知送达及厂商省电行为仍需在目标手机核对。
+- 测试覆盖日期和计时规则、数据恢复、弹窗进出、触摸翻页、隐藏与重排导航、拖动排序、日期跳转和减少动态效果。已验证 APK 签名、对齐及与 3.4.1 的证书一致性。界面、触屏和数据迁移使用电脑浏览器模拟，未连接安卓真机或模拟器。系统桌面、锁屏时的通知送达及厂商省电行为仍需在目标手机核对。
 ## 设计与实现参考
 
 - 日期选择器参考 [Material Design 移动端日期选择器](https://m2.material.io/components/date-pickers/android) 的月历、年份选择与手动输入方式。星回在本地实现这些交互，沿用应用的主题和字体。

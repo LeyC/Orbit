@@ -54,7 +54,7 @@ function palette(index){
 }
 const alphaHex=n=>Math.round(n*255/100).toString(16).padStart(2,'0');
 function applyTheme(page=pg,root=document.documentElement,wall=$('wall')){
- let p=pref(),cfg=p.pages[page]||{},night=N?N.night():matchMedia('(prefers-color-scheme:dark)').matches;
+ let p=pref(),cfg=p.pages[page]||{},night=p.autoTheme&&cfg.theme==null&&(N?N.night():matchMedia('(prefers-color-scheme:dark)').matches);
  let t=palette(cfg.theme==null?(p.autoTheme&&night?3:p.theme):cfg.theme);
  const isDark=lum(t[1])<125;
  if(root===document.documentElement){dark=isDark;compact=cfg.compact}
@@ -64,10 +64,10 @@ function applyTheme(page=pg,root=document.documentElement,wall=$('wall')){
  const css=(n,v)=>root.style.setProperty('--'+n,v);
  css('scale',(cfg.scale||100)/100);css('radius',(cfg.radius==null?22:cfg.radius)+'px');
  css('on',lum(t[3])>155?'#142c26':'#ffffff');
- css('surface',t[2]+alphaHex(cfg.alpha==null?100:cfg.alpha));css('blur',(cfg.blur||0)+'px');
+ css('surface',t[2]+alphaHex(cfg.alpha==null?100:cfg.alpha));css('cardBlur',cfg.blur?'blur('+cfg.blur+'px)':'none');
  css('type',p.fontKey?useFont(p.fontKey):'system-ui');
- const pic=getPicture(cfg.pic);
  if(wall.dataset.picture!==(cfg.pic||'')||wall.dataset.base!==t[1]+cfg.shade){
+   const pic=getPicture(cfg.pic);
    const dim=t[1]+alphaHex(cfg.shade==null?48:cfg.shade);
    wall.style.background=pic?`linear-gradient(${dim},${dim}),url(${pic}) center/cover`:t[1];
    wall.dataset.picture=cfg.pic||'';wall.dataset.base=t[1]+cfg.shade;
@@ -81,13 +81,13 @@ const palettes=(current,action,follow=false)=>`<div class="themes">${(follow?[-1
 function setPreference(k,v){pref()[k]=v;if(!save())return;draw()}
 function themeChange(i){if(i===8)customForm();else setPreference('theme',i)}
 function settings(){
- return `${pageHead(ui('设置',"Settings"),ui('星回 · 离线版 3.4.1',"Xinghui · Offline 3.4.1"),langButton())}
+ return `${pageHead(ui('设置',"Settings"),ui('星回 · 离线版 3.4.2',"Xinghui · Offline 3.4.2"),langButton())}
  <section class="card rows">${navLine('home',ui('首页布局',"Home layout"),'homeForm()')}${navLine('book',ui('日程分类',"Categories"),'categoryManager()')}${navLine('widget',ui('桌面小组件',"Home screen widgets"),'widgetMenu()')}${navLine('bell',ui('计时结束界面','Timer alert screen'),'arrivalStudio()')}${navLine('palette',ui('主题与字体',"Theme & font"),'appearance()')}${navLine('sort',ui('页面外观与顺序',"Page styles & order"),'navigationForm()')}</section>
  <h3 class="cap">${ui("本地数据","Local data")}</h3><section class="card rows">${navLine('archive',ui('备份与恢复',"Backup & restore"),'storageForm()',N&&N.autoInfo()?ui('自动备份已开启',"Auto backup on"):'')}${navLine('trash',ui('回收站',"Trash"),'trashForm()',countLabel(db.trash.length,'项','item'))}${navLine('history',ui('计时历史',"Timer history"),'historyForm()',countLabel(db.history.length,'条','record'))}</section>
- <h3 class="cap">${ui("提醒自检","Reminder check")}</h3><section class="card rows"><div id="permissions">${permissionRows()}</div>${N?navLine('bell',ui('发送 5 秒测试提醒',"Send test in 5 seconds"),'probe()'):''}</section><p class="tip" id="report">${N?esc(N.report()):ui('电脑预览使用独立的示例数据，可在此导出测试备份。',"Preview data is stored separately. You can export a test backup here.")}</p>
+ <h3 class="cap">${ui("提醒自检","Reminder check")}</h3><section class="card rows"><div id="permissions">${permissionRows()}</div>${N?navLine('bell',ui('发送 5 秒测试提醒',"Send test in 5 seconds"),'probe()'):''}</section><p class="tip" id="report">${N?esc(N.requestAlertInfo?settingsInfo?.report||'':N.report()):ui('电脑预览使用独立的示例数据，可在此导出测试备份。',"Preview data is stored separately. You can export a test backup here.")}</p>
  <p class="tip footnote">${ui("数据保存在本机。卸载或清除应用数据前，请先备份。","Data stays on this device. Back up before uninstalling or clearing app data.")}</p>`;
 }
-function probe(){if(!N.allowed()){N.authorize('notify');return}N.test();$('report').textContent=N.report();toast(ui('5 秒后发送，可以锁屏测试',"5 seconds until test. Lock the screen to check."));setTimeout(()=>{if($('report'))$('report').textContent=N.report()},6500)}
+function probe(){if(!N.allowed()){N.authorize('notify');return}N.test();if(N.requestAlertInfo)requestSettingsInfo();else $('report').textContent=N.report();toast(ui('5 秒后发送，可以锁屏测试',"5 seconds until test. Lock the screen to check."));setTimeout(()=>{if($('report'))$('report').textContent=N.report()},6500)}
 function navigationForm(){
  showSheet('nav',ui('页面外观与顺序',"Page styles & order"),`<p class="tip">${ui("首个可见页面作为启动页。隐藏页面会保留数据和提醒。","The first visible page opens at startup. Hiding a page keeps its data and reminders.")}</p><div id="pageList"></div>${navLine('settings',ui('设置页外观',"Settings appearance"),"pageStyle('settings')")}`,`<button class="primary" onclick="closeSheet()">${ui("完成","Done")}</button>`);
  refreshNavigation();
@@ -125,17 +125,33 @@ function pageStyle(p,fresh=true){
  ${a.pic?rangeInput('shade',ui('背景遮罩',"Overlay"),a.shade==null?48:a.shade,0,95,1,'%',`draftValue('shade',+this.value)`):''}
  ${[['alpha',ui('卡片不透明度',"Card opacity"),100,25,100,1,'%'],['blur',ui('卡片背景模糊',"Card blur"),0,0,20,1,''],['scale',ui('字体大小',"Text size"),100,85,120,5,'%'],['radius',ui('卡片圆角',"Card corners"),22,0,32,2,'']].map(([k,n,v,low,high,step,u])=>rangeInput(k,n,a[k]==null?v:a[k],low,high,step,u,`draftValue('${k}',+this.value)`)).join('')}
  ${switcher('dense',ui('紧凑间距',"Compact spacing"),a.compact,`draftValue('compact',this.checked)`)}`,
- `<button class="secondary" onclick="styleDraft={icon:editingPage};setPage()">${ui("恢复默认","Use default")}</button><button class="primary" onclick="setPage()">${ui("保存","Save")}</button>`);
- demoStyle();
+ `<button class="secondary" onclick="styleDraft={icon:editingPage};setPage()">${ui("恢复默认","Use default")}</button><button class="primary" onclick="setPage()">${ui("保存","Save")}</button>`,inside=>{
+  const sample=inside.querySelector('#styleSample');
+  sample.deferMedia=!!(N&&canMove()&&a.pic&&!mediaCache.has(a.pic));
+  demoStyle(sample)
+ });
+ const sample=$('styleSample');
+ if(sample.deferMedia)afterSheetMotion(sample,()=>{sample.deferMedia=false;demoStyle(sample)});
 }
 function chooseIcon(k){styleDraft.icon=k;pageStyle(editingPage,false)}
 function chooseWall(){selectMedia(false,k=>{styleDraft.pic=k;if(!styleDraft.alpha)styleDraft.alpha=85;pageStyle(editingPage,false)})}
 function choosePage(i){styleDraft.theme=i===-1?null:i;$('pickPage').innerHTML=palettes(i,'choosePage',true);demoStyle()}
 function draftValue(k,v){styleDraft[k]=v;demoStyle()}
-function demoStyle(){
+function demoStyle(sample=$('styleSample')){
  const a=styleDraft,t=palette(a.theme==null?pref().theme:a.theme);
  const shade=t[1]+alphaHex(a.shade==null?48:a.shade);
- $('styleSample').innerHTML=`<div style="border-radius:18px;padding:18px;background:${a.pic?`linear-gradient(${shade},${shade}),url(${getPicture(a.pic)}) center/cover`:t[1]}"><div class="row" style="background:${t[2]+alphaHex(a.alpha||100)};backdrop-filter:blur(${a.blur||0}px);color:${t[3]};padding:${a.compact?9:18}px;border-radius:${a.radius==null?22:a.radius}px;font-size:${a.scale||100}%">${icon(a.icon)}<b>${names[editingPage]}${ui("预览","Preview")}</b></div></div>`;
+ if(!sample.firstElementChild){
+  sample.innerHTML=`<div style="border-radius:18px;padding:18px"><div class="row">${icon(a.icon)}<b>${names[editingPage]}${ui("预览","Preview")}</b></div></div>`
+ }
+ const wall=sample.firstElementChild,card=wall.firstElementChild;
+ const pic=sample.deferMedia?'':a.pic;
+ const key=[shade,pic].join(':');
+ if(wall.paintKey!==key){
+  const src=pic&&getPicture(pic);
+  wall.style.background=src?`linear-gradient(${shade},${shade}),url("${src}") center/cover`:t[1];
+  wall.paintKey=key
+ }
+ Object.assign(card.style,{background:t[2]+alphaHex(a.alpha||100),backdropFilter:a.blur?`blur(${a.blur}px)`:'none',color:t[3],padding:(a.compact?9:18)+'px',borderRadius:(a.radius==null?22:a.radius)+'px',fontSize:(a.scale||100)+'%'})
 }
 function setPage(){
  const p=pref(),a=styleDraft;

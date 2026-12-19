@@ -69,6 +69,7 @@ function openChoices(el){
  </section>`;
  const list=choiceLayer.querySelector('.choiceBody');
  if(!time)list.innerHTML=renderChoices(el);
+ if(tone)requestToneLengths(el);
  openLayer(choiceLayer);
  if(time)startWheels(list,el);
  else{

@@ -21,12 +21,16 @@ main,nav{touch-action:pan-y pinch-zoom}
 .pageSlide .wrap{pointer-events:none}
 .dateRail,.shortcuts{overscroll-behavior-x:none}
 [data-exit]{pointer-events:none!important}
-#question[data-exit],#modal[data-exit]{background:transparent}
+/* A separate backdrop can fade without repainting the entire screen. */
+#question::before,#modal::before,#choices::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:var(--scrim);animation:scrimEnter 185ms ease-out}
+#question[data-exit]::before,#modal[data-exit]::before,#choices[data-exit]::before{animation:scrimLeave 130ms ease-in forwards}
+@keyframes scrimEnter{from{opacity:0}to{opacity:1}}
+@keyframes scrimLeave{from{opacity:1}to{opacity:0}}
 .sheet{overflow:hidden}
 nav button span{position:relative;isolation:isolate}
 .navMarker{position:absolute;inset:0;border-radius:inherit;background:var(--lime);z-index:-1;pointer-events:none}
 nav button,.segments.wide button{transition:color .16s ease,background-color .16s ease,box-shadow .16s ease}
-.noMotion *{transition:none!important;animation:none!important}
+.noMotion *,.noMotion *::before{transition:none!important;animation:none!important}
 main{flex:1;min-height:0;overflow:auto;scrollbar-width:none;overscroll-behavior:contain}
 main::-webkit-scrollbar,#inside::-webkit-scrollbar{display:none}
 .wrap{max-width:680px;margin:auto;padding:0 var(--pad) 40px}
@@ -47,7 +51,7 @@ header p{margin-top:5px}
 .solid{width:44px;height:44px}
 .mini,.todayBtn{font-size:.84rem;padding:8px 13px;line-height:1.4;border-radius:24px;font-weight:600;gap:4px}
 .todayBtn{padding:7px 10px;margin-right:5px}
-.card{background:var(--surface,var(--paper));backdrop-filter:blur(var(--blur,0));border-radius:var(--radius);padding:var(--pad);box-shadow:0 2px 7px #283d3510}
+.card{background:var(--surface,var(--paper));backdrop-filter:var(--cardBlur,none);border-radius:var(--radius);padding:var(--pad);box-shadow:0 2px 7px #283d3510}
 .calendar{position:relative}
 .calhead{padding:var(--gap) 0 14px}
 .datejump{align-items:baseline;gap:7px}
@@ -145,7 +149,7 @@ header+.cap{margin-top:6px}
 .themes i{display:block;height:20px;width:20px;border-radius:50%}
 .themes i+i{margin-left:-5px}
 .footnote{padding:14px 10px;text-align:center}
-#modal{position:fixed;inset:0;background:#0e1d1959;z-index:10;display:flex;justify-content:center;align-items:flex-end;overscroll-behavior:none}
+#modal{position:fixed;inset:0;--scrim:#0e1d1959;z-index:10;display:flex;justify-content:center;align-items:flex-end;overscroll-behavior:none}
 .sheet{background:var(--paper);border-radius:26px 26px 0 0;max-height:95%;max-width:560px;width:100%;display:flex;flex-direction:column;box-shadow:0 -12px 45px #13211812;padding-bottom:env(safe-area-inset-bottom)}
 .handle{width:37px;height:4px;border-radius:5px;background:var(--line);margin:9px auto 0;flex-shrink:0}
 .sheethead{padding:10px 21px 14px}
@@ -452,11 +456,11 @@ html[lang=en] .datejump{gap:4px}
  .sampleHead #sample{max-height:none}
  .sampleHead .toolpicker.named{grid-template-columns:minmax(0,1fr) 36px 84px}
 }
-@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media(prefers-reduced-motion:reduce){*,*::before{animation:none!important;transition:none!important}}
 
 
 /* Confirmation sheet and reversible actions */
-#question{position:fixed;inset:0;z-index:30;background:#11272255;display:flex;align-items:center;justify-content:center;padding:18px;overscroll-behavior:none}
+#question{position:fixed;inset:0;z-index:30;--scrim:#11272255;display:flex;align-items:center;justify-content:center;padding:18px;overscroll-behavior:none}
 .prompt{max-height:94%;width:100%;max-width:396px;background:var(--paper);border-radius:24px;box-shadow:0 15px 60px #14271e26;display:flex;flex-direction:column}
 .prompt h2{margin:21px 21px 14px;font-size:1.15rem}
 .promptBody{min-height:0;overflow:auto;padding:0 21px;overscroll-behavior:contain;overflow-wrap:anywhere}
@@ -831,8 +835,7 @@ body .choiceShell select,body .choiceShell input[type=time],#ringOptions .choice
 .choiceTap{position:absolute;inset:0;min-width:0;width:100%;height:100%;border-radius:14px;justify-content:flex-end;color:var(--primary);padding-right:9px}
 .choiceTap:focus-visible{outline:2px solid var(--primary);outline-offset:1px}
 .choiceShell :disabled+.choiceTap{pointer-events:none;opacity:.5}
-#choices{position:fixed;inset:0;z-index:36;display:flex;justify-content:center;align-items:flex-end;background:#10233764;overscroll-behavior:none}
-#choices[data-exit]{background:transparent;pointer-events:none}
+#choices{position:fixed;inset:0;z-index:36;display:flex;justify-content:center;align-items:flex-end;--scrim:#10233764;overscroll-behavior:none}
 .choicePanel{display:flex;flex-direction:column;border-radius:28px 28px 0 0;max-height:88%;width:min(100%,505px);background:var(--paper);color:var(--text);box-shadow:0 -8px 38px #0e263929;padding:1px 0 max(17px,env(safe-area-inset-bottom));overflow:hidden}
 .choiceHeading{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 19px 13px}
 .choiceHeading h2{font-size:1.17rem;margin:0;overflow-wrap:anywhere}

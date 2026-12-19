@@ -290,17 +290,29 @@ function historyForm(filter='',id=''){
  $('logMore').click();
 }
 function paintClocks(){
- for(const x of allTimers()){
-  const s=snap(x);
-  if(pg==='home')for(const el of main.querySelectorAll(`[data-quick-time="${x.id}"]`))updateShortcut(el,x,s);
-  document.querySelectorAll(`[data-watch="${x.id}"]`).forEach(el=>{el.textContent=face(s);el.classList.toggle('long',s.time>=360000)});
-  document.querySelectorAll(`[data-stage="${x.id}"]`).forEach(el=>el.textContent=faceNote(x,s));
-  document.querySelectorAll(`[data-meter="${x.id}"]`).forEach(el=>el.style.width=(s.up||s.done?s.value:1-s.value)*100+'%');
-  document.querySelectorAll(`[data-play="${x.id}"]`).forEach(el=>{
-   const mode=s.running?'pause':s.done?'reset':'play';
-   if(el.dataset.state===mode)return;
-   el.dataset.state=mode;el.innerHTML=icon(mode,23);el.classList.toggle('running',s.running);el.setAttribute('aria-label',s.running?ui('暂停',"Pause"):s.done?ui('再来一次',"Restart"):ui('开始',"Start"));
-  });
+ // A sheet can contain many controls. Scan once and update only visible clocks.
+ const nodes=document.querySelectorAll('[data-quick-time],[data-watch],[data-stage],[data-meter],[data-play]');
+ if(nodes.length){
+  const timers=new Map(allTimers().map(x=>[x.id,x])),states=new Map();
+  for(const el of nodes){
+   const d=el.dataset,id=d.watch||d.stage||d.meter||d.play||d.quickTime;
+   const x=timers.get(id);
+   if(!x)continue;
+   if(!states.has(id))states.set(id,snap(x));
+   const s=states.get(id);
+   if(d.quickTime)updateShortcut(el,x,s);
+   else if(d.watch||d.stage){
+    const label=d.watch?face(s):faceNote(x,s);
+    if(el.textContent!==label)el.textContent=label;
+    if(d.watch)el.classList.toggle('long',s.time>=360000)
+   }else if(d.meter)el.style.width=(s.up||s.done?s.value:1-s.value)*100+'%';
+   else if(d.play){
+    const mode=s.running?'pause':s.done?'reset':'play';
+    if(el.dataset.state===mode)continue;
+    el.dataset.state=mode;el.innerHTML=icon(mode,23);el.classList.toggle('running',s.running);
+    el.setAttribute('aria-label',s.running?ui('暂停',"Pause"):s.done?ui('再来一次',"Restart"):ui('开始',"Start"))
+   }
+  }
  }
  paintLine();
 }
