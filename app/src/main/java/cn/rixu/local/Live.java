@@ -34,7 +34,7 @@ final class Live {
                 long anchor=s.up?now-s.used:s.next();
                 String description=s.running?s.label:"已暂停 · "+s.display();
                 Notification prior=onScreen.get(id);
-                if(prior!=null&&title.equals(prior.extras.getString(Notification.EXTRA_TITLE))
+                if(prior!=null&&prior.extras.getLong("rixuRun",-1)==x.optLong("started")&&title.equals(prior.extras.getString(Notification.EXTRA_TITLE))
                         &&description.equals(prior.extras.getString(Notification.EXTRA_TEXT))
                         &&(!s.running||Math.abs(prior.when-anchor)<250)){
                     keep.add(id);continue;
@@ -46,8 +46,8 @@ final class Live {
                     .setShowWhen(s.running).setWhen(anchor).setUsesChronometer(s.running).setChronometerCountDown(!s.up)
                     .addAction(R.drawable.notify,s.running?"暂停":"继续",control(c,s.running?"PAUSE":"RESUME",id));
                 if(!s.up&&!s.loop)b.addAction(R.drawable.notify,"加 1 分钟",control(c,"ADD",id));
-                b.addAction(R.drawable.notify,"结束",control(c,"STOP",id));
-                nm.notify(id,2,b.build());keep.add(id);
+                b.addAction(R.drawable.notify,"结束…",Store.open(c,"stop",Long.toString(x.optLong("started")),id));
+                b.getExtras().putLong("rixuRun",x.optLong("started"));nm.notify(id,2,b.build());keep.add(id);
             }
         }
         shown.removeAll(keep);for(String tag:shown)nm.cancel(tag,2);

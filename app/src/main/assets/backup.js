@@ -139,7 +139,7 @@ function safeItem(x,list,at){
  if(list==='tasks'){
   let start=x.start?timeSafe(x.start):'',finish=x.finish?timeSafe(x.finish):'';
   ensure(!start||finish>start);
-  return {...base,date:dateSafe(x.date),start,finish,note:string(x.note||'',1000),lead:integer(x.lead,-1,43200,-1),done:array(x.done||[],dateSafe),skip:array(x.skip||[],dateSafe),...safeRule(x)};
+  return {...base,date:dateSafe(x.date),group:x.group?token(x.group):'',start,finish,note:string(x.note||'',1000),lead:integer(x.lead,-1,43200,-1),done:array(x.done||[],dateSafe),skip:array(x.skip||[],dateSafe),...safeRule(x)};
  }
  if(list==='dates')return {...base,mode:choice(x.mode,['up','down']),date:dateSafe(x.date),annual:!!x.annual,inclusive:!!x.inclusive,alert:x.alert?timeSafe(x.alert):'',alertDate:x.alert?dateSafe(x.alertDate):'',...safeRule(x)};
  const t={...base,kind:choice(x.kind,['up','down','loop']),seconds:integer(x.seconds,0,359999),rounds:integer(x.rounds,2,99,4),rest:integer(x.rest,0,59999,300),
@@ -150,8 +150,21 @@ function safeItem(x,list,at){
  freeze(t,t.started?Math.min(elapsed,Math.max(0,timerLimit(t)-1)):0);
  return t;
 }
+
+function safeLayout(p){
+ const modules=distinct(array(p.modules,v=>choice(v,sections))),off=distinct(array(p.off,v=>choice(v,sections)));
+ ensure(modules.length===sections.length);
+ const sizes={};
+ for(const [k,v] of Object.entries(p.sizes||{}))sizes[choice(k,sections)]=integer(v,1,3);
+ const partNames={};
+ for(const [k,v] of Object.entries(p.partNames||{}))partNames[choice(k,sections)]=string(v,12);
+ return {modules,off,sizes,partNames,featured:p.featured?token(p.featured):'',quickOff:distinct(array(p.quickOff||[],token))}
+}
 function cleanDB(d,at){
- ensure(d.version===2);let o=initial(),p=d.prefs;
+ ensure([2,3].includes(d.version));let o=initial(),p={...d.prefs};
+ if(d.version===2){
+  p.modules=[...p.modules,'focus','featured'];p.off=[...p.off,'focus','featured'];
+ }
  for(let k of ['tasks','timers','dates']){
   o[k]=array(d[k],x=>safeItem(x,k,at));distinct(o[k].map(x=>x.id))
  }
@@ -162,11 +175,19 @@ function cleanDB(d,at){
   return {list,at:integer(r.at,0,9e14),x:safeItem(r.x,list,at),s:r.s?dateSafe(r.s):''}
  }).filter(t=>t.at>Date.now()-2592000000);
  Object.assign(o.prefs,cleanLook(p));
- for(let [k,keys] of [['order',pageIds],['hidden',pageIds],['modules',sections],['off',sections]]){
-  o.prefs[k]=distinct(array(p[k],v=>choice(v,keys)));
-  if(k==='order'||k==='modules')ensure(o.prefs[k].length===keys.length);
+
+ o.prefs.order=distinct(array(p.order,v=>choice(v,pageIds)));
+ ensure(o.prefs.order.length===pageIds.length);
+ o.prefs.hidden=distinct(array(p.hidden,v=>choice(v,pageIds)));
+ Object.assign(o.prefs,safeLayout(p));
+ o.prefs.layoutName=string(p.layoutName||'自定义',16);
+ o.prefs.profiles=array(p.profiles||[],x=>({name:string(x.name,16),...safeLayout(x)}));
+ o.prefs.groups=array(p.groups||groupDefaults(),g=>({id:token(g.id),name:string(g.name,14),icon:choice(g.icon,categoryIcons),color:integer(g.color,0,5)}));
+ distinct(o.prefs.groups.map(g=>g.id));
+ for(const [k,v] of Object.entries(p.widgetNames||{})){
+  ensure(/^w\d{1,11}$/.test(k));o.prefs.widgetNames[k]=string(v,20)
  }
- o.prefs.quickOff=array(p.quickOff||[],token);
+
  o.prefs.view=choice(p.view,['day','week','month']);o.prefs.columns=integer(p.columns,1,2);
  for(let k of ['plan','days'])o.prefs.widgets[k]=safeStyle(p.widgets[k]);
  for(const [k,v] of Object.entries(p.instances||{})){
@@ -209,7 +230,7 @@ function commitImport(){
   if(kind==='look'){db=copy(prev);for(let k of lookKeys)delete db.prefs[k];Object.assign(db.prefs,doc)}
   else db=doc;
   if(!persist(kind==='backup')){db=prev;throw Error()}
-  if(kind==='backup'){pg=active()[0]||'settings';selected=today();view=pref().view;byTime=false;showDone=false}
+  if(kind==='backup'){groupFilter='';pg=active()[0]||'settings';selected=today();view=pref().view;byTime=false;showDone=false}
   closeSheet();draw(true);toast(kind==='look'?'已应用主题':'已恢复备份')
  }catch(e){
   if(!N)Object.values(map).forEach(k=>localStorage.removeItem('rixu2-media-'+k));

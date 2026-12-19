@@ -1,0 +1,148 @@
+
+'use strict';
+// Offline Chinese date/time recognizer. It returns suggestions; the editor owns confirmation.
+function chineseNumber(s) {
+ if(/^\d+$/.test(s))return +s;
+ const digits='零一二三四五六七八九';
+ s=s.replaceAll? s.replaceAll('两','二').replaceAll('〇','零') : s.replace(/两/g,'二').replace(/〇/g,'零');
+ if(s.includes('十')){
+  let [a,b]=s.split('十');return (a?digits.indexOf(a):1)*10+(b?digits.indexOf(b):0)
+ }
+ return Number(Array.from(s,ch=>digits.indexOf(ch)).join(''))
+}
+const numberPattern='[0-9一二两三四五六七八九十零〇]+';
+const parseDuration=str=>{
+ if(str==='半小时'||str==='半个小时')return 30;
+ let n=0;
+ const regex=new RegExp(`(${numberPattern})\\s*(个小时|小时|钟头|分钟|分|刻钟|天)`,'g');let m;while((m=regex.exec(str))){
+  n+=chineseNumber(m[1])*({'小时':60,'个小时':60,'钟头':60,'分钟':1,'分':1,'刻钟':15,'天':1440})[m[2]];
+ }
+ if(/小时半/.test(str))n+=30;
+ return n;
+};
+function interpret(text,base=today(),reference=today(),groups=[]){
+ let str=text.trim().replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248)).replace(/：/g,':').replace(/，/g,',');
+ if(!str)return null;
+ let r={date:base},hit=false;
+ const take=m=>{str=str.slice(0,m.index)+' '+str.slice(m.index+m[0].length);hit=true};
+ const fail=error=>({error});
+ const valid=s=>/^\d{4}-\d\d-\d\d$/.test(s)&&s>='1900-01-01'&&iso(local(s))===s;
+ let m;
+ for(const g of [...groups].sort((a,b)=>b.name.length-a.name.length)){
+  if(str.includes('#'+g.name)){str=str.replace('#'+g.name,' ');r.group=g.id;hit=true;break}
+ }
+ const durationExp=`(?:半个?小时|${numberPattern}\\s*(?:个?小时|钟头)(?:半|${numberPattern}\\s*分(?:钟)?)?|${numberPattern}\\s*(?:分钟|分|刻钟|天))`;
+ m=str.match(new RegExp(`(?:提醒我?\\s*)?提前\\s*(${durationExp})\\s*(?:提醒我?|通知我?)?`));
+ if(m){
+  r.lead=parseDuration(m[1]);if(r.lead>43200||r.lead<0)return fail('提前提醒请设在 30 天以内');
+  take(m)
+ }else if((m=str.match(/不要提醒|不提醒|无需提醒|开始时提醒|准时提醒/))){r.lead=m[0].startsWith('开始')||m[0].startsWith('准时')?0:-1;take(m)}
+ const span=str.match(/每个?(?:周|星期|礼拜)([一二三四五六日天1-7])\s*(?:至|到|[-~～—])\s*(?:周|星期|礼拜)?([一二三四五六日天1-7])/);
+ let w=str.match(/每个?(?:周|星期|礼拜)\s*([一二三四五六日天1-7](?:\s*(?:、|,|和|及|周|星期)\s*(?:周|星期|礼拜)?[一二三四五六日天1-7])*)/)||
+   str.match(/(?:周|星期|礼拜)([一二三四五六日天1-7](?:\s*(?:、|,|和|及)\s*(?:周|星期|礼拜)[一二三四五六日天1-7])+)/);
+ const weekday=n=>/[1-7]/.test(n)?+n-1:dayNames.indexOf(n==='天'?'日':n);
+ if(span){
+  const from=weekday(span[1]),to=weekday(span[2]);
+  r.days=range((to-from+7)%7+1).map(i=>(i+from)%7);
+  r.repeat=from===0&&to===4?'work':'weekly';take(span);
+ }else if(w){
+  r.days=[...new Set(w[1].match(/[一二三四五六日天1-7]/g).map(weekday))].sort();
+  r.repeat='weekly';take(w);
+ }else if((m=str.match(/每个?工作日|每星期一到星期五|每周末|每天|每日|每晚|每早/))){
+  if(m[0]==='每周末'){r.repeat='weekly';r.days=[5,6]}
+  else r.repeat=m[0].includes('工作')||m[0].includes('到')?'work':'daily';
+  if(m[0]==='每晚')r.evening=true;
+  take(m)
+ }else if((m=str.match(new RegExp(`每隔?(${numberPattern})天`)))){
+  r.every=chineseNumber(m[1]);if(!r.every||r.every>999)return fail('重复间隔请设在 1–999 天');
+  r.repeat='interval';take(m)
+ }
+ let explicit=false;
+ const dates={今天:0,今日:0,明天:1,明早:1,明晚:1,明日:1,后天:2,大后天:3,今晚:0,今早:0,昨天:-1};
+ if((m=str.match(/大后天|后天|今天|今日|明天|明早|明晚|明日|今早|今晚|昨天/))){
+  r.date=add(reference,dates[m[0]]);r.evening=m[0].endsWith('晚')||r.evening;explicit=true;take(m)
+ }else if((m=str.match(/(下下|下|这|本)?(?:个)?(?:周|星期|礼拜)([一二三四五六日天1-7])/))){
+  let offset=m[1]==='下下'?14:m[1]==='下'?7:0;
+  r.date=add(monday(reference),offset+weekday(m[2]));
+  if(!m[1]&&r.date<reference)r.date=add(r.date,7);
+  explicit=true;take(m)
+ }else if((m=str.match(/(?:(\d{4})[年\/.-])?(\d{1,2})月(\d{1,2})[日号]?|(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})(?!\d)|(?:^|\s)(\d{1,2})\/(\d{1,2})(?!\d)/))){
+  let [y,mo,d]=[m[1]||m[4],+(m[2]||m[5]||m[7]),+(m[3]||m[6]||m[8])];
+  r.date=(y||reference.slice(0,4))+'-'+pad(mo)+'-'+pad(d);
+  if(!y&&r.date<reference)r.date=String(+reference.slice(0,4)+1)+r.date.slice(4);
+  if(!valid(r.date))return fail('这个日期不存在，请手动选择');
+  explicit=true;take(m)
+ }else if((m=str.match(new RegExp(`(${numberPattern})天后`)))){
+  const n=chineseNumber(m[1]);if(n>3660)return fail('请手动选择日期');
+  r.date=add(reference,n);take(m);explicit=true;
+ }
+ if(!explicit&&r.repeat){
+  const start=base<reference?reference:base;
+  r.date=range(7).map(i=>add(start,i)).find(v=>occurs({...r,date:start},v))||start;
+ }
+ let period=/上午|早晨|早上|清晨|凌晨|中午|下午|傍晚|晚上|晚间|夜里/;
+ const timeExp=`(${period.source})?\\s*(${numberPattern})(?:(?:点|时)(?:钟)?(?:(半|一刻|三刻)|(${numberPattern})分?(?!钟))?|:(\\d{1,2})(?!\\d))`;
+ let time=str.match(new RegExp(timeExp));
+ if(time){
+  const toMinute=(t,pre)=>{
+   let h=chineseNumber(t[2]),mi=t[3]?({'半':30,'一刻':15,'三刻':45})[t[3]]:chineseNumber(t[4]||t[5]||'0');
+   if(!Number.isInteger(h)||h>23||h<0||!Number.isInteger(mi)||mi<0||mi>59)return -1;
+   const p=t[1]||pre||'';
+   if(/下午|傍晚|晚上|晚间|夜里/.test(p)&&h>0&&h<12)h+=12;
+   if(p==='中午'&&h>=1&&h<=6)h+=12;
+   if((p==='凌晨'||p==='上午')&&h===12)h=0;
+   return h*60+mi;
+  };
+  const ampm=time[1]||(r.evening?'晚上':'');
+  let start=toMinute(time,ampm);if(start<0||start>=1439)return fail('请检查开始时间');
+  let after=str.slice(time.index+time[0].length);
+  const end=after.match(new RegExp(`^\\s*(?:到|至|[-—~～–])\\s*${timeExp}`));
+  if(end)time[0]+=end[0];
+  take(time);
+  let finish=end?toMinute(end,ampm):Math.min(1439,start+60);
+  if(!end&&(m=str.match(new RegExp(`(?:持续|时长|用时)?\\s*(${durationExp})(?!后)`)))){
+   const dur=parseDuration(m[1]);finish=start+dur;take(m)
+  }
+  if(finish<=start||finish>1439)return fail('请检查结束时间，跨天安排需分开填写');
+  if((m=str.match(/(?:请)?提醒我/))){if(r.lead==null)r.lead=0;take(m)}
+  r.start=hm(start);r.finish=hm(finish);
+ }else if(r.lead>=0)return fail('提前提醒还需要一个开始时间');
+ if(!hit)return null;
+ let title=str.replace(/^[\s,、。;；：:]+|[\s,、。;；：:]+$/g,'').replace(/\s+/g,' ');
+ if(!title)return fail('识别到时间，请再写一个事项名称');
+ if(!valid(r.date))return fail('请检查日期');
+ r.name=title;return r;
+}
+// Return the first common date. An isolated edit ignores only its own original occurrence.
+function sharedDate(a,b,exclude=''){
+ const start=a.date>b.date?a.date:b.date;
+ const single=!a.repeat||a.repeat==='none',other=!b.repeat||b.repeat==='none';
+ if(single||other){
+  const d=single?a.date:b.date;
+  return d!==exclude&&occurs(a,d)&&occurs(b,d)?d:null;
+ }
+ // Disjoint weekday sets cannot collide, regardless of skips and end dates.
+ const weekdays=x=>x.repeat==='work'?[0,1,2,3,4]:x.repeat==='weekly'?(x.days&&x.days.length?x.days:[weekDay(x.date)]):null;
+ const aWeek=weekdays(a),bWeek=weekdays(b);
+ if(aWeek&&bWeek&&!aWeek.some(n=>bWeek.includes(n)))return null;
+ let end=[a.until||'9999-12-31',b.until||'9999-12-31'].sort()[0];
+ if(start>end)return null;
+ const limit=Math.min(1826,delta(end,start));
+ for(let i=0;i<=limit;i++){
+  let d=add(start,i);
+  if(d!==exclude&&occurs(a,d)&&occurs(b,d))return d;
+ }
+ return null;
+}
+function conflicts(candidates,existing,ignore=new Map()){
+ const list=[];
+ for(const [i,a] of candidates.entries()){
+  if(!a.start)continue;
+  for(const b of [...existing,...candidates.slice(0,i)]){
+   if(!b.start||a.finish<=b.start||b.finish<=a.start||ignore.get(b.id)==='*')continue;
+   const when=sharedDate(a,b,ignore.get(b.id));
+   if(when)list.push({a,b,when})
+  }
+ }
+ return list.sort((a,b)=>a.when.localeCompare(b.when));
+}

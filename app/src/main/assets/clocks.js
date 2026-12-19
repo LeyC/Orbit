@@ -8,15 +8,15 @@ const face=(s)=>clock(s.time);
 const faceNote=(x,s)=>s.done?'已完成':x.started?(s.running?'':'已暂停 · ')+s.phase:x.kind==='loop'?`${x.rounds} 轮 · 休 ${durationText(x.rest)}`:modeNames[x.kind];
 function timers(){
  const two=pref().columns===2;
- return `${pageHead('计时',`${db.timers.filter(x=>snap(x).running).length} 个进行中 · ${db.timers.length} / 20`,btn('history','计时历史','historyForm()','ib light')+btn(two?'lines':'grid',two?'每行一个':'每行两个','changeLayout()','ib light')+plus('timerForm()'))}
+ return `${pageHead('计时',`${db.timers.filter(x=>snap(x).running).length} 个进行中 · ${db.timers.length} / 20`,btn('sort','计时器排序','timerOrderSheet()','ib light')+btn('history','计时历史','historyForm()','ib light')+btn(two?'lines':'grid',two?'每行一个':'每行两个','changeLayout()','ib light')+plus('timerForm()'))}
  <div class="timers ${two?'pairs':''}">${db.timers.map(timerTile).join('')}</div>
  ${db.timers.length<20?`<button class="addmore" onclick="timerForm()">${icon('plus')}添加计时器</button>`:''}
- <p class="tip">双击名称或时间进入全屏专注。点停止保存本次记录。</p>`;
+ <p class="tip">双击卡片进入专注，长按拖动排序。结束后 8 秒内可撤销。</p>`;
 }
 function changeLayout(){pref().columns=pref().columns===2?1:2;save();draw(true)}
 function timerTile(x){
  const k=x.id;
- return `<section class="card tile" data-id="${k}" style="${ink(x.color)}" onclick="tapTile(event,'${k}')">
+ return `<section class="card tile" data-title="${esc(x.name)}" data-id="${k}" style="${ink(x.color)}" onclick="tapTile(event,'${k}')">
  <div class="row"><i class="dot"></i><h3>${esc(x.name)}</h3>${btn('edit','编辑'+esc(x.name),`timerForm('${k}')`,'ib subtle',16)}</div>
  <div class="digits" data-watch="${k}"></div><div class="timerNote" data-stage="${k}"></div>
  <div class="meter"><i data-meter="${k}"></i></div><div class="row controls between">
@@ -46,7 +46,7 @@ function timerForm(id=''){
 }
 function switchTimer(){shown('spanFields',val('kind')!=='up');shown('loopFields',val('kind')==='loop')}
 function quick(n){$('n0').value='00';$('n1').value=pad(n);$('n2').value='00'}
-function saveTimer(id){
+function saveTimer(id,approved=false){
  let x=byID(db.timers,id),kind=val('kind'),name=val('name');
  let v=['n0','n1','n2','rounds','restM','restS'].map(k=>+val(k));
  let [h,m,s,rounds,r,q]=v,seconds=kind==='up'?0:h*3600+m*60+s,rest=r*60+q;
@@ -55,6 +55,7 @@ function saveTimer(id){
  if(kind==='loop'&&(!v.slice(3).every(n=>Number.isInteger(n)&&n>=0)||rounds<2||rounds>99||r>999||q>59))return toast('轮数限 2–99，休息秒数限 0–59');
  if(!x){if(db.timers.length>=20)return toast('已达 20 个上限');x={id:makeId()};db.timers.push(x)}
  if(x.kind!==kind||x.seconds!==seconds||(kind==='loop'&&(x.rounds!==rounds||x.rest!==rest))){
+  if(x.started&&!approved)return askFirst('更改计时设置？','<p>修改时长或模式会结束并保存当前这次计时。</p>','结束并保存',()=>saveTimer(id,true),'返回');
   if(x.started)endSession(db,x,snap(x).done,Date.now(),monoNow(),boot);
   freeze(x);x.finished=false;
  }
@@ -72,12 +73,56 @@ function run(id){
  }
  if(save()){draw();if(!s.running)ask()}
 }
-function finish(id){
+
+function timerOrderSheet(){
+ showSheet('timerOrder','排列计时器',`<p class="tip">拖动左侧把手或用箭头调整顺序，首页快捷计时会跟随更改。</p>
+ <div id="orderRows">${db.timers.map((x,i)=>`<div class="line orderItem" data-title="${esc(x.name)}" style="${ink(x.color)}"><span data-reorder title="拖动排序">${icon('drag',21)}</span><i class="dot"></i><b>${esc(x.name)}</b>${arrows(i,db.timers.length,'arrowTimer')}</div>`).join('')}</div>`,`<button class="primary" onclick="closeSheet()">完成</button>`);
+ enableSort($('orderRows'),'.orderItem',$('inside'),(a,b)=>sortTimers(a,b,true));
+}
+function arrowTimer(i,d){sortTimers(i,i+d,true)}
+function bindTimerOrder(){enableSort(main.querySelector('.timers'),'.tile',main,sortTimers,true)}
+function sortTimers(from,to,panel=false){
+ const y=panel?$('inside').scrollTop:0;
+ reposition(db.timers,from,to);lastTap={};
+ if(!save())return;
+ draw();
+ if(panel){timerOrderSheet();$('inside').scrollTop=y}
+}
+let reversible=null;
+function stopUndo(){
+ const a=reversible;reversible=null;
+ if(!a)return;
+ const t=byID(db.timers,a.x.id);
+ if(!t||t.started||t.kind!==a.x.kind||t.name!==a.x.name||t.seconds!==a.x.seconds||t.rest!==a.x.rest||t.rounds!==a.x.rounds||Date.now()>a.expires)return toast('计时状态已经改变，无法撤销');
+ const k=db.history.findIndex(v=>v.id===a.x.id&&v.start===a.x.started&&v.end===a.end);
+ if(k>=0)db.history.splice(k,1);
+ Object.assign(t,a.x);
+ if(snap(t).done)endSession(db,t,true,Date.now(),monoNow(),boot);
+ if(save()){draw();toast('已恢复本次计时')}
+}
+function finish(id,confirmed=false){
  const x=byID(db.timers,id);if(!x)return;
- const recorded=!!x.started&&snap(x).used>=500;
- endSession(db,x,snap(x).done,Date.now(),monoNow(),boot);x.finished=false;
+ const t=snap(x);
+ if(!confirmed&&x.started&&!t.done){
+  const nonce=x.started;
+  return askFirst('结束本次计时？',`<p>「${esc(x.name)}」${t.running?'正在计时':'已暂停'}。结束会记录本次时间并复位。</p>`,'确认结束',()=>{
+   const current=byID(db.timers,id);
+   if(!current||current.started!==nonce){toast('本次计时已经结束');return}
+   finish(id,true);
+  },'保留计时')
+ }
+ if(!x.started&&!x.finished){toast('还没有开始计时');return}
+ const prior=copy(x),now=Date.now(),recorded=x.started&&t.used>=500;
+ endSession(db,x,t.done,now,monoNow(),boot);x.finished=false;
  if(focusId===id)exitFocus();
- if(save()){draw();toast(recorded?'已记入计时历史':'已复位')}
+ if(!save())return;
+ draw();
+ if(!prior.started||t.done)return toast('已复位');
+ reversible={x:prior,end:now,expires:now+8000};
+ clearTimeout(toastTimer);
+ $('toast').hidden=false;
+ $('toast').innerHTML=`${recorded?'已记入计时历史':'已停止'}<button onclick="stopUndo()">撤销</button>`;
+ toastTimer=setTimeout(()=>{$('toast').hidden=true;reversible=null},8000)
 }
 function enterFocus(id){
  const x=byID(db.timers,id);if(!x)return;
@@ -158,7 +203,7 @@ function tick(){
  }
  if(N&&check){N.check();read();redraw=true}
  if(changed){save();redraw=true}
- if(redraw)draw();else paintClocks();
+ if(redraw&&!sorting)draw();else paintClocks();
 }
 function dates(){
  return `${pageHead('计日',`${db.dates.length} 个重要日子`,(db.dates.length>1?`<button class="mini" onclick="sortDays=!sortDays;draw()">${sortDays?'完成':icon('sort',18)+'排序'}</button>`:'')+plus('dayForm()'))}
@@ -211,4 +256,3 @@ function saveDate(id){
  }catch(e){toast(e.message)}
 }
 function moveDay(i,step){move(db.dates,i,step);save();draw()}
-

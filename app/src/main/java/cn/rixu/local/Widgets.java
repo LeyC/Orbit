@@ -156,6 +156,9 @@ abstract class Widgets extends AppWidgetProvider {
             int capacity=rows*cols,pages=Math.max(1,(items.size()+capacity-1)/capacity);
             int pos=Store.prefs(c).getInt("p"+id,0)%pages;
             String title=plan?"今日待办":"我的计日",date=today.getMonthValue()+" / "+today.getDayOfMonth();
+            JSONObject titles=pref==null?null:pref.optJSONObject("widgetNames");
+            String custom=titles==null?"":titles.optString("w"+id,"");
+            if(!custom.isEmpty())title=custom;
             String pageText=pages>1?(pos+1)+"/"+pages+" ›":"↗";
             RemoteViews v=new RemoteViews(c.getPackageName(),R.layout.widget);
             PendingIntent open=Store.open(c,page,day,""),turn=pages>1?action(c,"PAGE",id,"",day,plan):open;
@@ -166,7 +169,7 @@ abstract class Widgets extends AppWidgetProvider {
             v.setContentDescription(R.id.title,title);v.setContentDescription(R.id.page,"下一页");v.setContentDescription(R.id.next,"下一页");
             if(header>0){
                 paint.setFakeBoldText(true);
-                line(cv,paint,title+(w>220?"   "+date:""),13,20,w-75,fg,14,"left");
+                line(cv,paint,title+(w>220&&(custom.length()<6||w>320)?"   "+date:""),13,20,w-75,fg,14,"left");
                 paint.setFakeBoldText(false);
                 line(cv,paint,pageText,w-64,20,51,accent,13,"right");
             }else if(pages>1)line(cv,paint,"›",w-23,h/2f,20,accent,19,"center");

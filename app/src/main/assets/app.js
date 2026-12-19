@@ -55,7 +55,7 @@ const N=window.Rixu;
 let db,rev,pg,view,selected=today(),dark,compact,sortDays=false,expanded=false,lastDayShown=today();
 let modalKind='',focusId='',byTime=false,showDone=false,painted='',userAssets={},monoOffset=0,boot=-1;
 const main=$('main'),modal=$('modal'),pref=()=>db.prefs,copy=x=>JSON.parse(JSON.stringify(x));
-const key='rixu-demo-v2';
+const key='rixu-demo-v3';
 function syncClock(){
  if(N&&typeof N.mono==='function'){boot=N.boot();monoOffset=N.mono()-performance.now()}
 }
@@ -64,7 +64,7 @@ function read(){
  let raw=N?N.load():localStorage.getItem(key);
  db=raw?JSON.parse(raw):initial();
  if(!raw&&!N&&window.example)window.example(db);
- let update=!raw||db.version!==2||!!(db.trash||[]).find(t=>t.at<=Date.now()-2592000000);
+ let update=!raw||db.version!==3||!!(db.trash||[]).find(t=>t.at<=Date.now()-2592000000);
  db=migrate(db);
  if(update&&!persist())toast('未能保存，请检查剩余存储空间');
 }
@@ -94,6 +94,7 @@ function closeSheet(){if(modalKind==='restore'){staged=null;if(N)N.discard()}mod
 modal.onclick=e=>{if(e.target===modal)closeSheet()};
 
 function goBack(){
+ if(!$('question').hidden){decide(false);return true}
  if(modalKind){closeSheet();return true}
  if(focusId){exitFocus();return true}
  if(pg==='plan'&&byTime){byTime=false;draw(true);return true}
@@ -103,6 +104,8 @@ function goBack(){
 }
 document.addEventListener('keydown',e=>{if(e.key==='Escape')goBack()});
 function go(p){
+ if(!$('question').hidden)dismissPrompt();
+ if(pg!==p)groupFilter='';
  closeSheet();if(focusId)exitFocus();
  if(pg===p&&p==='plan')selected=today();
  byTime=false;pg=p;sortDays=false;draw(true);
@@ -114,14 +117,20 @@ function draw(top=false){
  main.innerHTML=`<div class="wrap ${pref().motion&&painted&&painted!==pg?'enter':''}">${({home:homeView,plan:planner,timer:timers,days:dates,settings:settings})[pg]()}</div>`;
  painted=pg;main.scrollTop=y;paintClocks();
  if(pg==='plan')bindDrag();
+ if(pg==='timer')bindTimerOrder();
  if(!N&&window.refreshPreview)window.refreshPreview();
 }
 function resumeApp(page='',day='',id=''){
  syncClock();
  if(N&&rev!==N.revision())read();
- if(page&&pageIds.includes(page)){
+ if(page==='stop'){
+  const x=byID(db.timers,id);
+  go('timer');
+  if(x&&x.started&&String(x.started)===day)finish(id);
+  else toast('本次计时已经结束');
+ }else if(page&&pageIds.includes(page)){
   go(page);
-  if(page==='plan'){selected=day||today();view='day';showDone=true;draw(true)}
+  if(page==='plan'){groupFilter='';selected=day||today();view='day';showDone=true;draw(true)}
   const row=id&&document.querySelector(`[data-id="${id}"]`);
   if(row)row.scrollIntoView({block:'center'});
  }else draw();
@@ -192,4 +201,3 @@ const navLine=(ico,name,action,after='')=>`<button class="line" onclick="${actio
 function rangeInput(id,label,number,min,max,step,unit,change){
  return `<label class="slider"><span>${label}<b id="${id}Val">${number}${unit}</b></span>${input(id,number,'range',`min="${min}" max="${max}" step="${step}" oninput="$('${id}Val').textContent=this.value+'${unit}';${change}"`)}</label>`;
 }
-

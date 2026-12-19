@@ -9,9 +9,30 @@ const templates=[
 let wKind='plan',wId='',wTab='skin',draft,widgetSize=2;
 const dimensions=[[1,1],[2,1],[2,2],[4,2],[4,4]];
 const kindLabel=k=>k==='plan'?'今日待办':'我的计日';
+
+function widgetName(key){return pref().widgetNames[key]||''}
+function widgetLabels(kind){
+ return [['','默认样式'],...widgetIds(kind).map(id=>{
+  const name=widgetName('w'+id);
+  return ['w'+id,name?esc(name)+' · #'+id:(N?'桌面':'模拟')+' #'+id]
+ })]
+}
+function nameWidget(key=wId){
+ if(!key)return;
+ askFirst('命名小组件',`${field('组件名称',input('newLabel',widgetName(key),'text','maxlength="20" placeholder="例如，工作桌面"'))}<p>名称将显示在组件列表和开启标题的桌面组件上。清空后恢复默认名称。</p>`,'保存',()=>{
+  const label=val('newLabel');
+  if(label)pref().widgetNames[key]=label;else delete pref().widgetNames[key];
+  if(!save())return;
+  if(modalKind==='widget')editWidget();else if(modalKind==='widgetMenu')widgetMenu();
+  if(!N&&window.refreshPreview)window.refreshPreview();
+ })
+}
+function placed(k){
+ return widgetIds(k).map(id=>`<div class="line namedWidget"><button onclick="widgetForm('${k}','w${id}')">${esc(widgetName('w'+id)||kindLabel(k))}<small>#${id}</small></button><b></b><button class="link" onclick="nameWidget('w${id}')">${icon('edit',15)}命名</button></div>`).join('')
+}
 function widgetMenu(){
  showSheet('widgetMenu','桌面小组件',`<p class="tip">先配置默认样式，再添加到桌面。已放置的小组件可以单独设置。</p>
- ${['plan','days'].map(k=>`<button class="widgetCard" onclick="widgetForm('${k}')">${widgetHTML(k,pref().widgets[k],3)}<b>${kindLabel(k)}　${icon('right',15)}</b></button>`).join('')}`);
+ ${['plan','days'].map(k=>`<button class="widgetCard" onclick="widgetForm('${k}')">${widgetHTML(k,pref().widgets[k],3)}<b>${kindLabel(k)}　${icon('right',15)}</b></button>${placed(k)}`).join('')}`);
 }
 function widgetIds(k){
  return N?JSON.parse(N.widgetIds(k)):(k==='plan'?[101,102]:[201,202]);
@@ -39,7 +60,8 @@ function pageTurn(which){
  pageTurns[which]++;
  if(which==='sample')sample();else if(window.refreshPreview)window.refreshPreview()
 }
-function widgetHTML(k,s,dim=3,interactive=false){
+function widgetHTML(k,s,dim=3,interactive=false,instance=''){
+ const custom=widgetName(instance);
  const [w,h]=dimensions[dim],small=w===1,header=s.showTitle&&w>2&&h>1,plan=k==='plan';
  let arr=widgetList(k,s).map(x=>{
   const d=complete(x,today()),[word,n]=plan?['',0]:dayText(x);
@@ -59,7 +81,7 @@ function widgetHTML(k,s,dim=3,interactive=false){
  return `<div class="widgetBox" style="width:${w*25}%;height:${h*74}px;color:${s.fg};font-size:${s.size}px;font-family:${type};font-weight:${s.bold?700:400};letter-spacing:${s.tracking/100}em;border-radius:${s.radius}px;box-shadow:inset 0 0 0 ${s.border}px ${s.stroke}">
  ${pic?`<div class="wallPhoto" style="background-image:url(${pic});background-position:${s.panX}% ${s.panY}%;filter:brightness(${s.light}%) blur(${s.blur}px);transform:scale(${s.zoom/100});transform-origin:${s.panX}% ${s.panY}%"></div>`:''}
  <div class="wallPhoto" style="background:${color}"></div>
- ${header?`<div class="row between widgetCaption"><b>${kindLabel(k)}　${example?'示例':short(today())}</b>${pageBtn}</div>`:''}
+ ${header?`<div class="row between widgetCaption"><b>${esc(custom||kindLabel(k))}　${custom.length>=6?'':example?'示例':short(today())}</b>${pageBtn}</div>`:''}
  <div class="widgetGrid" style="grid-template-columns:repeat(${cols},minmax(0,1fr));grid-template-rows:repeat(${lines},minmax(0,1fr));text-align:${s.align}">
  ${arr.slice(pos*cap,pos*cap+cap).map(x=>`<div class="widgetCell ${tile?'stacked':''}" ${interactive&&plan?`onclick="toggle('${x.id}',today())"`:''}><span style="${x.done?'text-decoration:line-through;opacity:.6':''}">${esc(x.name)}</span><span style="color:${s.accent}">${esc(x.txt)}</span></div>`).join('')||`<span>${plan?'暂无待办':'添加计日'}</span>`}</div></div>`;
 }
@@ -70,14 +92,14 @@ function widgetForm(k,id=''){
 function editWidget(){
  const ids=widgetIds(wKind);
  showSheet('widget',kindLabel(wKind),`<div class="sampleHead">
- <div class="toolpicker">${dropdown('instance',[['','默认样式'],...ids.map(id=>['w'+id,(N?'桌面':'模拟')+' #'+id])],wId,`widgetForm(wKind,this.value)`)}
- ${dropdown('dim',dimensions.map(([w,h],i)=>[i,w+' × '+h]),widgetSize,`widgetSize=+this.value;sample()`)}</div>
+ <div class="toolpicker ${wId?'named':''}">${dropdown('instance',widgetLabels(wKind),wId,`widgetForm(wKind,this.value)`)}
+ ${wId?btn('edit','命名小组件','nameWidget()','ib light',17):''}${dropdown('dim',dimensions.map(([w,h],i)=>[i,w+' × '+h]),widgetSize,`widgetSize=+this.value;sample()`)}</div>
  <div id="sample"></div>
  <div class="segments wide">${[['skin','样式'],['picture','背景'],['type','文字'],['items','内容']].map(([k,n])=>`<button onclick="wTab='${k}';editWidget()" class="${wTab===k?'chosen':''}">${n}</button>`).join('')}</div></div>
  <div class="tabbody">${widgetPanel()}</div>`,`${wId?`<button class="secondary" onclick="useDefault()">跟随默认</button>`:`<button class="secondary" onclick="pinWidget()">${icon('plus',17)}添加到桌面</button>`}<button class="primary" onclick="commitWidget();closeSheet()">完成</button>`);
  sample();
 }
-function sample(){if($('sample'))$('sample').innerHTML=widgetHTML(wKind,draft,widgetSize)}
+function sample(){if($('sample'))$('sample').innerHTML=widgetHTML(wKind,draft,widgetSize,false,wId)}
 function commitWidget(){
  if(wId)pref().instances[wId]={...copy(draft),kind:wKind};
  else pref().widgets[wKind]=copy(draft);
@@ -125,4 +147,3 @@ function shiftWidget(i,direction){
  const list=widgetList(wKind,draft,true).map(x=>x.id);move(list,i,direction);const top=$('inside').scrollTop;
  liveStyle('order',list);editWidget();$('inside').scrollTop=top;
 }
-

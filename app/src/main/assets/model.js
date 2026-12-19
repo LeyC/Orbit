@@ -36,7 +36,8 @@ function itemsOn(arr,s) {
   return arr.filter(x=>occurs(x,s)).sort((a,b)=>(a.start||'25:00').localeCompare(b.start||'25:00'));
 }
 
-const sections=['progress','running','next','agenda','counter','quick'];
+const sections=['progress','running','next','agenda','counter','quick','focus','featured'];
+const groupDefaults=()=>[['work','工作','archive',1],['learn','学习','book',2],['life','生活','leaf',0],['sport','运动','sun',4]].map(([id,name,icon,color])=>({id,name,icon,color}));
 const pageIds=['home','plan','timer','days'];
 function targetOf(x,s=today()) {
  if(!x.annual||x.mode==='up'||s<=x.date)return x.date;
@@ -61,8 +62,8 @@ function spanText(x,s=today()){
 function styleDefault(){return {bg:'#194c40',fg:'#ffffff',accent:'#d9f392',opacity:92,font:'sans',size:15,bold:false,radius:20,photo:false,hideDone:false,
  layout:'list',align:'left',fill:'solid',second:'#428776',stroke:'#ffffff',border:0,tracking:0,zoom:100,panX:50,panY:50,light:100,blur:0,showTitle:true,filter:'all',order:[],omit:[]}}
 function initial(){
- return {version:2,tasks:[],dates:[],history:[],trash:[],timers:[['专注',1500,'down'],['短休息',300,'down'],['循环专注',1500,'loop'],['自由计时',0,'up']].map(([name,seconds,kind],color)=>({name,seconds,kind,color,id:makeId(),rounds:4,rest:300})),
- prefs:{theme:0,order:[...pageIds],hidden:[],view:'day',pages:{},columns:2,modules:[...sections],off:[],instances:{},looks:[],motion:true,
+ return {version:3,tasks:[],dates:[],history:[],trash:[],timers:[['专注',1500,'down'],['短休息',300,'down'],['循环专注',1500,'loop'],['自由计时',0,'up']].map(([name,seconds,kind],color)=>({name,seconds,kind,color,id:makeId(),rounds:4,rest:300})),
+ prefs:{theme:0,order:[...pageIds],hidden:[],view:'day',pages:{},columns:2,modules:['progress','focus','featured','running','next','agenda','quick','counter'],off:['counter'],sizes:{focus:1,featured:1},profiles:[],partNames:{},layoutName:'日常',groups:groupDefaults(),widgetNames:{},instances:{},looks:[],motion:true,
  widgets:{plan:styleDefault(),days:{...styleDefault(),bg:'#30394b',accent:'#ffdb9d'}}}};
 }
 const timerLimit=x=>x.kind==='up'?Infinity:x.kind==='loop'?(x.seconds*x.rounds+x.rest*(x.rounds-1))*1000:(x.seconds+(x.bonus||0))*1000;
@@ -94,7 +95,7 @@ function endSession(state,x,done,now=Date.now(),mono=-1,boot=-1){
 }
 function migrate(d,now=Date.now()){
  const defaults=initial(),p=d.prefs;
- if(d.version!==2) {
+ if(d.version===1) {
    if(!p.order.includes('home'))p.order.push('home');
    for(const x of d.timers){
     x.kind='down';
@@ -106,6 +107,11 @@ function migrate(d,now=Date.now()){
    }
    d.version=2;
  }
+ if(d.version===2){
+   p.modules=p.modules||sections.slice(0,6);p.off=p.off||[];p.layoutName='自定义';
+   for(const k of ['focus','featured'])if(!p.modules.includes(k)){p.modules.push(k);p.off.push(k)}
+ }
+ d.version=3;
  d.history=d.history||[];
  d.trash=(d.trash||[]).filter(t=>t.at>now-30*86400000);
  d.prefs={...defaults.prefs,...p};
@@ -115,4 +121,3 @@ function migrate(d,now=Date.now()){
  return d;
 }
 if(typeof module!=='undefined')module.exports={initial,migrate,dayText,targetOf,spanText,timerSnapshot,endSession,occurs,delta,itemsOn,add,monthShift,freeze};
-
