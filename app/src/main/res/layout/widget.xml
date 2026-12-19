@@ -1,0 +1,11 @@
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/base" android:layout_width="match_parent" android:layout_height="match_parent">
+    <ImageView android:id="@+id/backdrop" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" android:importantForAccessibility="no"/>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:paddingLeft="12dp" android:paddingRight="12dp" android:paddingTop="4dp" android:paddingBottom="5dp">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="38dp" android:gravity="center_vertical">
+            <TextView android:id="@+id/title" android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent" android:gravity="center_vertical" android:singleLine="true" android:ellipsize="end" android:textSize="15sp" android:textStyle="bold" android:textColor="#ffffff" android:text="日序"/>
+            <TextView android:id="@+id/page" android:layout_width="wrap_content" android:minWidth="40dp" android:layout_height="match_parent" android:gravity="center" android:textSize="13sp" android:textColor="#ffffff"/>
+        </LinearLayout>
+        <LinearLayout android:id="@+id/rows" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical"/>
+    </LinearLayout>
+</FrameLayout>
