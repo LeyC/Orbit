@@ -127,11 +127,11 @@ public class MainActivity extends Activity {
         String page="",day="",id="";
         if(destination!=null&&"rixu".equals(destination.getScheme())&&destination.isHierarchical()){
             String host=destination.getHost();
-            if("plan".equals(host)||"timer".equals(host)||"days".equals(host)||"stop".equals(host)||"edit".equals(host))page=host;
+            if("plan".equals(host)||"timer".equals(host)||"days".equals(host)||"pin".equals(host)||"stop".equals(host)||"edit".equals(host))page=host;
             String d=destination.getQueryParameter("day"),k=destination.getQueryParameter("id");
             if(d!=null&&d.matches("[0-9]{4}-[0-9]{2}-[0-9]{2}"))day=d;
-            if(("stop".equals(page)||"edit".equals(page))&&d!=null&&d.matches("[0-9]{1,15}"))day=d;
-            if(k!=null&&k.matches("[a-z0-9]+"))id=k;
+            if(("pin".equals(page)||"stop".equals(page)||"edit".equals(page))&&d!=null&&d.matches("[0-9]{1,15}"))day=d;
+            if(k!=null&&(k.matches("[a-z0-9]+")||"pin".equals(page)&&k.matches("[a-z0-9]{1,48}([.][a-z0-9]{1,48}){1,19}")))id=k;
         }
         destination=null;
         web.evaluateJavascript("window.resumeApp && resumeApp('"+page+"','"+day+"','"+id+"')",null);

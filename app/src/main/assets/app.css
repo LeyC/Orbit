@@ -891,3 +891,105 @@ body .choiceShell select,body .choiceShell input[type=time],#ringOptions .choice
 #arrivals .snoozeRow button:active{background:#b8ebff22}
 #delayError:not(:empty){color:#ffd4a6;margin:0 auto 10px}
 @media(max-height:560px){#arrivals.arrivalFull .zeroFace{margin:6px 0 12px}.snoozeRow{margin-bottom:10px}}
+
+/* Quick timers */
+.instantPanel{margin:0 0 18px;padding:12px 15px 16px}
+.instantHeader,.instantHeader h3,.instantRow{display:flex;align-items:center}
+.instantHeader{margin-bottom:8px;gap:5px}
+.instantHeader h3{font-size:1rem;gap:7px;flex:1;min-width:0}
+.instantHeader svg,#quickMulti{color:var(--primary)}
+#quickMulti{font-size:.86rem;min-height:36px;padding-inline:7px;font-weight:600}
+.instantOptions,.finishThemes,.finishSteps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.instantOptions button,.finishSteps button{min-height:43px;background:var(--soft);color:var(--primary);gap:3px;border-radius:13px;font-size:.96rem;font-weight:620;padding:6px 2px;line-height:1.25;font-variant-numeric:tabular-nums}
+.instantOptions button[aria-pressed=true],.finishSteps button[aria-pressed=true]{background:var(--primary);color:var(--on)}
+.instantOptions #customQuick{border:1px dashed var(--primary);background:none}
+.instantOptions [data-duration]:nth-child(6){grid-column:span 2}
+.startPicked{width:100%;margin-top:10px;min-height:44px}
+.instantRow{gap:7px;padding-top:10px;border-top:1px solid var(--line);margin-top:10px}
+.instantClock{display:block;text-align:left;flex:1;min-width:0}
+.instantClock b,.instantClock small{display:block;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.instantClock b{font-size:1.35rem;line-height:1.25}
+.instantClock small{color:var(--muted);font-size:.76rem}
+.instantRow .play{height:42px;width:42px}
+.historyPin{display:inline-block;padding:4px 9px;border-radius:10px;background:var(--soft);color:var(--primary);font-weight:620}
+.pinItem+.pinItem{border-top:1px solid var(--line)}
+@media(max-width:355px){.instantPanel{padding-inline:11px}.instantRow{gap:4px}.instantRow .ib{height:33px;width:33px}.instantClock b{font-size:1.12rem}.instantOptions{gap:6px}.instantOptions button{font-size:.87rem}}
+
+/* The full-size alert and the editor use the same photo, typeface and color tokens. */
+#arrivals.arrivalFull,#finishDemo{background:var(--finishPaint) center/cover no-repeat;color:var(--finishText);font-family:var(--finishFont)}
+.finishBody{display:flex;flex-direction:column;align-items:center;width:min(100%,386px);gap:0}
+.arrivalFull[data-layout=panel] .finishBody{background:var(--finishBg);padding:28px 18px 24px;border-radius:28px;box-shadow:0 14px 64px #06103133}
+.arrivalFull .arrivalOrb,#finishDemo .arrivalOrb{background:var(--finishAccent);color:var(--onFinish);box-shadow:none}
+.arrivalFull.alarmMotion .arrivalOrb:before,.arrivalFull.alarmMotion .arrivalOrb:after{border-color:var(--finishAccent)}
+.arrivalFull.alarmMotion[data-effect=breath] .arrivalOrb{animation:finishBreath 2.6s ease-in-out infinite}
+.arrivalFull[data-effect=breath] .arrivalOrb:before,.arrivalFull[data-effect=breath] .arrivalOrb:after,.arrivalFull[data-effect=breath] .arrivalOrb svg{animation:none}
+@keyframes finishBreath{50%{transform:scale(1.12);box-shadow:0 0 0 12px #ffffff21}}
+.arrivalFull .arrivalBrand,#finishDemo .arrivalBrand{color:inherit;opacity:.8}
+.arrivalFull .arrivalBrand{margin:25px 0 28px}
+.arrivalFull .arrivalOrb+.arrivalCopy,.arrivalFull .arrivalOrb+.zeroFace{margin-top:38px}
+.arrivalFull .arrivalCopy{font-size:calc(1.65rem * var(--finishSize));overflow-wrap:anywhere}
+.arrivalFull .arrivalCopy span,#finishDemo .arrivalCopy span{color:inherit;opacity:.8}
+.arrivalFull .arrivalCopy span{font-size:calc(1rem * var(--finishSize))}
+.arrivalFull .zeroFace{font-size:calc(clamp(30px,10vw,44px) * var(--finishSize));max-width:100%;letter-spacing:0}
+.arrivalFull[data-layout=poster] .finishBody{align-items:flex-start;text-align:left;width:min(100%,310px)}
+.arrivalFull[data-layout=poster] .arrivalOrb{width:54px;height:54px}
+.arrivalFull[data-layout=poster] .zeroFace{font-weight:650;line-height:1.1}
+.arrivalFull[data-layout=poster] .arrivalBrand{margin:22px 0 12px}
+.arrivalFull .arrivalCopy+.snoozeRow{margin-top:32px}
+#arrivals.arrivalFull .snoozeRow{background:transparent;border:1px solid currentColor;color:inherit;border-radius:var(--finishRadius)}
+#arrivals.arrivalFull .snoozeRow button,#arrivals.arrivalFull .snoozeRow output{color:inherit}
+#arrivals.arrivalFull #snoozeArrival,#arrivals.arrivalFull #dismissArrival,#arrivals.arrivalFull #pinInstant{border-radius:var(--finishRadius);font-family:inherit}
+#arrivals.arrivalFull #snoozeArrival{background:var(--finishAccent);color:var(--onFinish)}
+#arrivals.arrivalFull #dismissArrival{color:inherit;border:1px solid currentColor;background:transparent;overflow-wrap:anywhere}
+#arrivals.arrivalFull #pinInstant{background:transparent;color:inherit;border:1px dashed currentColor;margin:0 0 14px;font-size:.98rem;height:auto;min-height:46px;width:min(100%,288px)}
+#arrivals.arrivalFull .arrivalCopy+#pinInstant{margin-top:22px}
+#arrivals.arrivalBanner #pinInstant{grid-column:2/4;background:var(--soft);color:var(--primary)}
+#arrivals.arrivalFull[data-layout=poster] .finishBody>button,#arrivals.arrivalFull[data-layout=poster] .snoozeRow{width:100%}
+#arrivals.arrivalFull #delayError{color:inherit}
+@media(max-height:680px){.arrivalFull section{padding:20px 18px}.arrivalFull .arrivalBrand{margin:14px 0}.arrivalFull .arrivalOrb{width:56px;height:56px}#arrivals.arrivalFull .zeroFace{margin:8px 0 16px}.arrivalFull[data-layout=panel] .finishBody{padding:20px 12px}}
+@media(prefers-reduced-motion:reduce){.arrivalFull.alarmMotion[data-effect=breath] .arrivalOrb{animation:none}}
+/* Alert studio */
+.finishTop{position:sticky;z-index:2;top:0;background:var(--paper);padding:4px 0 12px}
+#finishDemo{display:flex;width:100%;padding:17px 16px;align-items:center;gap:12px;justify-content:space-between;border-radius:20px;min-height:146px;text-align:left;overflow:hidden}
+.finishSample{min-width:0;flex:1;display:flex;flex-direction:column;align-items:center}
+#finishDemo .arrivalOrb{width:32px;height:32px;margin-bottom:6px}
+#finishDemo svg{width:17px;height:17px}
+#finishDemo .arrivalBrand{margin:0 0 3px;font-size:.65rem}
+#finishDemo .zeroFace{font-size:calc(1.2rem * var(--finishSize));margin:4px 0 0}
+#finishDemo .arrivalCopy{font-size:calc(.94rem * var(--finishSize));width:100%;text-align:center}
+#finishDemo .arrivalCopy span,#finishDemo .sampleActions span{font-size:.72rem;text-overflow:ellipsis;white-space:nowrap;overflow:hidden;max-width:100%}
+#finishDemo[data-layout=poster] .finishSample{align-items:flex-start}
+#finishDemo[data-layout=poster] .arrivalCopy{text-align:left}
+#finishDemo[data-layout=panel] .finishSample{background:var(--finishBg);border-radius:15px;padding:8px}
+.sampleActions{width:43%;min-width:0;display:grid;grid-template-columns:minmax(0,1fr);gap:7px;text-align:center}
+.sampleActions b,.sampleActions span{border-radius:calc(var(--finishRadius)*.64);padding:8px 4px;font-size:.76rem}
+.sampleActions b{background:var(--finishAccent);color:var(--onFinish)}.sampleActions span{border:1px solid currentColor}
+#finishTabs{margin-top:12px;gap:0}
+#finishTabs button{font-size:.84rem;min-width:0;flex:1;padding:0 2px;height:36px}
+.finishThemes{gap:9px;margin:3px 0 14px}
+.finishThemes button{display:grid;grid-template-columns:minmax(0,1fr);gap:5px;min-width:0;padding:5px;border:2px solid transparent;border-radius:16px}
+.finishThemes button[aria-pressed=true]{border-color:var(--primary);background:var(--soft);color:var(--primary)}
+.finishThemes button span{display:flex;justify-content:center;gap:4px;font-size:.83rem;font-weight:600}
+.finishSwatch{display:flex;align-items:center;flex-direction:column;justify-content:center;gap:5px;color:var(--tileFg);background:linear-gradient(155deg,var(--tileEnd),var(--tileBg));border-radius:11px;height:72px;padding:8px}
+.finishSwatch em{font-size:1rem;font-weight:600;font-style:normal}
+.finishSwatch b{background:var(--tileAccent);width:70%;height:6px}
+.finishSwatch.poster{align-items:flex-start;padding-inline:12%}
+.finishSwatch.panel{background:var(--tileBg);border:6px solid var(--tileEnd)}
+.finishSlider{display:block;margin:12px 0}.finishSlider span{display:flex;justify-content:space-between;font-size:.9rem}
+.finishSlider b{color:var(--primary)}.finishSlider input{width:100%;accent-color:var(--primary);height:36px;padding:0}
+#contrastFinish:empty{display:none}
+#finishControls .two{align-items:end}
+@media(max-height:670px){.finishTop{position:static}#finishDemo{min-height:124px;padding:12px}}
+@media(max-width:360px){#finishDemo{padding:12px 9px;gap:6px}#finishTabs button{font-size:.76rem}.finishThemes{gap:4px}.finishSwatch em{font-size:.86rem}}
+#arrivals.arrivalFull[data-layout=poster] #dismissArrival,#arrivals.arrivalFull[data-layout=poster] #snoozeArrival,#arrivals.arrivalFull[data-layout=poster] #pinInstant{width:100%}
+#arrivals .snoozeRow output{text-align:center}
+.arrivalFull .arrivalOrb+.arrivalBrand{margin-top:35px}
+.arrivalFull[data-layout=panel] .arrivalOrb+.arrivalBrand{margin-top:26px}
+#arrivals.arrivalFull .zeroFace{overflow-wrap:normal;white-space:nowrap}
+@media(max-width:370px){#arrivals.arrivalFull .zeroFace{font-size:min(calc(9vw * var(--finishSize)),10vw)}}
+.sheet[data-kind="arrivalStyle"]{height:95%}
+.sheet[data-kind="arrivalStyle"] #inside{min-height:0;flex:1}
+.myFinish{padding:10px 0;border-block:1px solid var(--line);font-size:.9rem}
+.savedFinish{flex:1;justify-content:flex-start;gap:10px;min-height:44px;text-align:left;overflow-wrap:anywhere}
+.savedFinish i{width:23px;height:23px;border-radius:50%;border:2px solid;flex:none}
+.multi .historyPin{display:none}

@@ -76,7 +76,7 @@ function save(){
 }
 // Freeze other edits and retain the exact submitted version until retry or
 // explicit dismissal. Keep the underlying form nodes and field values intact.
-const editable=['task','date','timer','pageStyle','widget','keep','custom'];
+const editable=['task','date','timer','pageStyle','widget','arrivalStyle','keep','custom'];
 function writeProblem(){
  const root=$('saveIssue');
  if(!failedWrite){
@@ -113,7 +113,7 @@ function retrySave(){
  endIssue();checkpoint();
  if(nested)$('category').innerHTML=groupOptions(val('category'));
  else if(!keep)closeSheet();else{draft=widgetStyle(wKind,wId);$('instance').innerHTML=options(widgetLabels(wKind),wId);sample();refreshWidgetPanel()}
- if(focusId&&!byID(db.timers,focusId))exitFocus();
+ if(focusId&&!byID(allTimers(),focusId))exitFocus();
  draw();toast(ui('已保存','Saved'));if(alertNeeded)ask();
 }
 function cancelRetry(){

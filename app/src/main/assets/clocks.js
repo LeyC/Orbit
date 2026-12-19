@@ -8,7 +8,8 @@ const face=(s)=>clock(s.time);
 const faceNote=(x,s)=>s.done?ui('已完成',"Completed"):x.started?(s.running?'':ui('已暂停 · ',"Paused · "))+s.phase:x.kind==='loop'?`${x.rounds} ${ui("轮 · 休","rounds · rest")} ${durationText(x.rest)}`:modeNames[x.kind];
 function timers(){
  const two=pref().columns===2;
- return `${pageHead(ui('计时',"Timers"),`${db.timers.filter(x=>snap(x).running).length} ${ui("个进行中","active")} · ${db.timers.length} / 20`,searchButton('timer')+btn('sort',ui('计时器排序',"Reorder timers"),'timerOrderSheet()','ib light')+btn('history',ui('计时历史',"Timer history"),'historyForm()','ib light')+btn(two?'lines':'grid',two?ui('每行一个',"One column"):ui('每行两个',"Two columns"),'changeLayout()','ib light')+plus('timerForm()'))}
+ return `${pageHead(ui('计时',"Timers"),`${allTimers().filter(x=>snap(x).running).length} ${ui("个进行中","active")} · ${db.timers.length} / 20`,searchButton('timer')+btn('sort',ui('计时器排序',"Reorder timers"),'timerOrderSheet()','ib light')+btn('history',ui('计时历史',"Timer history"),'historyForm()','ib light')+btn(two?'lines':'grid',two?ui('每行一个',"One column"):ui('每行两个',"Two columns"),'changeLayout()','ib light')+plus('timerForm()'))}
+ ${instantPanel()}
  <div class="timers ${two?'pairs':''}">${db.timers.map(timerTile).join('')}</div>
  ${db.timers.length<20?`<button class="addmore" onclick="timerForm()">${icon('plus')}${ui("添加计时器","Add timer")}</button>`:''}
  <p class="tip">${ui("单击卡片编辑，双击进入专注，长按拖动排序。结束后 8 秒内可撤销。","Tap to edit, double-tap for focus mode. Hold and drag to reorder. Undo a stop within 8 seconds.")}</p>`;
@@ -35,11 +36,11 @@ function tapTile(e,k){
  },310)}
 }
 function changeRemaining(id){
- const x=byID(db.timers,id);
+ const x=byID(allTimers(),id);
  if(!x||!x.started||snap(x).done||x.kind!=='down')return toast(ui('本次计时已经结束','This session has ended'));
  const n=snap(x).time,start=x.started;
  askFirst(ui('修改本次剩余时间','Adjust time left'),`<div class="three">${[Math.floor(n/3600),Math.floor(n/60)%60,n%60].map((v,i)=>field([ui('时','hr'),ui('分','min'),ui('秒','sec')][i],input('left'+i,pad(v),'number',`min="0" max="${i?59:99}" inputmode="numeric" onfocus="this.select()"`))).join('')}</div><p>${ui('从确认时起计算。保留本次已用时间和原有预设。','Takes effect on confirmation. Keeps elapsed time and your preset.')}</p>`,ui('确认修改','Apply'),()=>{
-  const a=byID(db.timers,id),values=[0,1,2].map(i=>val('left'+i));
+  const a=byID(allTimers(),id),values=[0,1,2].map(i=>val('left'+i));
   if(!a||a.started!==start||a.kind!=='down'||snap(a).done){toast(ui('本次计时已经结束','This session has ended'));return}
   const remain=+values[0]*3600+values[1]*60+(+values[2]);
   if(!remain||values.some((v,i)=>!/^\d+$/.test(v)||+v>(i?59:99))){toast(ui('请输入 1 秒到 99 时 59 分 59 秒的时长','Choose 1 second to 99:59:59'));return false}
@@ -51,8 +52,9 @@ function changeRemaining(id){
  })
 }
 function timerForm(id=''){
+ if(id&&byID(db.instant||[],id))return changeRemaining(id);
  if(!id&&db.timers.length>=20)return toast(ui('最多保存 20 个计时器',"You can save up to 20 timers"));
- const x=byID(db.timers,id)||{kind:'down',seconds:600,color:db.timers.length%6};
+ const x=byID(allTimers(),id)||{kind:'down',seconds:600,color:db.timers.length%6};
  const n=x.seconds||600;
  showSheet('timer',id?ui('编辑计时器',"Edit timer"):ui('新建计时器',"New timer"),`${titleInput(x,ui('例如，晨间阅读',"e.g. Morning reading"))}${colorPicker(x.color)}
  ${x.started&&x.kind==='down'?`<button class="line remaining" onclick="changeRemaining('${id}')"><b>${ui('修改本次剩余时间','Adjust time left')}</b><strong data-watch="${id}">${face(snap(x))}</strong>${icon('right',16)}</button><h3 class="cap">${ui('计时器预设','Timer preset')}</h3>`:''}
@@ -69,7 +71,7 @@ function timerForm(id=''){
 function switchTimer(){shown('spanFields',val('kind')!=='up');shown('loopFields',val('kind')==='loop');syncAlertForm()}
 function quick(n){$('n0').value='00';$('n1').value=pad(n);$('n2').value='00'}
 function saveTimer(id,approved=false){
- let x=byID(db.timers,id),kind=val('kind'),name=val('name');
+ let x=byID(allTimers(),id),kind=val('kind'),name=val('name');
  let v=['n0','n1','n2','rounds','restM','restS'].map(k=>+val(k));
  let [h,m,s,rounds,r,q]=v,seconds=kind==='up'?0:h*3600+m*60+s,rest=r*60+q;
  if(!name)return toast(ui('请给计时器取个名字',"Name your timer"));
@@ -85,7 +87,7 @@ function saveTimer(id,approved=false){
  if(!save())return;closeSheet();draw();
 }
 function run(id){
- const x=byID(db.timers,id);if(!x)return;
+ const x=byID(allTimers(),id);if(!x)return;
  const s=snap(x),now=Date.now();
  if(s.running)freeze(x,s.used);
  else{
@@ -114,7 +116,11 @@ let reversible=null;
 function stopUndo(){
  const a=reversible;reversible=null;
  if(!a)return;
- const t=byID(db.timers,a.x.id);
+ if(a.x.quick){
+  if(Date.now()>a.expires||db.instant.length>=20||byID(allTimers(),a.x.id))return toast(ui('无法撤销','Undo unavailable'));
+  db.instant.push({...a.x,started:0})
+ }
+ const t=byID(allTimers(),a.x.id);
  if(!t||t.started||t.kind!==a.x.kind||t.name!==a.x.name||t.seconds!==a.x.seconds||t.rest!==a.x.rest||t.rounds!==a.x.rounds||Date.now()>a.expires)return toast(ui('计时状态已经改变，无法撤销',"The session changed. Undo is unavailable."));
  const k=db.history.findIndex(v=>v.id===a.x.id&&v.start===a.x.started&&v.end===a.end);
  if(k>=0)db.history.splice(k,1);
@@ -123,12 +129,12 @@ function stopUndo(){
  if(save()){draw();toast(ui('已恢复本次计时',"Session restored"))}
 }
 function finish(id,confirmed=false){
- const x=byID(db.timers,id);if(!x)return;
+ const x=byID(allTimers(),id);if(!x)return;
  const t=snap(x);
  if(!confirmed&&x.started&&!t.done){
   const nonce=x.started;
   return askFirst(ui('结束本次计时？',"End this session?"),`<p>「${esc(x.name)}」${t.running?ui('正在计时',"Active timers"):ui('已暂停',"Paused")}。${ui("结束会记录本次时间并复位。","This will log your time and reset the timer.")}</p>`,ui('确认结束',"End session"),()=>{
-   const current=byID(db.timers,id);
+   const current=byID(allTimers(),id);
    if(!current||current.started!==nonce){toast(ui('本次计时已经结束',"This session has ended"));return}
    finish(id,true);
   },ui('保留计时',"Keep going"))
@@ -147,7 +153,7 @@ function finish(id,confirmed=false){
  toastTimer=setTimeout(()=>{$('toast').hidden=true;reversible=null},8000)
 }
 function enterFocus(id){
- const x=byID(db.timers,id);if(!x)return;
+ const x=byID(allTimers(),id);if(!x)return;
  if(!snap(x).running)run(id);
  if(failedWrite)return;
  focusId=id;
@@ -235,9 +241,10 @@ function historyForm(filter='',id=''){
   const front=node.querySelector('.logFront'),action=node.querySelector('.logDelete');
   action.onclick=()=>{if(!multi&&opened===front)remove([j])};
   let drag=null,block=0;
-  front.onclick=()=>{
+  front.onclick=e=>{
    if(Date.now()<block)return;
    if(multi){if(chosen.has(j))chosen.delete(j);else chosen.add(j);tools();return}
+   if(data[j].quick&&!opened&&e.target.closest('.historyPin'))pinPrompt([data[j]]);
    reset()
   };
   front.onkeydown=e=>{
@@ -275,7 +282,7 @@ function historyForm(filter='',id=''){
  $('logMore').onclick=()=>{
   for(const x of data.slice(i,i+40)){
    let d=new Date(x.end),sub=x.kind==='loop'?`${english?"Round":ui("第","Day")} ${x.round} ${ui("轮 · 专注","· Focus")} ${durationText(Math.round(x.focus/1000))}`:modeNames[x.kind];
-   $('logRows').insertAdjacentHTML('beforeend',`<div class="logWrap" data-row="${rows.children.length}"><button class="logDelete" disabled>${ui('删除','Delete')}</button><button class="line log logFront" aria-expanded="false" aria-pressed="false"><i>${icon('check',15)}</i><b>${esc(x.name)}<small>${iso(d)}　${pad(d.getHours())}:${pad(d.getMinutes())}</small><small>${sub}</small></b><div>${clock(Math.round(x.ms/1000))}<small>${x.done?ui('完成',"Done"):ui('手动结束',"Stopped manually")}</small></div></button></div>`);
+   $('logRows').insertAdjacentHTML('beforeend',`<div class="logWrap" data-row="${rows.children.length}"><button class="logDelete" disabled>${ui('删除','Delete')}</button><button class="line log logFront" aria-expanded="false" aria-pressed="false"><i>${icon('check',15)}</i><b>${esc(x.name)}<small>${iso(d)}　${pad(d.getHours())}:${pad(d.getMinutes())}</small><small>${sub}${x.quick?` <span class="historyPin">${ui('命名并固定','Save timer')}</span>`:''}</small></b><div>${clock(Math.round(x.ms/1000))}<small>${x.done?ui('完成',"Done"):ui('手动结束',"Stopped manually")}</small></div></button></div>`);
    bind(rows.lastElementChild,rows.children.length-1);
   }
   i+=40;tools();$('logMore').hidden=i>=data.length;
@@ -283,7 +290,7 @@ function historyForm(filter='',id=''){
  $('logMore').click();
 }
 function paintClocks(){
- for(const x of db.timers){
+ for(const x of allTimers()){
   const s=snap(x);
   if(pg==='home')for(const el of main.querySelectorAll(`[data-quick-time="${x.id}"]`))updateShortcut(el,x,s);
   document.querySelectorAll(`[data-watch="${x.id}"]`).forEach(el=>{el.textContent=face(s);el.classList.toggle('long',s.time>=360000)});
@@ -302,21 +309,22 @@ function tick(){
  if(rescue||failedWrite||!readyUI)return;
  const now=Date.now();
  if(document.hidden)return;
+ if(!$('arrivals').hidden||modalKind==='arrivalStyle')for(const v of document.querySelectorAll('[data-wallclock]'))if(v.textContent!==finishClock())v.textContent=finishClock();
  let redraw=false;
  if(lastDayShown!==today()){if(selected===lastDayShown)selected=today();lastDayShown=today();redraw=true}
  if(N&&now-lastBeat>=900){lastBeat=now;if(rev!==N.revision()){if(!read())return;redraw=true}}
- if(focusId&&!byID(db.timers,focusId))exitFocus();
+ if(focusId&&!byID(allTimers(),focusId))exitFocus();
  const minute=Math.floor(now/60000);
  if(minute!==lastMinute){lastMinute=minute;if((pg==='plan'||pg==='home')&&!document.querySelector('.ghost'))redraw=true}
  let changed=false,check=false;
  const completed=[];
- for(const x of db.timers){
+ for(const x of allTimers()){
   if(!x.since){delete phaseKeys[x.id];continue}
   const s=snap(x),phase=x.started+':'+s.phase;
   if(s.done){
    if(N)check=true;
    else{
-    completed.push({...timerOptions(x),name:x.name,tag:'end.'+x.id+'.'+x.started,detail:endLabel(x.kind)});
+    completed.push({...timerOptions(x),...(x.quick?{quickId:x.id,quickStart:x.started}:{}),name:x.name,tag:'end.'+x.id+'.'+x.started,detail:endLabel(x.kind)});
     endSession(db,x,true,now);changed=true
    }
   }else if(phaseKeys[x.id]&&phaseKeys[x.id]!==phase&&phaseKeys[x.id].startsWith(x.started+':')){
@@ -327,6 +335,7 @@ function tick(){
  }
  if(N&&check){N.check();if(!read())return;redraw=true}
  if(changed){if(!save())return;redraw=true}
+ if(focusId&&!byID(allTimers(),focusId))exitFocus();
  for(const a of completed)showArrival(a)
  if(redraw&&!sorting)draw();else paintClocks();
 }

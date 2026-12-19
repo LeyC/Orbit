@@ -17,6 +17,8 @@ final class AlarmPanel {
     private static AlarmPanel overlay;
     private final Map<String,String> alarms=new LinkedHashMap<>();
     private final Context c;
+    private final ArrivalStyle look;
+    private final Button pin;
     final ScrollView view;
     private final TextView title,detail,amount;
     private final Button done,later,less,more;
@@ -30,7 +32,8 @@ final class AlarmPanel {
     private int dp(int n){return Math.round(n*c.getResources().getDisplayMetrics().density);}
     private TextView label(String text,int size,int color){
         TextView t=new TextView(c);
-        t.setText(text);t.setTextSize(size);t.setTextColor(color);t.setGravity(Gravity.CENTER);
+        t.setText(text);t.setTextSize(size);t.setTextColor(color);t.setTypeface(look.font);
+        t.setGravity(look.poster?Gravity.START:Gravity.CENTER);
         t.setPadding(0,dp(6),0,dp(6));
         return t;
     }
@@ -39,19 +42,24 @@ final class AlarmPanel {
         View[] rings={new View(c),new View(c)};
         for(View ring:rings){
             GradientDrawable halo=new GradientDrawable();halo.setShape(GradientDrawable.OVAL);
-            halo.setStroke(dp(2),0xff91dbea);halo.setColor(0x207ddcf4);ring.setBackground(halo);ring.setAlpha(0f);
+            halo.setStroke(dp(2),look.accent);halo.setColor(Color.TRANSPARENT);ring.setBackground(halo);ring.setAlpha(0f);
             box.addView(ring,new FrameLayout.LayoutParams(dp(76),dp(76),Gravity.CENTER));
         }
-        ImageView mark=new ImageView(c);mark.setImageResource(R.drawable.mark);
+        ImageView mark=new ImageView(c);mark.setImageResource("star".equals(look.mark)?R.drawable.alarm_star:R.drawable.alarm_bell);
+        mark.setColorFilter(look.onAccent);mark.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
         GradientDrawable disk=new GradientDrawable();disk.setShape(GradientDrawable.OVAL);
-        disk.setColor(0xffdfefff);mark.setBackground(disk);
+        disk.setColor(look.accent);mark.setBackground(disk);
         box.addView(mark,new FrameLayout.LayoutParams(dp(76),dp(76),Gravity.CENTER));
-        if(android.animation.ValueAnimator.areAnimatorsEnabled()&&Store.prefs(c).getBoolean("alarmMotion",true)){
+        if(!"still".equals(look.effect)&&android.animation.ValueAnimator.areAnimatorsEnabled()&&Store.prefs(c).getBoolean("alarmMotion",true)){
             android.animation.ValueAnimator a=android.animation.ValueAnimator.ofFloat(0f,1f);
             a.setDuration(2400);a.setRepeatCount(android.animation.ValueAnimator.INFINITE);
             a.setInterpolator(new android.view.animation.LinearInterpolator());
             a.addUpdateListener(v->{
                 float phase=(float)v.getAnimatedValue();
+                if("breath".equals(look.effect)){
+                    float z=(float)(1.06-.06*Math.cos(phase*2*Math.PI));
+                    mark.setScaleX(z);mark.setScaleY(z);return;
+                }
                 for(int i=0;i<rings.length;i++){
                     float t=(phase+.5f*i)%1f;
                     rings[i].setScaleX(1+.82f*t);rings[i].setScaleY(1+.82f*t);
@@ -67,7 +75,7 @@ final class AlarmPanel {
         return box;
     }
     private Button control(String value,String description){
-        Button b=new Button(c);b.setText(value);b.setContentDescription(description);b.setTextColor(0xffdcf4ff);
+        Button b=new Button(c);b.setText(value);b.setContentDescription(description);b.setTextColor(look.fg);b.setTypeface(look.font);
         b.setAllCaps(false);b.setTextSize(16);b.setMinWidth(0);b.setMinimumWidth(0);b.setPadding(0,0,0,0);
         b.setBackgroundColor(Color.TRANSPARENT);
         return b;
@@ -90,45 +98,84 @@ final class AlarmPanel {
             acknowledge();
         }else Toast.makeText(c,Lang.text(c,"未能设置，请重试","Could not snooze. Try again."),Toast.LENGTH_SHORT).show();
     }
+    private GradientDrawable outline(){
+        GradientDrawable d=new GradientDrawable();d.setColor(Color.TRANSPARENT);
+        d.setStroke(dp(1),look.fg);d.setCornerRadius(dp(look.radius));return d;
+    }
+    private List<String> pinnable(){
+        List<String> ids=new ArrayList<>();
+        for(String raw:events.values())try{
+            String id=new org.json.JSONObject(raw).optString("quickId");
+            if(id.matches("[a-z0-9]{1,48}")&&!ids.contains(id))ids.add(id);
+        }catch(Exception ignored){}
+        return ids;
+    }
+    private void pinTimers(){
+        List<String> ids=pinnable();if(ids.isEmpty()||closing)return;
+        try{
+            c.startActivity(Store.route(c,"pin","",String.join(".",ids)).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK));
+            acknowledge();
+        }catch(RuntimeException e){
+            Toast.makeText(c,Lang.text(c,"请解锁后从计时历史固定","Unlock and save from Timer history"),Toast.LENGTH_LONG).show();
+        }
+    }
     AlarmPanel(Context context,Runnable exit){
-        c=context;close=exit;
-        view=new ScrollView(c);
-        view.setFillViewport(true);
-        view.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,new int[]{0xff0e2143,0xff183c73,0xff0e2143}));
-        LinearLayout body=new LinearLayout(c);
-        body.setOrientation(LinearLayout.VERTICAL);body.setGravity(Gravity.CENTER);
-        body.setPadding(dp(20),dp(28),dp(20),dp(32));
-        view.addView(body,new ScrollView.LayoutParams(-1,-2));
-        body.addView(pulse(),dp(144),dp(144));
-        TextView brand=label(Lang.text(c,"星回","Xinghui"),16,0xffc1dafd);
-        brand.setPadding(0,0,0,dp(22));body.addView(brand);
-        title=label("",27,Color.WHITE);title.setTypeface(Typeface.DEFAULT_BOLD);body.addView(title);
-        detail=label("",18,0xff9aece3);body.addView(detail);
-        TextView clock=label("00:00:00",42,Color.WHITE);
-        clock.setTypeface(Typeface.create("sans-serif-light",Typeface.NORMAL));
-        clock.setPadding(0,dp(10),0,dp(26));body.addView(clock);
-        done=new Button(c);done.setTextColor(0xffeef7ff);done.setAllCaps(false);done.setTextSize(17);
-        GradientDrawable button=new GradientDrawable();button.setColor(0x12dcedff);button.setStroke(dp(1),0x77dcedff);button.setCornerRadius(dp(30));
-        done.setBackground(button);done.setOnClickListener(v->acknowledge());
-        LinearLayout bar=new LinearLayout(c);bar.setGravity(Gravity.CENTER);
-        GradientDrawable shade=new GradientDrawable();shade.setColor(0x2ccee6ff);shade.setCornerRadius(dp(28));
-        bar.setBackground(shade);
-        less=control("−",Lang.text(c,"减少一分钟","One minute less"));
-        more=control("+",Lang.text(c,"增加一分钟","One minute more"));
+        c=context;close=exit;look=new ArrivalStyle(c);
+        view=new ScrollView(c);view.setFillViewport(true);view.setBackground(look.background(c));
+        LinearLayout outer=new LinearLayout(c);outer.setGravity(Gravity.CENTER);
+        outer.setPadding(dp(16),dp(42),dp(16),dp(38));
+        view.addView(outer,new ScrollView.LayoutParams(-1,-2));
+        int available=c.getResources().getDisplayMetrics().widthPixels-dp(32);
+        int width=Math.max(dp(120),Math.min(dp(look.poster?310:288),available-(look.card?dp(32):0)));
+        LinearLayout body=new LinearLayout(c);body.setOrientation(LinearLayout.VERTICAL);
+        body.setGravity(look.poster?Gravity.START:Gravity.CENTER);
+        if(look.card){
+            body.setPadding(dp(16),dp(20),dp(16),dp(22));
+            GradientDrawable panel=new GradientDrawable();panel.setCornerRadius(dp(28));panel.setColor(look.bg);
+            body.setBackground(panel);
+        }
+        outer.addView(body,width+(look.card?dp(32):0),-2);
+        if(!"none".equals(look.mark))body.addView(pulse(),dp(144),dp(144));
+        if(look.brand){
+            TextView brand=label(Lang.text(c,"星回","Xinghui"),16,look.fg);brand.setAlpha(.82f);
+            brand.setPadding(0,0,0,dp(20));body.addView(brand,-1,-2);
+        }
+        title=label("",Math.round(27*look.size),look.fg);title.setTypeface(look.font,Typeface.BOLD);
+        detail=label("",17,look.fg);detail.setAlpha(.86f);
+        TextView clock;
+        if("now".equals(look.digits)){
+            TextClock current=new TextClock(c);current.setFormat12Hour("HH:mm");current.setFormat24Hour("HH:mm");clock=current;
+        }else clock=label("00:00:00",42,look.fg);
+        clock.setTextColor(look.fg);clock.setTypeface(look.font,look.poster?Typeface.BOLD:Typeface.NORMAL);
+        clock.setGravity(look.poster?Gravity.START:Gravity.CENTER);clock.setSingleLine(true);
+        clock.setAutoSizeTextTypeUniformWithConfiguration(18,Math.round(42*look.size),1,android.util.TypedValue.COMPLEX_UNIT_SP);
+        clock.setPadding(0,dp(8),0,dp(14));boolean showClock=!"off".equals(look.digits);
+        if(look.poster&&showClock)body.addView(clock,-1,-2);
+        body.addView(title,-1,-2);body.addView(detail,-1,-2);
+        if(!look.poster&&showClock)body.addView(clock,-1,-2);
+        body.addView(new View(c),1,dp(16));
+        pin=control(Lang.text(c,"＋ 命名并固定","＋ Name & save"),Lang.text(c,"命名并固定","Name & save"));
+        pin.setBackground(outline());pin.setOnClickListener(v->pinTimers());
+        LinearLayout.LayoutParams pinRow=new LinearLayout.LayoutParams(width,-2);
+        pinRow.bottomMargin=dp(12);body.addView(pin,pinRow);
+        done=new Button(c);done.setTextColor(look.fg);done.setTypeface(look.font);done.setAllCaps(false);done.setTextSize(17);
+        done.setBackground(outline());done.setOnClickListener(v->acknowledge());
+        LinearLayout bar=new LinearLayout(c);bar.setGravity(Gravity.CENTER);bar.setBackground(outline());
+        less=control("−",Lang.text(c,"减少 "+look.step+" 分钟","Subtract "+look.step+" min"));
+        more=control("+",Lang.text(c,"增加 "+look.step+" 分钟","Add "+look.step+" min"));
         less.setTextSize(24);more.setTextSize(24);
-        less.setOnClickListener(v->minutes(delay-1));more.setOnClickListener(v->minutes(delay+1));
-        amount=label("",17,0xffeef9ff);
+        less.setOnClickListener(v->minutes(delay-look.step));more.setOnClickListener(v->minutes(delay+look.step));
+        amount=label("",17,look.fg);amount.setGravity(Gravity.CENTER);
         amount.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         bar.addView(less,dp(52),dp(52));
         bar.addView(amount,new LinearLayout.LayoutParams(0,-2,1));
         bar.addView(more,dp(52),dp(52));
-        int width=Math.min(dp(288),c.getResources().getDisplayMetrics().widthPixels-dp(44));
         body.addView(bar,new LinearLayout.LayoutParams(width,-2));
-        later=control("","");later.setTextSize(17);later.setTextColor(0xff0c3151);
-        later.setTypeface(Typeface.DEFAULT_BOLD);
-        GradientDrawable fill=new GradientDrawable();fill.setColor(0xffa8f0e7);fill.setCornerRadius(dp(30));
+        later=control("","");later.setTextSize(17);later.setTextColor(look.onAccent);
+        later.setTypeface(look.font,Typeface.BOLD);
+        GradientDrawable fill=new GradientDrawable();fill.setColor(look.accent);fill.setCornerRadius(dp(look.radius));
         later.setBackground(fill);later.setOnClickListener(v->snooze());
-        minutes(5);
+        minutes(look.delay);
         for(Button b:new Button[]{later,done}){
             b.setMinHeight(dp(54));b.setMinimumHeight(dp(54));b.setPadding(dp(8),dp(10),dp(8),dp(10));
             LinearLayout.LayoutParams row=new LinearLayout.LayoutParams(width,-2);
@@ -156,7 +203,10 @@ final class AlarmPanel {
         later.setEnabled(events.size()==alarms.size());
         title.setText(String.join("\n",alarms.values()));
         if(alarms.size()>1)detail.setText(Lang.text(c,"计时已结束","Timers finished"));
-        done.setText(alarms.size()>1?Lang.text(c,"全部知道了","Dismiss all"):Lang.text(c,"知道了","Dismiss"));
+        boolean canPin=!pinnable().isEmpty();
+        pin.setVisibility(canPin?View.VISIBLE:View.GONE);
+        if(!look.message.isEmpty())detail.setText(look.message);
+        done.setText(!look.dismiss.isEmpty()?look.dismiss:canPin?Lang.text(c,"不固定","Don’t save"):alarms.size()>1?Lang.text(c,"全部知道了","Dismiss all"):Lang.text(c,"知道了","Dismiss"));
     }
     static boolean unlocked(Context c){
         return c.getSystemService(PowerManager.class).isInteractive()

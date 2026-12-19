@@ -1,7 +1,7 @@
 
 const {chromium}=require('playwright'),{pathToFileURL}=require('node:url'),path=require('path'),assert=require('node:assert/strict'),fs=require('node:fs');
 const url=pathToFileURL(process.env.TEST_INDEX||path.join(__dirname,'../app/src/main/assets/index.html')).href;
-const preview=pathToFileURL(process.env.PREVIEW||path.resolve('Xinghui-3.3.3-preview.html')).href;
+const preview=pathToFileURL(process.env.PREVIEW||path.resolve('Xinghui-3.4.0-preview.html')).href;
 (async()=>{
  const browser=await chromium.launch({executablePath:process.env.CHROME,headless:true,args:['--disable-background-networking','--disable-component-update']});
  let n=0,logs=[];
@@ -36,7 +36,8 @@ const preview=pathToFileURL(process.env.PREVIEW||path.resolve('Xinghui-3.3.3-pre
  await touch('Start',175,371);await wait(660);await touch('End');await wait(340);
  await ok(`modalKind==='taskActions'`);
  await e(`go('timer');window.first=db.timers[0].id`);await wait(350);
- await drag(105,173,280,402,510);
+ const firstTile=await page.locator('.timers .tile').first().boundingBox(),lastTile=await page.locator('.timers .tile').nth(3).boundingBox();
+ await drag(Math.floor(firstTile.x+firstTile.width/2),Math.floor(firstTile.y+64),Math.floor(lastTile.x+lastTile.width/2),Math.floor(lastTile.y+90),510);
  await ok(`db.timers[3].id===first&&!focusId&&!modalKind`);
  await e(`go('home');homeForm()`);await wait(320);
  const grip=await page.locator('#blocks [data-reorder]').first().boundingBox(),dest=await page.locator('#blocks .orderItem').nth(2).boundingBox();

@@ -105,6 +105,24 @@ public class SessionTest {
     x=create("up");check(!state(x,2000).adjust(x,30));
     x=create("down").put("since",0).put("elapsed",3000);
     check(state(x,5000).adjust(x,27)&&!state(x,7500).running&&state(x,7500).display().equals("00:00:27"));
+    JSONObject a=create("down").put("quick",true).put("color",3).put("id","qa").put("alert",settings);
+    JSONObject b=create("down").put("quick",true).put("color",4).put("id","qb").put("alert",settings);
+    db=new JSONObject().put("timers",new JSONArray().put(create("up")))
+        .put("instant",new JSONArray().put(a).put(b));
+    check(Session.timers(db).length()==3);
+    queue=new JSONArray();out=new JSONArray();
+    check(!Session.schedule(db,queue,104000,6000,7,null,out)&&queue.length()==2);
+    check(state(a,4000).control(db,a,"PAUSE",6000,7));
+    check(Session.schedule(db,new JSONArray(),110000,12000,7,queue,out));
+    check(db.getJSONArray("timers").length()==1&&db.getJSONArray("instant").length()==1&&out.length()==1);
+    check(db.getJSONArray("history").getJSONObject(0).getJSONObject("quick").getInt("seconds")==10);
+    check(out.getJSONObject(0).getString("quickId").equals("qb")&&out.getJSONObject(0).getLong("quickStart")==100000);
+    JSONObject snooze=AlarmPlan.later(out.getJSONObject(0),110000,13);
+    check(snooze.getString("quickId").equals("qb")&&snooze.getLong("quickStart")==100000);
+    check(state(a,15000).control(db,a,"RESUME",17000,7));
+    check(Session.schedule(db,new JSONArray(),121000,23000,7,null,out));
+    check(db.getJSONArray("instant").length()==0&&out.length()==2&&db.getJSONArray("history").length()==2);
+    check(!Session.schedule(db,new JSONArray(),122000,24000,7,null,out)&&out.length()==2);
     System.out.println("Passed "+checks+" session and anniversary checks");
  }
 }

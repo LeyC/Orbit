@@ -21,7 +21,8 @@ const assert=require('node:assert/strict'),{chromium}=require('playwright'),{pat
   },mono:()=>performance.now(),boot:()=>10,night:()=>false,theme(){},focusMode(){},photo(){return ''},allowed:()=>true,exact:()=>true,report:()=>'',autoInfo:()=>'',widgetIds:k=>k==='plan'?'[101,102]':'[201,202]',check(){},discard(){},test(){window.probed=true}}
  },old);
  await p.goto(pathToFileURL(process.env.TEST_INDEX).href);
- assert.deepEqual(await p.evaluate('copy(db)'),before);
+ // The new in-memory list starts empty and the original data on disk is unchanged.
+ assert.deepEqual(await p.evaluate('copy(db)'),{instant:[],...before});
  await p.evaluate("go('settings');probe();widgetForm('days','w201');selectWidgetTab('type');selectWidgetTab('items');closeSheet()");
  assert.ok(await p.evaluate(`!!window.probed&&main.innerText.includes('5 秒')&&snap(db.timers[1]).time===335`));
  assert.deepEqual(await p.evaluate('JSON.parse(N.load())'),old);

@@ -92,7 +92,7 @@ function showSheet(kind,title,body,footer='',prepare=null){
  else if(previous!==kind)swapSheet(sheet,from,inside);
  if(scroll)inside.scrollTop=scroll;
 }
-function closeSheet(){if(failedWrite)return;if(modalKind==='timer')closeAlertEditor();if(modalKind==='restore'){staged=null;if(N)N.discard()}modalKind='';closeLayer(modal)}
+function closeSheet(){if(failedWrite)return;if(modalKind==='timer'||modalKind==='arrivalStyle')closeAlertEditor();if(modalKind==='restore'){staged=null;if(N)N.discard()}modalKind='';closeLayer(modal)}
 modal.onclick=e=>{if(e.target===modal)closeSheet()};
 
 function goBack(){
@@ -140,8 +140,10 @@ function resumeApp(page='',day='',id=''){
  if(rescue){recoveryPage();return}
  syncClock();
  if(N&&rev!==N.revision()&&!read())return;
- if(page==='stop'||page==='edit'){
-  const x=byID(db.timers,id);
+ if(page==='pin'){
+  go('timer');pinPrompt(id.split('.').map(key=>db.history.find(x=>x.quick&&x.id===key&&(!day||x.start===Number(day)))).filter(Boolean))
+ }else if(page==='stop'||page==='edit'){
+  const x=byID(allTimers(),id);
   go('timer');
   if(x&&x.started&&String(x.started)===day){if(page==='edit')timerForm(id);else finish(id)}
   else toast(ui('本次计时已经结束',"This session has ended"));
@@ -152,7 +154,7 @@ function resumeApp(page='',day='',id=''){
   if(row)row.scrollIntoView({block:'center'});
  }else draw();
  if($('permissions'))$('permissions').innerHTML=permissionRows();
- if(modalKind==='timer')syncAlertForm();
+ if(modalKind==='timer'||modalKind==='arrivalStyle')syncAlertForm();
  if(focusId&&N)N.focusMode(true);
  if(modalKind==='storage')storageForm();
  if(modalKind==='widgetMenu')widgetMenu();

@@ -28,11 +28,13 @@ final class AlarmPlan {
         if(minutes<1||minutes>60)throw new IllegalArgumentException();
         String id="s"+java.util.UUID.randomUUID().toString().replace("-","");
         long at=now+minutes*60000L;
-        return new JSONObject().put("id",id).put("session",now).put("at",at)
+        JSONObject later=new JSONObject().put("id",id).put("session",now).put("at",at)
             .put("name",src.getString("name")).put("body","稍后提醒").put("final",true)
             .put("tone",soundKey(src.optString("tone"))).put("vibrate",src.optBoolean("vibrate",true))
             .put("silentMedia",src.optBoolean("silentMedia",true)).put("ring",src.optBoolean("ring",true))
             .put("full",src.optBoolean("full",true));
+        if(src.has("quickId"))later.put("quickId",src.optString("quickId")).put("quickStart",src.optLong("quickStart"));
+        return later;
     }
     static boolean valid(String tag){
         return tag!=null&&tag.matches("(end[.][a-z0-9]{1,48}[.][0-9]{1,16}|step[.][a-z0-9]{1,48}[.][0-9]{1,16}[.][0-9]{1,16})");

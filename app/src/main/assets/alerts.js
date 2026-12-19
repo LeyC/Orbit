@@ -32,7 +32,7 @@ function toneLength(key){
 function refreshTones(newKey=''){
  loadTones();
  const field=$('endTone');
- if(!field||modalKind!=='timer'){if(newKey)toast(ui('音频已导入','Tone imported'));return}
+ if(!field||!['timer','arrivalStyle'].includes(modalKind)){if(newKey)toast(ui('音频已导入','Tone imported'));return}
  if(newKey){
   stopSample();
   field.innerHTML=options(toneNames(),newKey);field.value=newKey;
@@ -244,7 +244,7 @@ function showArrival(a){
  if(!a||!a.tag||pendingArrivals.has(a.tag)||rescue)return;
  stopSample();stopPull();cancelCardTap();
  if(!a.sample)pendingArrivals.delete('sample');
- if(!pendingArrivals.size)delayMinutes=5;
+ if(!pendingArrivals.size)delayMinutes=a.sample&&modalKind==='arrivalStyle'?arrivalDraft.delay:safeArrival(pref().arrival||{}).delay;
  pendingArrivals.set(a.tag,a);
  if(!N&&!a.sample&&a.ring){
   const sound=audioNode(a.tone);
@@ -266,7 +266,7 @@ function dismissArrivals(){
 }
 let delayMinutes=5;
 function adjustDelay(step){
- delayMinutes=Math.max(1,Math.min(60,delayMinutes+step));
+ delayMinutes=Math.max(1,Math.min(60,delayMinutes+step*currentArrival().step));
  const button=$('snoozeArrival');if(!button)return;
  $('delayValue').textContent=ui(`${delayMinutes} 分钟`,`${delayMinutes} min`);
  button.textContent=ui(`${delayMinutes} 分钟后提醒我`,`Snooze for ${delayMinutes} min`);
@@ -274,10 +274,11 @@ function adjustDelay(step){
  $('delayMore').disabled=delayMinutes===60
 }
 function snoozeControls(){
+ const step=currentArrival().step;
  return `<div class="snoozeRow">
- <button type="button" id="delayLess" onclick="adjustDelay(-1)" aria-label="${ui('减少一分钟','One minute less')}">−</button>
+ <button type="button" id="delayLess" onclick="adjustDelay(-1)" aria-label="${ui(`减少 ${step} 分钟`,`Subtract ${step} min`)}">−</button>
  <output id="delayValue" aria-live="polite" aria-label="${ui('延迟时间','Snooze duration')}"></output>
- <button type="button" id="delayMore" onclick="adjustDelay(1)" aria-label="${ui('增加一分钟','One minute more')}">+</button></div>
+ <button type="button" id="delayMore" onclick="adjustDelay(1)" aria-label="${ui(`增加 ${step} 分钟`,`Add ${step} min`)}">+</button></div>
  <button type="button" id="snoozeArrival" onclick="snoozeArrivals()"></button><span role="status" id="delayError"></span>`
 }
 function snoozeArrivals(){
@@ -299,18 +300,22 @@ function snoozeArrivals(){
 function paintArrivals(pickDelay=false){
  const root=$('arrivals'),items=[...pendingArrivals.values()];
  root.hidden=!items.length;
+ root.removeAttribute('style');delete root.dataset.layout;delete root.dataset.effect;
  if(!items.length){root.innerHTML='';root.className='';return}
  const full=pickDelay||items.some(a=>a.full),many=items.length>1;
+ const a=currentArrival(),sample=items[0].sample;
  root.className=full?'arrivalFull':'arrivalBanner';
- if(full&&canMove())root.classList.add('alarmMotion');
+ if(full)styleFinish(root,a);
+ if(full&&canMove()&&a.effect!=='still')root.classList.add('alarmMotion');
  const title=items.map(a=>`<strong>${esc(a.name)}</strong>`).join('');
- const desc=many?ui(`${items.length} 个计时已结束`,`${items.length} timers finished`):esc(items[0].detail);
- const dismiss=many?ui('全部知道了','Dismiss all'):ui('知道了','Dismiss');
- const label=items[0].sample?ui('提醒预览','Preview'):ui('星回','Xinghui');
- root.innerHTML=`<section role="${full?'alertdialog':'alert'}" aria-label="${desc}">
- ${full?`<div class="arrivalOrb">${icon('bell',38)}</div><span class="arrivalBrand">${label}</span>`:icon('bell',23)}
- <div class="arrivalCopy">${title}<span>${desc}</span></div>
- ${full?'<div class="zeroFace">00:00:00</div>'+snoozeControls():`<button type="button" id="chooseSnooze" onclick="paintArrivals(true)">${ui('稍后提醒','Snooze')}</button>`}
- <button type="button" id="dismissArrival" onclick="dismissArrivals()">${dismiss}</button></section>`;
+ const desc=many?ui(`${items.length} 个计时已结束`,`${items.length} timers finished`):items[0].detail;
+ const dismiss=a.dismiss||(items.some(quickTarget)?ui('不固定','Don’t save'):many?ui('全部知道了','Dismiss all'):ui('知道了','Dismiss'));
+ const label=sample?ui('提醒预览','Preview'):ui('星回','Xinghui');
+ const pin=items.some(quickTarget)?`<button type="button" id="pinInstant" onclick="beginPin()">${icon('plus',17)}${ui('命名并固定','Name & save')}</button>`:'';
+ const content=full?`${finishHeading(a,title,desc,label)}${pin}${snoozeControls()}`:`${icon('bell',23)}
+ <div class="arrivalCopy">${title}<span>${esc(desc)}</span></div>${pin}
+ <button type="button" id="chooseSnooze" onclick="paintArrivals(true)">${ui('稍后提醒','Snooze')}</button>`;
+ root.innerHTML=`<section role="${full?'alertdialog':'alert'}" aria-label="${esc(desc)}">${full?'<div class="finishBody">':''}${content}
+ <button type="button" id="dismissArrival" onclick="dismissArrivals()">${esc(dismiss)}</button>${full?'</div>':''}</section>`;
  if(full){adjustDelay(0);$('dismissArrival').focus({preventScroll:true})}
 }

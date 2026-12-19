@@ -41,7 +41,7 @@ final class Snooze {
         try{
             JSONObject event=new JSONObject(action.getStringExtra("event"));
             if(!new AlarmPlan(event,"").tag.equals(tag))return;
-            if(add(c,new JSONArray().put(event),5)){
+            if(add(c,new JSONArray().put(event),action.getIntExtra("minutes",5))){
                 TimerAlerts.dismiss(c,tag);return;
             }
         }catch(Exception ignored){}

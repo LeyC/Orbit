@@ -70,7 +70,7 @@ function startStyle(k){
  :{skin:'hill',bg:'#e1f2e6',second:'#ffefd0',fill:'gradient',fg:'#153d37',accent:'#115649',layout:'single',align:'center',size:17,opacity:100,radius:24,bold:true};
 }
 function initial(){
- return {version:3,tasks:[],dates:[],history:[],trash:[],timers:[[ui('专注',"Focus"),1500,'down'],[ui('短休息',"Short break"),300,'down'],[ui('循环专注',"Focus cycles"),1500,'loop'],[ui('自由计时',"Free timer"),0,'up']].map(([name,seconds,kind],color)=>({name,seconds,kind,color,id:makeId(),rounds:4,rest:300})),
+ return {version:3,tasks:[],dates:[],history:[],trash:[],instant:[],timers:[[ui('专注',"Focus"),1500,'down'],[ui('短休息',"Short break"),300,'down'],[ui('循环专注',"Focus cycles"),1500,'loop'],[ui('自由计时',"Free timer"),0,'up']].map(([name,seconds,kind],color)=>({name,seconds,kind,color,id:makeId(),rounds:4,rest:300})),
  prefs:{theme:0,order:[...pageIds],hidden:[],view:'day',pages:{},columns:2,modules:['progress','focus','featured','running','next','agenda','quick','counter'],off:['counter'],sizes:{focus:1,featured:1},profiles:[],partNames:{},layoutName:ui('日常',"Daily"),groups:groupDefaults(),widgetNames:{},instances:{},looks:[],motion:true,
  widgets:{plan:{...styleDefault(),...startStyle('plan')},days:{...styleDefault(),...startStyle('days')}}}};
 }
@@ -97,8 +97,9 @@ function endSession(state,x,done,now=Date.now(),mono=-1,boot=-1){
  const s=timerSnapshot(x,now,mono,boot);
  if(x.started && (s.used>=500||done)){
   const over=done&&x.since?Math.max(0,(x.boot===boot&&boot>=0?mono-x.mono:now-x.since)+(x.elapsed||0)-s.total):0;
-  state.history.unshift({id:x.id,name:x.name,kind:x.kind,start:x.started,end:now-over,ms:s.used,focus:s.focus,done:!!done,round:s.round});
+  state.history.unshift({id:x.id,name:x.name,kind:x.kind,start:x.started,end:now-over,ms:s.used,focus:s.focus,done:!!done,round:s.round,...(x.quick?{quick:{seconds:x.seconds,color:x.color,alert:x.alert}}:{})});
  }
+ if(x.quick)state.instant=state.instant.filter(t=>t.id!==x.id);
  freeze(x);x.started=0;x.bonus=0;x.finished=!!done;
 }
 function migrate(d,now=Date.now()){
@@ -120,7 +121,7 @@ function migrate(d,now=Date.now()){
    for(const k of ['focus','featured'])if(!p.modules.includes(k)){p.modules.push(k);p.off.push(k)}
  }
  d.version=3;
- d.history=d.history||[];
+ d.history=d.history||[];d.instant=d.instant||[];
  d.trash=(d.trash||[]).filter(t=>t.at>now-30*86400000);
  d.prefs={...defaults.prefs,...p};
  for(let k of ['days','plan']){

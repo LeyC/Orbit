@@ -1,7 +1,7 @@
 
 const {chromium}=require('playwright'),{pathToFileURL}=require('node:url'),path=require('path'),assert=require('node:assert/strict'),fs=require('node:fs');
 const url=pathToFileURL(process.env.TEST_INDEX||path.join(__dirname,'../app/src/main/assets/index.html')).href;
-const preview=pathToFileURL(process.env.PREVIEW||path.resolve('Xinghui-3.3.3-preview.html')).href;
+const preview=pathToFileURL(process.env.PREVIEW||path.resolve('Xinghui-3.4.0-preview.html')).href;
 (async()=>{
  const browser=await chromium.launch({executablePath:process.env.CHROME,headless:true,args:['--disable-background-networking','--disable-component-update']});
  let n=0,logs=[];
@@ -37,7 +37,7 @@ const preview=pathToFileURL(process.env.PREVIEW||path.resolve('Xinghui-3.3.3-pre
  await check(`focusId===db.timers[4].id&&snap(db.timers[4]).running`);
  await page.waitForTimeout(1150);await check(`snap(db.timers[4]).rest`);
  await click('#focus [aria-label="退出全屏"]');await check(`!focusId&&db.timers[4].since>0`);
- await page.waitForTimeout(2150);await check(`db.history.length===1&&db.history[0].ms===3000&&db.history[0].focus===2000&&db.history[0].done`);
+ await page.waitForFunction(()=>db.history.length>0,null,{timeout:5000});await check(`db.history.length===1&&db.history[0].ms===3000&&db.history[0].focus===2000&&db.history[0].done`);
  await click('.tile:nth-child(4) .play');await page.waitForTimeout(700);await click('.tile:nth-child(4) .play');await check(`db.timers[3].elapsed>500&&!db.timers[3].since`);
  await page.reload();await e(`go('timer')`);await click('.tile:nth-child(4) .play');await click('.tile:nth-child(4) [aria-label="停止并记录"]');await click('#yes');
  await check(`db.history.length===2&&db.history[0].kind==='up'`);

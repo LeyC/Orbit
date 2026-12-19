@@ -66,7 +66,8 @@ final class Safety {
         SharedPreferences.Editor back=p.edit();
         for(String k:keys){
             Object v=prior.get(k);
-            if(v instanceof Integer)back.putInt(k,(Integer)v);
+            if(v instanceof Boolean)back.putBoolean(k,(Boolean)v);
+            else if(v instanceof Integer)back.putInt(k,(Integer)v);
             else if(v instanceof String)back.putString(k,(String)v);
             else if(v instanceof Long)back.putLong(k,(Long)v);
             else back.remove(k);

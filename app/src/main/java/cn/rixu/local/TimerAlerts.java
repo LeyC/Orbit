@@ -99,12 +99,19 @@ final class TimerAlerts {
                 android.graphics.drawable.Icon.createWithResource(c,R.drawable.notify),
                 Lang.text(c,"知道了","Dismiss"),ack).build());
         if(p.end&&!p.stale){
+            int minutes=5;
+            try{minutes=Math.max(1,Math.min(60,new JSONObject(Store.prefs(c).getString("alarmLook","{}")).optInt("delay",5)));}
+            catch(JSONException ignored){}
             Intent later=new Intent(c,Wake.class).setAction("cn.rixu.SNOOZE")
-                .setData(Uri.fromParts("rixu",p.tag,null)).putExtra("tag",p.tag).putExtra("event",p.event);
+                .setData(Uri.fromParts("rixu",p.tag,null)).putExtra("tag",p.tag).putExtra("event",p.event).putExtra("minutes",minutes);
             PendingIntent delay=PendingIntent.getBroadcast(c,5,later,FLAGS|PendingIntent.FLAG_ONE_SHOT);
             b.addAction(new Notification.Action.Builder(
                 android.graphics.drawable.Icon.createWithResource(c,R.drawable.notify),
-                Lang.text(c,"5 分钟后提醒","Snooze 5 min"),delay).build());
+                Lang.text(c,minutes+" 分钟后提醒","Snooze "+minutes+" min"),delay).build());
+            if(event.has("quickId"))b.addAction(new Notification.Action.Builder(
+                android.graphics.drawable.Icon.createWithResource(c,R.drawable.notify),
+                Lang.text(c,"命名并固定","Name & save"),
+                TimerAction.pin(c,event.getString("quickId"),event.getLong("quickStart"),p.tag)).build());
         }
         Intent verifyScreen=null;
         if(p.full&&!inApp){

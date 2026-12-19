@@ -114,7 +114,7 @@ final class Live {
         Store.prefs(c).edit().putStringSet(key,keep).apply();
     }
     static void render(Context c,JSONObject data,long now,long mono,int boot)throws JSONException{
-        JSONArray list=data.optJSONArray("timers");
+        JSONArray list=Session.timers(data);
         List<Card> cards=new ArrayList<>();
         if(list!=null)for(int i=0;i<list.length();i++){
             JSONObject x=list.getJSONObject(i);

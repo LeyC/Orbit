@@ -58,7 +58,7 @@ function searchSheet(k){
   const norm=t=>String(t).normalize('NFKC').toLowerCase();
   const words=norm(input.value.trim()).split(/\s+/),specific=words.find(d=>/^\d{4}-\d\d-\d\d$/.test(d)&&validDate(d));
   hits=[];limit=0;list.innerHTML='';$('inside').scrollTop=0;
-  for(const x of (plan?db.tasks:timer?db.timers:db.dates)){
+  for(const x of (plan?db.tasks:timer?allTimers():db.dates)){
    let day='',sub='';
    if(plan){
     day=findOccurrence(x,specific||selected);
@@ -106,8 +106,9 @@ function contrastPair(a,b){
 function rememberColor(c){pref().recentColors=[c,...(pref().recentColors||[]).filter(x=>x!==c)].slice(0,8)}
 function openPalette(k){
  const original=val(k).toLowerCase(),widget=modalKind==='widget',title=$('pick_'+k).getAttribute('aria-label');
- const text=['fg','accent','primary'].includes(k);
- const mate=widget?(text?draft.bg:draft.fg):val(text?'canvas':'primary');
+ const studio=modalKind==='arrivalStyle';
+ const text=['fg','accent','primary','fin_fg','fin_accent'].includes(k);
+ const mate=studio?(text?arrivalDraft.bg:arrivalDraft.fg):widget?(text?draft.bg:draft.fg):val(text?'canvas':'primary');
  let cur=original,[h,s,v]=toHSV(cur);
  const swatch=c=>`<button type="button" aria-label="${c}" data-tone="${c}" style="background:${c}"></button>`;
  const recent=(pref().recentColors||[]).slice(0,8);
@@ -129,7 +130,7 @@ function openPalette(k){
   if(widget){
    rememberColor(cur);draft[k]=cur;sample();
    if(!commitWidget())return false
-  }else previewTheme();
+  }else if(studio)tweakFinish(k.slice(4),cur);else previewTheme();
  });
  const shade=$('shade'),code=$('hexCode'),rgb=['R','G','B'].map(n=>$('channel'+n)),panel=$('colorStudio');
  function invalid(el){$('yes').disabled=true;el.setAttribute('aria-invalid','true')}

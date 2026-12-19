@@ -79,7 +79,7 @@ function homeView(){
  const s=today(),all=onDay(s),pending=all.filter(x=>!complete(x,s)),n=all.length-pending.length;
  const now=new Date(),time=hm(now.getHours()*60+now.getMinutes()),p=pref();
  const next=pending.find(x=>x.start&&x.finish>time);
- const running=db.timers.filter(x=>!!x.started);
+ const running=allTimers().filter(x=>!!x.started);
  const quick=db.timers.filter(x=>!(p.quickOff||[]).includes(x.id));
  const plan=active().includes('plan'),timer=active().includes('timer'),days=active().includes('days');
  const logs=db.history.filter(x=>iso(new Date(x.end))===s),mins=Math.round(logs.reduce((sum,x)=>sum+x.ms,0)/60000);

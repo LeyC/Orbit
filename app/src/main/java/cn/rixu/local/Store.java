@@ -70,7 +70,7 @@ final class Store {
     private static boolean write(Context c,String json,int expected,boolean restore) {
         try {
             JSONObject db=new JSONObject(json);
-            if(db.getJSONArray("timers").length()>20 || expected!=prefs(c).getInt("revision",0))return false;
+            if(db.getJSONArray("timers").length()>20 || db.optJSONArray("instant")!=null&&db.getJSONArray("instant").length()>20 || expected!=prefs(c).getInt("revision",0))return false;
             if(restore&&Safety.blocked()&&!Safety.quarantine(c,prefs(c).getString("data","")))return false;
             return update(c,db,true,!restore,restore);
         }catch(Exception e){Log.e("rixu","Save",e);return false;}
@@ -81,7 +81,7 @@ final class Store {
     }
     static JSONObject active(JSONObject db,String id,long started)throws JSONException{
         if(started<=0||Safety.blocked())return null;
-        JSONArray list=db.getJSONArray("timers");
+        JSONArray list=Session.timers(db);if(list==null)return null;
         for(int i=0;i<list.length();i++){
             JSONObject x=list.getJSONObject(i);
             if(x.optString("id").equals(id)&&x.optLong("started")==started)return x;
@@ -138,10 +138,14 @@ final class Store {
         JSONArray arrivals=new JSONArray();
         if(Session.schedule(db,queue,now,mono,boot,old,restore?null:arrivals))changed=true;
         SharedPreferences.Editor edit=p.edit().putString("queue",queue.toString());
-        if(changed&&db.optJSONObject("prefs")!=null)edit.putBoolean("alarmMotion",db.optJSONObject("prefs").optBoolean("motion",true));
+        if(changed&&db.optJSONObject("prefs")!=null){
+            JSONObject prefs=db.getJSONObject("prefs");
+            edit.putBoolean("alarmMotion",prefs.optBoolean("motion",true))
+                .putString("alarmLook",prefs.optString("arrival","{}"));
+        }
         if(changed)edit.putString("data",db.toString()).putInt("revision",p.getInt("revision",0)+1);
         if(restore&&!Safety.blocked())edit.putLong("undoAt",now).putString("undo",p.getString("data",""));
-        if(!Safety.commit(p,edit,"data","revision","queue","undoAt","undo"))return false;
+        if(!Safety.commit(p,edit,"data","revision","queue","undoAt","undo","alarmMotion","alarmLook"))return false;
         if(changed&&(restore||Safety.trusted(rev)))Safety.checked(c,rev+1);
         // The write is already durable. Alarm or widget failures must not make
         // the editor retry the same insert.

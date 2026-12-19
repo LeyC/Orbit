@@ -28,6 +28,11 @@ public final class TimerAction extends Activity {
             .putExtra("later",later).putExtra("id",id).putExtra("token",token).putExtra("op",op);
         return PendingIntent.getActivity(c,0,i,PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT);
     }
+    static PendingIntent pin(Context c,String id,long start,String tag){
+        Intent i=new Intent(c,TimerAction.class).setData(Uri.fromParts("pin",tag,null))
+            .putExtra("id",id).putExtra("op","pin").putExtra("token",start).putExtra("tag",tag);
+        return PendingIntent.getActivity(c,0,i,PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT);
+    }
     @Override protected void onCreate(Bundle saved){
         super.onCreate(saved);
         if(Build.VERSION.SDK_INT>=27)setShowWhenLocked(true);
@@ -41,6 +46,9 @@ public final class TimerAction extends Activity {
         later=i.getBooleanExtra("later",false);
         String op=i.getStringExtra("op");
         if(id==null||token<=0||op==null){finish();return;}
+        if("pin".equals(op)){
+            TimerAlerts.dismiss(this,i.getStringExtra("tag"));openApp(op);return;
+        }
         if(!later&&!getSystemService(KeyguardManager.class).isKeyguardLocked()){openApp(op);return;}
         show(op);
     }

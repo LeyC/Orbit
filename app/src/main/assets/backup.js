@@ -150,19 +150,22 @@ function safeItem(x,list,at){
  const t={...base,kind:choice(x.kind,['up','down','loop']),seconds:integer(x.seconds,0,359999),rounds:integer(x.rounds,2,99,4),rest:integer(x.rest,0,59999,300),
   bonus:integer(x.bonus,x.kind==='down'?1-x.seconds:0,1e8,0),finished:!!x.finished,started:integer(x.started,0,9e14,0)};
  ensure(t.seconds>0||t.kind==='up');
- if(x.alert!=null){
-  const a=x.alert;
-  ensure(typeof a==='object'&&!Array.isArray(a));
-  for(const key of ['ring','vibrate','full'])ensure(a[key]==null||typeof a[key]==='boolean');
-  ensure(a.tone==null||safeTone(a.tone));
-  t.alert={ring:a.ring!==false,vibrate:a.vibrate!==false,full:a.full===true,tone:a.tone||'bell',silentMedia:a.silentMedia!==false}
- }
+ if(x.alert!=null)t.alert=safeAlert(x.alert);
  let elapsed=integer(x.elapsed,0,9e14,0);
  if(x.since)elapsed+=Math.max(0,at-integer(x.since,1,9e14));
  freeze(t,t.started?Math.min(elapsed,Math.max(0,timerLimit(t)-1)):0);
  return t;
 }
 
+function safeAlert(a){
+ ensure(a&&typeof a==='object'&&!Array.isArray(a));
+ for(const key of ['ring','vibrate','full','silentMedia'])ensure(a[key]==null||typeof a[key]==='boolean');
+ ensure(a.tone==null||safeTone(a.tone));
+ return timerOptions({alert:a})
+}
+function safeQuickLog(q){
+ return {seconds:integer(q.seconds,1,359999),color:integer(q.color,0,5),alert:safeAlert(q.alert||{full:true})}
+}
 function safeLayout(p){
  const modules=distinct(array(p.modules,v=>choice(v,sections))),off=distinct(array(p.off,v=>choice(v,sections)));
  ensure(modules.length===sections.length);
@@ -180,8 +183,16 @@ function cleanDB(d,at){
  for(let k of ['tasks','timers','dates']){
   o[k]=array(d[k],x=>safeItem(x,k,at));distinct(o[k].map(x=>x.id))
  }
- ensure(o.timers.length<=20);
- o.history=array(d.history,x=>({id:token(x.id),name:string(x.name,60),kind:choice(x.kind,['up','down','loop']),round:integer(x.round,1,99,1),start:integer(x.start,0,9e14),end:integer(x.end,0,9e14),ms:integer(x.ms,0,9e14),focus:integer(x.focus,0,9e14),done:!!x.done}));
+ ensure(o.timers.length<=20&&o.timers.every((_,i)=>!d.timers[i].quick));
+ o.instant=array(d.instant||[],x=>{
+  ensure(x.quick===true&&x.kind==='down'&&x.started>0);
+  return {...safeItem(x,'timers',at),quick:true}
+ });
+ ensure(o.instant.length<=20);distinct(o.timers.concat(o.instant).map(x=>x.id));
+ if(p.quickAlert)o.prefs.quickAlert=safeAlert(p.quickAlert);
+ if(p.arrivalLooks)o.prefs.arrivalLooks=array(p.arrivalLooks,x=>({name:string(x.name,20),look:safeArrival(x.look)}));
+ if(p.arrival)o.prefs.arrival=safeArrival(p.arrival);
+ o.history=array(d.history,x=>({id:token(x.id),name:string(x.name,60),kind:choice(x.kind,['up','down','loop']),round:integer(x.round,1,99,1),start:integer(x.start,0,9e14),end:integer(x.end,0,9e14),ms:integer(x.ms,0,9e14),focus:integer(x.focus,0,9e14),done:!!x.done,...(x.quick?{quick:safeQuickLog(x.quick)}:{})}));
  o.trash=array(d.trash,r=>{
   const list=choice(r.list,['tasks','timers','dates']);
   return {list,at:integer(r.at,0,9e14),x:safeItem(r.x,list,at),s:r.s?dateSafe(r.s):''}

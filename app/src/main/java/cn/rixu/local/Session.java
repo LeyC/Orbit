@@ -41,13 +41,28 @@ final class Session {
         x.put("bonus",used/1000+seconds-x.getLong("seconds"));
         return true;
     }
+    static JSONArray timers(JSONObject data)throws JSONException{
+        JSONArray list=data.optJSONArray("timers"),quick=data.optJSONArray("instant");
+        if(quick==null||quick.length()==0)return list;
+        JSONArray all=new JSONArray();
+        if(list!=null)for(int i=0;i<list.length();i++)all.put(list.getJSONObject(i));
+        for(int i=0;i<quick.length();i++)all.put(quick.getJSONObject(i));
+        return all; // snapshot of references so finish can remove more than one instant timer
+    }
     void finish(JSONObject data,JSONObject x) throws JSONException {
         if(x.optLong("started")>0&&(used>=500||done)){
             JSONArray records=data.optJSONArray("history");
             if(records==null){records=new JSONArray();data.put("history",records);}
-            records.put(new JSONObject().put("id",x.optString("id")).put("name",x.optString("name"))
+            JSONObject record=new JSONObject().put("id",x.optString("id")).put("name",x.optString("name"))
                .put("kind",x.optString("kind","down")).put("start",x.optLong("started")).put("end",now-(raw-used))
-               .put("ms",used).put("focus",focus).put("done",done).put("round",round));
+               .put("ms",used).put("focus",focus).put("done",done).put("round",round);
+            if(x.optBoolean("quick"))record.put("quick",new JSONObject().put("seconds",x.getInt("seconds"))
+                .put("color",x.optInt("color")).put("alert",x.optJSONObject("alert")));
+            records.put(record);
+        }
+        if(x.optBoolean("quick")){
+            JSONArray list=data.optJSONArray("instant");
+            if(list!=null)for(int j=0;j<list.length();j++)if(list.getJSONObject(j)==x){list.remove(j);break;}
         }
         x.put("started",0).put("elapsed",0).put("since",0).put("boot",-1).put("mono",0).put("bonus",0).put("finished",done);
     }
@@ -67,7 +82,7 @@ final class Session {
     static boolean schedule(JSONObject data,JSONArray queue,long now,long mono,int boot,
                             JSONArray previous,JSONArray events) throws JSONException {
         boolean changed=false;
-        JSONArray list=data.optJSONArray("timers");
+        JSONArray list=timers(data);
         if(list==null)return false;
         for(int i=0;i<list.length();i++){
             JSONObject x=list.getJSONObject(i);
@@ -105,10 +120,12 @@ final class Session {
     private static JSONObject event(JSONObject x,long at,String body,boolean end) throws JSONException {
         JSONObject opts=x.optJSONObject("alert");
         if(opts==null)opts=new JSONObject();
-        return CalendarRules.alarm(x,"timer","",at,body).put("final",end)
+        JSONObject event=CalendarRules.alarm(x,"timer","",at,body).put("final",end)
              .put("session",x.optLong("started")).put("ring",opts.optBoolean("ring",true))
              .put("tone",opts.optString("tone","bell")).put("vibrate",opts.optBoolean("vibrate",true))
              .put("silentMedia",opts.optBoolean("silentMedia",true))
              .put("full",end&&opts.optBoolean("full",false));
+        if(x.optBoolean("quick"))event.put("quickId",x.getString("id")).put("quickStart",x.getLong("started"));
+        return event;
     }
 }
