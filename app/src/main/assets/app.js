@@ -82,6 +82,8 @@ function showSheet(kind,title,body,footer='',prepare=null){
  sheet.dataset.kind=kind;sheet.setAttribute('aria-label',title);
  sheet.querySelector('.sheethead h2').textContent=title;
  if(prepare)prepare(inside);
+ // Wrap controls before the first measurement, including refreshes of this sheet.
+ inside.querySelectorAll(choiceSelector).forEach(enhanceChoice);
  old.replaceWith(inside);
  bar.innerHTML=footer;bar.hidden=!footer;
  if(!sheet.parentNode)modal.appendChild(sheet);
@@ -95,6 +97,7 @@ modal.onclick=e=>{if(e.target===modal)closeSheet()};
 
 function goBack(){
  if(!$('arrivals').hidden){dismissArrivals();return true}
+ if(typeof choosing!=='undefined'&&choosing){closeChoices();return true}
  if(failedWrite)return true;
  if(rescue&&!modalKind)return false;
  if(isShown($('question'))){decide(false);return true}

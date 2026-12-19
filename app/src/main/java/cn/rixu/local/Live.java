@@ -82,11 +82,11 @@ final class Live {
         shown.removeAll(keep);for(String tag:shown)nm.cancel(tag,2);
         Store.prefs(c).edit().putStringSet("live",keep).apply();
     }
-    static boolean timerTest(Context c,String tone,boolean ring,boolean vibrate,boolean full){
+    static boolean timerTest(Context c,String tone,boolean ring,boolean vibrate,boolean full,boolean silentMedia){
         long now=System.currentTimeMillis();
         Intent i=new Intent(c,Wake.class).setAction("cn.rixu.TIMER_TEST")
             .putExtra("tone",AlarmPlan.soundKey(tone)).putExtra("ring",ring)
-            .putExtra("vibrate",vibrate).putExtra("full",full).putExtra("session",now);
+            .putExtra("vibrate",vibrate).putExtra("full",full).putExtra("silentMedia",silentMedia).putExtra("session",now);
         PendingIntent pi=PendingIntent.getBroadcast(c,11,i,PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT);
         return Store.armTimer(c,pi,now+5000,"");
     }
@@ -98,7 +98,7 @@ final class Live {
                 .put("at",at).put("final",true).put("name",Lang.text(c,"星回 · 计时测试","Xinghui · Timer test"))
                 .put("body","倒计时已结束").put("tone",i.getStringExtra("tone"))
                 .put("ring",i.getBooleanExtra("ring",false)).put("vibrate",i.getBooleanExtra("vibrate",false))
-                .put("full",i.getBooleanExtra("full",false)));
+                .put("full",i.getBooleanExtra("full",false)).put("silentMedia",i.getBooleanExtra("silentMedia",true)));
         }catch(Exception e){android.util.Log.w("rixu","Timer test unavailable",e);}
     }
     static PendingIntent testIntent(Context c){

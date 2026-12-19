@@ -23,7 +23,8 @@ public class MainActivity extends Activity {
     private String picking="";
     private volatile boolean ready,resumed,top=true;
     private static volatile java.lang.ref.WeakReference<MainActivity> current=new java.lang.ref.WeakReference<>(null);
-    private android.media.Ringtone listening;
+    private android.media.MediaPlayer listening;
+    private volatile boolean measuring;
     private final Handler soundHandler=new Handler(Looper.getMainLooper());
     static boolean arrived(JSONObject event){
         MainActivity a=current.get();
@@ -41,19 +42,33 @@ public class MainActivity extends Activity {
     }
     private void silenceSample(){
         soundHandler.removeCallbacksAndMessages(null);
-        try{if(listening!=null)listening.stop();}catch(Exception ignored){}
+        try{if(listening!=null)listening.release();}catch(Exception ignored){}
         listening=null;
     }
-    private void playSample(String tone){
+    private void playSample(String tone,boolean media){
         silenceSample();
-        if(tone==null||tone.isEmpty()||isFinishing()||isDestroyed())return;
+        if(tone==null||tone.isEmpty()||!resumed||isFinishing()||isDestroyed())return;
         try{
-            listening=android.media.RingtoneManager.getRingtone(this,TimerAlerts.sound(this,tone));
-            if(listening==null)throw new IllegalStateException();
-            listening.setAudioAttributes(TimerAlerts.AUDIO);
-            listening.play();
-            soundHandler.postDelayed(this::silenceSample,5000);
-        }catch(Exception ex){silenceSample();info(Lang.text(this,"无法试听，请检查系统铃声","Check the selected system sound."));}
+            android.media.MediaPlayer mp=new android.media.MediaPlayer();listening=mp;
+            mp.setAudioAttributes(ToneBank.audio(this,media));
+            mp.setOnCompletionListener(p->{if(p==listening)sampleDone(false);});
+            mp.setOnErrorListener((p,a,b)->{if(p==listening)sampleDone(true);return true;});
+            mp.setOnPreparedListener(p->{
+                if(p!=listening)return;
+                try{
+                    int length=p.getDuration();
+                    notifyWeb("window.sampleLoaded && sampleLoaded("+JSONObject.quote(tone)+","+length+")");
+                    p.start();
+                    soundHandler.postDelayed(()->{if(p==listening)sampleDone(false);},Math.min(60000,length>0?length+500L:8000));
+                }catch(RuntimeException e){sampleDone(true);}
+            });
+            ToneBank.source(this,mp,tone);
+            mp.prepareAsync();
+        }catch(Exception ex){sampleDone(true);}
+    }
+    private void sampleDone(boolean error){
+        silenceSample();
+        notifyWeb("window.sampleEnded && sampleEnded("+error+")");
     }
 
     private String fileKind="",fileData="";
@@ -89,7 +104,7 @@ public class MainActivity extends Activity {
         web.addJavascriptInterface(new Bridge(),"Rixu");
         web.setWebViewClient(new WebViewClient(){
             @Override public boolean shouldOverrideUrlLoading(WebView w,WebResourceRequest r){return true;}
-            @Override public void onPageFinished(WebView w,String url){if(url.equals(home)){ready=true;sync();}}
+            @Override public void onPageFinished(WebView w,String url){if(url.equals(home)){ready=true;sync();Snooze.refresh(MainActivity.this);}}
         });
         web.setWebChromeClient(new WebChromeClient());
         destination=getIntent().getData();
@@ -100,7 +115,7 @@ public class MainActivity extends Activity {
     @Override public void onTopResumedActivityChanged(boolean onTop){
         super.onTopResumedActivityChanged(onTop);top=onTop;
     }
-    @Override protected void onResume(){super.onResume();current=new java.lang.ref.WeakReference<>(this);resumed=true;web.onResume();if(ready)Store.refresh(this,true);sync();}
+    @Override protected void onResume(){super.onResume();current=new java.lang.ref.WeakReference<>(this);resumed=true;web.onResume();if(ready){Store.refresh(this,true);Snooze.refresh(this);}sync();}
     @Override protected void onPause(){resumed=false;silenceSample();web.onPause();super.onPause();}
     @Override protected void onDestroy(){if(current.get()==this)current.clear();ready=false;pending.clear();frame.removeAllViews();web.destroy();super.onDestroy();}
     @Override public void onBackPressed(){
@@ -177,12 +192,34 @@ public class MainActivity extends Activity {
             Vibrator v=Build.VERSION.SDK_INT>=31?ctx.getSystemService(VibratorManager.class).getDefaultVibrator():ctx.getSystemService(Vibrator.class);
             return v!=null&&v.hasVibrator();
         }
-        @JavascriptInterface public int timerTest(String tone,boolean ring,boolean vibrate,boolean full){
+        @JavascriptInterface public int timerTest(String tone,boolean ring,boolean vibrate,boolean full,boolean media){
             if(!ready||!resumed)return -1;
-            try{return Live.timerTest(ctx,tone,ring,vibrate,full)?1:0;}
+            try{return Live.timerTest(ctx,tone,ring,vibrate,full,media)?1:0;}
             catch(RuntimeException ex){return -1;}
         }
-        @JavascriptInterface public void previewTone(String tone){runOnUiThread(()->playSample(tone));}
+        @JavascriptInterface public void previewTone(String tone,boolean media){runOnUiThread(()->playSample(tone,media));}
+        @JavascriptInterface public String tones(){return ToneBank.library(ctx);}
+        @JavascriptInterface public boolean usingMedia(boolean enabled){return ToneBank.stream(ctx,enabled)==android.media.AudioManager.STREAM_MUSIC;}
+        @JavascriptInterface public boolean quietMode(){return ToneBank.silent(ctx);}
+        @JavascriptInterface public void measureTones(){
+            if(measuring)return;
+            measuring=true;
+            new Thread(()->{
+                try{ToneBank.measureDefaults(ctx);notifyWeb("window.refreshTones && refreshTones()");}
+                finally{measuring=false;}
+            },"tone-lengths").start();
+        }
+        @JavascriptInterface public void chooseAudio(){
+            runOnUiThread(()->{
+                if(!resumed)return;
+                silenceSample();
+                openFile(new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("audio/*").addCategory(Intent.CATEGORY_OPENABLE),26);
+            });
+        }
+        @JavascriptInterface public boolean snooze(String events,int minutes){
+            try{return Snooze.add(ctx,new JSONArray(events),minutes);}
+            catch(Exception e){return false;}
+        }
         @JavascriptInterface public void dismissAlert(String tag){TimerAlerts.dismiss(ctx,tag);}
         @JavascriptInterface public void authorize(String kind){
             runOnUiThread(()->{
@@ -284,6 +321,17 @@ public class MainActivity extends Activity {
         super.onActivityResult(code,result,data);
         if(result!=RESULT_OK||data==null||data.getData()==null)return;
         Uri uri=data.getData();
+        if(code==26){
+            new Thread(()->{
+                try{
+                    String key=ToneBank.add(getApplicationContext(),uri);
+                    notifyWeb("window.refreshTones && refreshTones("+JSONObject.quote(key)+")");
+                }catch(Exception fail){
+                    runOnUiThread(()->info(Lang.text(this,"导入失败，请选择不超过 16 MB 且手机可播放的音频","Choose a playable audio file up to 16 MB.")));
+                }
+            },"tone-import").start();
+            return;
+        }
         if(code==23||code==24||code==25){
             String kind=fileKind,body=fileData;fileData="";
             new Thread(()->{

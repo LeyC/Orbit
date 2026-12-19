@@ -822,3 +822,66 @@ header p{font-size:.82rem}
  .dateDialog .dateShortcuts{margin-top:6px}
 }
 @media(max-height:330px){#pickerTitle{display:none}.pickHead{padding-block:3px}.pickManual{padding-block:0 6px}.pickManual .field{margin:4px 0}.pickManual .field>span{display:none}#pickerText{height:42px;min-height:42px}}
+/* The underlying form value stays native. Menus use one themed surface. */
+body span.choiceShell,.field>span.choiceShell{display:block;position:relative;min-width:0;margin:0;flex:1;font:inherit;color:inherit}
+body .choiceShell select,body .choiceShell input[type=time],#ringOptions .choiceShell select{pointer-events:none;-webkit-appearance:none;appearance:none;padding-right:32px;text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
+.choiceShell input::-webkit-calendar-picker-indicator{display:none}
+.choiceTap{position:absolute;inset:0;min-width:0;width:100%;height:100%;border-radius:14px;justify-content:flex-end;color:var(--primary);padding-right:9px}
+.choiceTap:focus-visible{outline:2px solid var(--primary);outline-offset:1px}
+.choiceShell :disabled+.choiceTap{pointer-events:none;opacity:.5}
+#choices{position:fixed;inset:0;z-index:36;display:flex;justify-content:center;align-items:flex-end;background:#10233764;overscroll-behavior:none}
+#choices[data-exit]{background:transparent;pointer-events:none}
+.choicePanel{display:flex;flex-direction:column;border-radius:28px 28px 0 0;max-height:88%;width:min(100%,505px);background:var(--paper);color:var(--text);box-shadow:0 -8px 38px #0e263929;padding:1px 0 max(17px,env(safe-area-inset-bottom));overflow:hidden}
+.choiceHeading{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 19px 13px}
+.choiceHeading h2{font-size:1.17rem;margin:0;overflow-wrap:anywhere}
+.choiceFilter{margin:0 18px 12px;display:flex;align-items:center;gap:7px;color:var(--muted);background:var(--bg);padding-left:14px;border-radius:15px}
+.choiceBody{position:relative;padding:0 14px 3px;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.choiceItem{border-radius:17px;display:flex;align-items:center;gap:11px;padding:0 12px;margin-bottom:3px;min-height:48px}
+.choiceItem.pickedChoice{background:var(--soft);color:var(--primary)}
+.choiceRow{display:flex;flex:1;min-width:0;min-height:50px;text-align:left;gap:11px;justify-content:flex-start;padding:9px 0;font-weight:550}
+.choiceRow span{flex:1;overflow-wrap:anywhere;font-size:.94rem}
+.choiceRow small{display:block;color:var(--muted);font-size:.78rem;margin-top:2px;font-weight:400}
+.choiceRow i,.tonePlay{display:grid;place-items:center;border-radius:50%;width:38px;height:38px;background:var(--bg);color:var(--primary);flex:none}
+.choiceRow i.choiceMark{width:21px;height:21px;border:1.5px solid var(--line);background:none}
+.pickedChoice .choiceRow .choiceMark,.tonePlay.playing{background:var(--primary);color:var(--on);border:0}
+.choiceItem .tonePlay{width:42px;height:42px}
+.choiceGroup{color:var(--muted);font-size:.8rem;font-weight:520;padding:7px 12px 5px;margin:0}
+.choiceGroup:not(:first-child){border-top:1px solid var(--line);margin-top:10px;padding-top:15px}
+.choiceFoot{margin:13px 18px 0;flex:none}
+.choicePanel .choiceFoot{width:auto}
+.wheelLabels,.clockWheels{display:flex;align-items:center;justify-content:center}
+.wheelLabels span{width:45%;text-align:center;color:var(--muted);font-size:.84rem}
+.clockWheels{position:relative;font-variant-numeric:tabular-nums;--step:44px;mask-image:linear-gradient(transparent,#000 32%,#000 68%,transparent)}
+.clockWheels:before{content:"";position:absolute;top:calc(50% - var(--step) / 2);left:4%;right:4%;height:var(--step);background:var(--soft);border-radius:15px;z-index:-1}
+.clockWheels b{color:var(--primary);font-size:1.35rem}
+.wheel{width:44%;height:calc(5 * var(--step));overflow:auto;scroll-snap-type:y mandatory;scrollbar-width:none;padding:calc(2 * var(--step)) 0;overscroll-behavior:contain}
+.wheel::-webkit-scrollbar{display:none}
+.wheel button{width:100%;height:var(--step);display:flex;scroll-snap-align:center;font-size:1.2rem;color:var(--muted)}
+.wheel button[aria-pressed=true]{color:var(--primary);font-weight:680;font-size:1.45rem}
+@media(min-width:650px){#choices{align-items:center}.choicePanel{border-radius:26px}}
+@media(max-height:440px){.clockWheels{--step:36px}.wheel{height:calc(3 * var(--step));padding:var(--step) 0}.choicePanel{max-height:98%}.choiceHeading{padding-block:4px}.choiceFoot{margin-top:4px}}
+.choiceItem .tonePlay:disabled{opacity:.42}
+.choiceItem:has(.choiceRow:active){background:var(--soft)}
+.choiceItem:not(.pickedChoice) .choiceMark{border-color:var(--muted);opacity:.4}
+.toneTools{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:1px 0 4px}
+#toneInfo,#soundRoute{font-size:.77rem;color:var(--muted);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+#soundRoute{margin:0 0 8px;line-height:1.55}
+#importTone{display:flex;gap:3px;min-height:38px;color:var(--primary);background:var(--soft);font-weight:620;padding:6px 10px}
+#soundExtra .switchrow{gap:6px;font-size:.88rem}
+#soundExtra .switchrow i{flex:none}
+#arrivals.arrivalFull .zeroFace{margin-bottom:27px}
+.arrivalOrb{position:relative;flex:none}
+.arrivalFull.alarmMotion .arrivalOrb:before,.arrivalFull.alarmMotion .arrivalOrb:after{content:"";position:absolute;inset:0;border-radius:50%;border:1.5px solid #97eaffaa;animation:alarmWave 2.4s linear infinite}
+.arrivalFull.alarmMotion .arrivalOrb:after{animation-delay:-1.2s}
+.arrivalFull.alarmMotion .arrivalOrb svg{transform-origin:50% 23%;animation:alarmBell 2.4s ease-in-out infinite}
+.arrivalFull.alarmMotion section{animation:alarmReveal .32s ease-out}
+@keyframes alarmWave{0%{opacity:.95;transform:scale(1)}100%{opacity:0;transform:scale(2)}}
+@keyframes alarmBell{0%,30%,100%{transform:rotate(0)}6%,18%{transform:rotate(-14deg)}12%,24%{transform:rotate(13deg)}}
+@keyframes alarmReveal{from{opacity:.3;transform:translateY(12px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.arrivalFull.alarmMotion *,.arrivalFull.alarmMotion .arrivalOrb:before,.arrivalFull.alarmMotion .arrivalOrb:after{animation:none!important}}
+.snoozeRow{display:flex;align-items:center;justify-content:center;background:#c3e0ff24;border:1px solid #b8ebff30;border-radius:30px;width:min(100%,314px);margin:0 0 16px}
+#arrivals .snoozeRow button{background:none;color:#eef9ff;font-size:1.48rem;width:49px;min-height:50px;height:auto;padding:6px}
+#arrivals .snoozeRow #snoozeArrival{width:auto;flex:1;font-size:.98rem;padding:7px 0}
+#arrivals .snoozeRow button:active{background:#b8ebff22}
+#delayError:not(:empty){color:#ffd4a6;margin:0 auto 10px}
+@media(max-height:560px){#arrivals.arrivalFull .zeroFace{margin:6px 0 12px}.snoozeRow{margin-bottom:10px}}

@@ -63,7 +63,8 @@ function refreshStorage(){if(modalKind==='storage')storageForm();draw()}
 const isKey=k=>typeof k==='string'&&/^(plan|days|[pf][a-z0-9]{8,48})$/.test(k);
 function refs(value,set=new Set()){
  if(value&&typeof value==='object')for(let [k,v] of Object.entries(value)){
-  if((k==='pic'||k==='fontKey')&&isKey(v))set.add(v);
+  if(k==='tone'&&isAudioKey(v))set.add(v);
+  else if((k==='pic'||k==='fontKey')&&isKey(v))set.add(v);
   else if(typeof v==='object')refs(v,set);
  }
  return set;
@@ -74,7 +75,7 @@ function exportDoc(kind){
  if(N){N.exportDoc(kind,JSON.stringify(data));return}
  const assets={};
  for(let k of refs(data)){
-  const url=getPicture(k);if(!url)return toast(ui('找不到部分素材，请重新选择图片或字体',"Missing media. Select images and fonts again."));
+  const url=isAudioKey(k)?localStorage.getItem('rixu2-media-'+k):getPicture(k);if(!url)return toast(ui('找不到部分素材，请重新选择图片或字体',"Missing media. Select images and fonts again."));
   assets[k]=url.split(',')[1];
  }
  const doc={format:'rixu-offline-2',kind,at:Date.now(),data:JSON.stringify(data),assets};
@@ -153,7 +154,8 @@ function safeItem(x,list,at){
   const a=x.alert;
   ensure(typeof a==='object'&&!Array.isArray(a));
   for(const key of ['ring','vibrate','full'])ensure(a[key]==null||typeof a[key]==='boolean');
-  t.alert={ring:a.ring!==false,vibrate:a.vibrate!==false,full:a.full===true,tone:choice(a.tone,['bell','harp','pulse','system','notice'],'bell')}
+  ensure(a.tone==null||safeTone(a.tone));
+  t.alert={ring:a.ring!==false,vibrate:a.vibrate!==false,full:a.full===true,tone:a.tone||'bell',silentMedia:a.silentMedia!==false}
  }
  let elapsed=integer(x.elapsed,0,9e14,0);
  if(x.since)elapsed+=Math.max(0,at-integer(x.since,1,9e14));
@@ -210,7 +212,7 @@ function cleanDB(d,at){
 function remapMedia(data,map){
  if(!data||typeof data!=='object')return;
  for(let [k,v] of Object.entries(data)){
-  if((k==='pic'||k==='fontKey')&&map[v])data[k]=map[v];
+  if((k==='pic'||k==='fontKey'||k==='tone'&&isAudioKey(v))&&map[v])data[k]=map[v];
   else if(typeof v==='object')remapMedia(v,map);
  }
 }
@@ -222,7 +224,7 @@ function reviewImport(inputDoc,local=false){
   const keys=local?[]:N?file.keys:Object.keys(file.assets);
   let map={};
   if(!local)for(let k of refs(doc)){
-   ensure(keys.includes(k));map[k]=(k.startsWith('f')?'f':'p')+makeId();
+   ensure(keys.includes(k));map[k]=(isAudioKey(k)?'a':k.startsWith('f')?'f':'p')+makeId();
    if(!N)ensure(typeof file.assets[k]==='string'&&/^[A-Za-z0-9+/=]+$/.test(file.assets[k]));
   }
   remapMedia(doc,map);staged={doc,map,kind,assets:file.assets,local};
@@ -236,7 +238,14 @@ function commitImport(){
  const {doc,map,kind,assets,local}=staged;
  try{
   if(N&&!local&&!staged.accepted){ensure(N.acceptFiles(JSON.stringify(map)));staged.accepted=true}
-  else if(!N)for(let [k,dest] of Object.entries(map))localStorage.setItem('rixu2-media-'+dest,(dest.startsWith('f')?'data:font/ttf':'data:image/jpeg')+';base64,'+assets[k]);
+  else if(!N){
+   const extra=[];
+   for(let [k,dest] of Object.entries(map)){
+    localStorage.setItem('rixu2-media-'+dest,(isAudioKey(dest)?'data:audio/mpeg':dest.startsWith('f')?'data:font/ttf':'data:image/jpeg')+';base64,'+assets[k]);
+    if(isAudioKey(dest))extra.push({key:dest,name:ui('导入的音频','Imported tone')+' '+(extra.length+1),ms:0})
+   }
+   if(extra.length){loadTones();localStorage.setItem('xinghui-tones',JSON.stringify({items:[...toneLibrary.items,...extra]}))}
+  }
   const prev=db;
   if(kind==='look'){db=copy(prev);for(let k of lookKeys)delete db.prefs[k];Object.assign(db.prefs,doc)}
   else db=doc;

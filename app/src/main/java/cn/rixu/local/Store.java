@@ -128,6 +128,7 @@ final class Store {
         JSONArray arrivals=new JSONArray();
         if(Session.schedule(db,queue,now,mono,boot,old,restore?null:arrivals))changed=true;
         SharedPreferences.Editor edit=p.edit().putString("queue",queue.toString());
+        if(changed&&db.optJSONObject("prefs")!=null)edit.putBoolean("alarmMotion",db.optJSONObject("prefs").optBoolean("motion",true));
         if(changed)edit.putString("data",db.toString()).putInt("revision",p.getInt("revision",0)+1);
         if(restore&&!Safety.blocked())edit.putLong("undoAt",now).putString("undo",p.getString("data",""));
         if(!Safety.commit(p,edit,"data","revision","queue","undoAt","undo"))return false;

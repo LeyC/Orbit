@@ -320,7 +320,7 @@ function tick(){
     endSession(db,x,true,now);changed=true
    }
   }else if(phaseKeys[x.id]&&phaseKeys[x.id]!==phase&&phaseKeys[x.id].startsWith(x.started+':')){
-   if(!N&&timerOptions(x).ring)browserChime(timerOptions(x).tone);
+   if(!N&&timerOptions(x).ring)audioNode(timerOptions(x).tone);
    toast(x.name+' · '+s.phase);check=true;
   }
   phaseKeys[x.id]=phase;

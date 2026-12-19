@@ -19,6 +19,7 @@ final class Backup {
         return key!=null&&key.matches("plan|days|[pf][a-z0-9]{8,48}");
     }
     static File file(Context c,String key){
+        if(AlarmPlan.custom(key))return ToneBank.file(c,key);
         if(!legal(key))throw new IllegalArgumentException();
         return new File(c.getFilesDir(),key+"-bg.jpg");
     }
@@ -35,10 +36,11 @@ final class Backup {
     }
     static boolean font(String k){return k.startsWith("f");}
     static String payload(Context c,String key)throws IOException{
-        byte[] data=read(new FileInputStream(file(c,key)),font(key)?16*1024*1024:3*1024*1024);
+        byte[] data=read(new FileInputStream(file(c,key)),font(key)||AlarmPlan.custom(key)?16*1024*1024:3*1024*1024);
         return Base64.encodeToString(data,Base64.NO_WRAP);
     }
     static String url(Context c,String key){
+        if(!legal(key))return "";
         try{return "data:"+(font(key)?"font/ttf":"image/jpeg")+";base64,"+payload(c,key);}
         catch(Exception e){return "";}
     }
@@ -47,7 +49,8 @@ final class Backup {
             JSONObject o=(JSONObject)data;Iterator<String> it=o.keys();
             while(it.hasNext()){
                 String k=it.next();Object v=o.get(k);
-                if((k.equals("pic")||k.equals("fontKey"))&&legal(o.optString(k)))dst.add(o.optString(k));
+                if(k.equals("tone")&&AlarmPlan.custom(o.optString(k)))dst.add(o.optString(k));
+                else if((k.equals("pic")||k.equals("fontKey"))&&legal(o.optString(k)))dst.add(o.optString(k));
                 else if(v instanceof JSONArray||v instanceof JSONObject)refs(v,dst);
             }
         }else if(data instanceof JSONArray){
@@ -63,13 +66,18 @@ final class Backup {
         try(JsonWriter w=new JsonWriter(new OutputStreamWriter(c.getContentResolver().openOutputStream(uri,"wt"),StandardCharsets.UTF_8))){
             w.beginObject().name("format").value(MAGIC).name("at").value(System.currentTimeMillis()).name("kind").value(kind).name("data").value(data).name("assets").beginObject();
             for(String k:keys)w.name(k).value(payload(c,k));
-            w.endObject().endObject();
+            w.endObject();
+            JSONObject names=new JSONObject();
+            for(String k:keys)if(AlarmPlan.custom(k))names.put(k,ToneBank.title(c,k));
+            if(names.length()>0)w.name("toneNames").value(names.toString());
+            w.endObject();
         }
     }
     static final class Staged {
         final HashMap<String,File> files=new HashMap<>();
         String meta="";
-        void clear(){for(File f:files.values())f.delete();files.clear();meta="";}
+        JSONObject titles=new JSONObject();
+        void clear(){for(File f:files.values())f.delete();files.clear();meta="";titles=new JSONObject();}
         void parse(Context c,Uri uri,String expected)throws Exception{
             clear();
             File folder=c.getCacheDir();
@@ -82,15 +90,18 @@ final class Backup {
                         case "format":magic=r.nextString();break;
                         case "kind":kind=r.nextString();break;
                         case "data":body=r.nextString();if(body.length()>8*1024*1024)throw new IOException();break;
+                        case "toneNames":
+                            String titlesText=r.nextString();if(titlesText.length()>65536)throw new IOException();
+                            titles=new JSONObject(titlesText);break;
                         case "assets":
                             r.beginObject();
                             while(r.hasNext()){
                                 String k=r.nextName();
-                                if(!legal(k)||files.containsKey(k)||files.size()>256)throw new IOException();
+                                if((!legal(k)&&!AlarmPlan.custom(k))||files.containsKey(k)||files.size()>256)throw new IOException();
                                 String b64=r.nextString();if(b64.length()>23*1024*1024)throw new IOException();
                                 byte[] bytes=Base64.decode(b64,Base64.DEFAULT);
-                                if(bytes.length>(font(k)?16:3)*1024*1024)throw new IOException();
-                                if(!font(k)){
+                                if(bytes.length>(font(k)||AlarmPlan.custom(k)?16:3)*1024*1024)throw new IOException();
+                                if(!font(k)&&!AlarmPlan.custom(k)){
                                     BitmapFactory.Options opt=new BitmapFactory.Options();opt.inJustDecodeBounds=true;
                                     BitmapFactory.decodeByteArray(bytes,0,bytes.length,opt);
                                     if(opt.outHeight<=0||opt.outWidth<=0||opt.outWidth>1600||opt.outHeight>1600||!"image/jpeg".equals(opt.outMimeType))throw new IOException();
@@ -114,9 +125,11 @@ final class Backup {
                 for(String k:files.keySet()){
                     if(!names.has(k))continue;
                     String dest=names.getString(k);File target=file(c,dest);
-                    if(target.exists()||font(k)!=font(dest))return false;
+                    if(target.exists()||font(k)!=font(dest)||AlarmPlan.custom(k)!=AlarmPlan.custom(dest))return false;
+                    int duration=AlarmPlan.custom(k)?ToneBank.validate(files.get(k)):0;
                     if(font(k))Typeface.createFromFile(files.get(k));
                     if(!files.get(k).renameTo(target))return false;
+                    if(duration>0)ToneBank.register(c,dest,titles.optString(k,""),duration);
                 }
                 clear();return true;
             }catch(Exception e){return false;}

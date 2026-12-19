@@ -3,7 +3,6 @@ package cn.rixu.local;
 import android.app.*;
 import android.content.*;
 import android.media.*;
-import android.net.Uri;
 import android.os.*;
 import android.util.Log;
 import java.util.*;
@@ -94,11 +93,11 @@ public final class AlertService extends Service {
     @Override public void onTimeout(int id,int type){onTimeout(id);}
     @Override public void onDestroy(){if(service==this)service=null;super.onDestroy();}
 
-    private static void requestFocus(Context c){
+    private static void requestFocus(Context c,AudioAttributes attrs){
         if(focus!=null)return;
         try{
             AudioFocusRequest f=new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK)
-                .setAudioAttributes(TimerAlerts.AUDIO)
+                .setAudioAttributes(attrs)
                 .setOnAudioFocusChangeListener(change->{
                     if(change==AudioManager.AUDIOFOCUS_LOSS||change==AudioManager.AUDIOFOCUS_LOSS_TRANSIENT)
                         for(Signal s:pending.values())s.releasePlayer();
@@ -120,6 +119,7 @@ public final class AlertService extends Service {
         final Runnable begin=this::play,expire=this::stop;
         boolean playing;
         MediaPlayer player;
+        AudioAttributes attributes;
         Vibrator motor;
         PowerManager.WakeLock lock;
         Signal(Context c,AlarmPlan p){app=c;plan=p;}
@@ -134,7 +134,10 @@ public final class AlertService extends Service {
             playing=true;
             main.postDelayed(expire,plan.duration);
             if(plan.buzz)vibrate();
-            if(plan.ring){requestFocus(app);sound(plan.tone);}
+            if(plan.ring){
+                try{attributes=ToneBank.audio(app,plan.silentMedia);}catch(RuntimeException ignored){attributes=TimerAlerts.AUDIO;}
+                requestFocus(app,attributes);sound(plan.tone);
+            }
         }
         void vibrate(){
             try{
@@ -154,15 +157,14 @@ public final class AlertService extends Service {
             try{
                 MediaPlayer mp=new MediaPlayer();
                 player=mp;
-                mp.setAudioAttributes(TimerAlerts.AUDIO);
+                mp.setAudioAttributes(attributes);
                 mp.setOnErrorListener((m,what,extra)->{if(player==m)failure(key);return true;});
                 mp.setOnPreparedListener(m->{
                     if(player!=m||pending.get(plan.tag)!=this)return;
                     try{m.setLooping(plan.end);m.start();}
                     catch(RuntimeException e){failure(key);}
                 });
-                Uri uri=TimerAlerts.sound(app,key);
-                mp.setDataSource(app,uri);
+                ToneBank.source(app,mp,key);
                 mp.prepareAsync();
             }catch(Exception e){failure(key);}
         }

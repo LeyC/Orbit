@@ -42,6 +42,37 @@ final class TimerAlerts {
         AudioManager audio=c.getSystemService(AudioManager.class);
         return audio.getStreamVolume(AudioManager.STREAM_ALARM)==0||audio.isStreamMute(AudioManager.STREAM_ALARM);
     }
+    private static PendingIntent launchIntent(Context c,Intent screen){
+        if(Build.VERSION.SDK_INT<35)return PendingIntent.getActivity(c,0,screen,FLAGS);
+        // Only the immutable token for our private, alarm-only activity gets this grant.
+        ActivityOptions options=ActivityOptions.makeBasic();
+        options.setPendingIntentCreatorBackgroundActivityStartMode(Build.VERSION.SDK_INT>=36
+            ?ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOW_ALWAYS:ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED);
+        return PendingIntent.getActivity(c,0,screen,FLAGS,options.toBundle());
+    }
+    static void checkLocked(Context c,Intent screen,String tag){
+        Context app=c.getApplicationContext();
+        // Some builds accept the notification but leave the display asleep.
+        // Retry once, only with both user grants and a still-undismissed alert.
+        new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(()->{
+            try{
+                if(AlarmPanel.unlocked(app)||!AlarmPanel.allowed(app)||!fullAllowed(app)||!important(app)
+                    ||!Store.allowed(app)||AlarmScreen.showing(app))return;
+                NotificationManager nm=app.getSystemService(NotificationManager.class);
+                int filter=nm.getCurrentInterruptionFilter();
+                if(filter==NotificationManager.INTERRUPTION_FILTER_NONE)return;
+                if(filter==NotificationManager.INTERRUPTION_FILTER_PRIORITY){
+                    if(!nm.isNotificationPolicyAccessGranted()||(nm.getNotificationPolicy().priorityCategories&
+                            NotificationManager.Policy.PRIORITY_CATEGORY_ALARMS)==0)return;
+                }
+                for(android.service.notification.StatusBarNotification n:nm.getActiveNotifications()){
+                    if(n.getId()==END&&tag.equals(n.getTag())&&n.getNotification().extras.getBoolean("xinghuiFull")){
+                        app.startActivity(screen);break;
+                    }
+                }
+            }catch(RuntimeException blocked){android.util.Log.w("rixu","Lock-screen activity unavailable",blocked);}
+        },1350);
+    }
     static void post(Context c,JSONObject event) throws JSONException {
         AlarmPlan p=new AlarmPlan(event,Lang.detail(c,event.optString("body")));
         event.put("tag",p.tag).put("detail",p.detail);
@@ -67,18 +98,31 @@ final class TimerAlerts {
             .setDeleteIntent(ack).addAction(new Notification.Action.Builder(
                 android.graphics.drawable.Icon.createWithResource(c,R.drawable.notify),
                 Lang.text(c,"知道了","Dismiss"),ack).build());
+        if(p.end&&!p.stale){
+            Intent later=new Intent(c,Wake.class).setAction("cn.rixu.SNOOZE")
+                .setData(Uri.fromParts("rixu",p.tag,null)).putExtra("tag",p.tag).putExtra("event",p.event);
+            PendingIntent delay=PendingIntent.getBroadcast(c,5,later,FLAGS|PendingIntent.FLAG_ONE_SHOT);
+            b.addAction(new Notification.Action.Builder(
+                android.graphics.drawable.Icon.createWithResource(c,R.drawable.notify),
+                Lang.text(c,"5 分钟后提醒","Snooze 5 min"),delay).build());
+        }
+        Intent verifyScreen=null;
         if(p.full&&!inApp){
             Intent screen=new Intent(c,AlarmScreen.class).setData(Uri.fromParts("rixu",p.tag,null))
-                .putExtra("tag",p.tag).putExtra("name",p.name).putExtra("detail",p.detail)
+                .putExtra("tag",p.tag).putExtra("event",p.event).putExtra("name",p.name).putExtra("detail",p.detail)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TOP);
-            PendingIntent open=PendingIntent.getActivity(c,0,screen,FLAGS);
+            boolean lock=!p.useWindow(inApp,AlarmPanel.unlocked(c),AlarmPanel.allowed(c))&&p.useLockScreen(inApp,fullAllowed(c));
+            PendingIntent open=lock?launchIntent(c,screen):PendingIntent.getActivity(c,0,screen,FLAGS);
             b.setContentIntent(open).setAutoCancel(false);
             b.getExtras().putBoolean("xinghuiFull",true);
-            // Use the system lock-screen surface even when the overlay grant is absent.
-            if(!p.useWindow(inApp,AlarmPanel.unlocked(c),AlarmPanel.allowed(c))&&p.useLockScreen(inApp,fullAllowed(c)))
+            b.getExtras().putString("timerEvent",p.event);
+            if(lock){
                 b.setFullScreenIntent(open,true);
+                if(!AlarmPanel.unlocked(c))verifyScreen=screen;
+            }
         }
         nm.notify(p.end?p.tag:p.id,p.end?END:STEP,b.build());
+        if(verifyScreen!=null)checkLocked(c,verifyScreen,p.tag);
     }
     static void dismiss(Context c,String tag){
         if(!AlarmPlan.valid(tag))return;

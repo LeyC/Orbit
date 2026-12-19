@@ -100,6 +100,7 @@ final class Session {
         return CalendarRules.alarm(x,"timer","",at,body).put("final",end)
              .put("session",x.optLong("started")).put("ring",opts.optBoolean("ring",true))
              .put("tone",opts.optString("tone","bell")).put("vibrate",opts.optBoolean("vibrate",true))
+             .put("silentMedia",opts.optBoolean("silentMedia",true))
              .put("full",end&&opts.optBoolean("full",false));
     }
 }

@@ -30,7 +30,7 @@ final class Lang {
             .replaceFirst("^Day (\\d+) days","Day $1").replaceAll("\\b1 days\\b","1 day")
             .replace("就是今天","Today").replace("现在开始","Starts now")
             .replace("提前 ","").replace(" 分钟"," min early")
-            .replace("倒计时已结束","Time is up").replace("全部循环已完成","All rounds complete")
+            .replace("稍后提醒","Snoozed reminder").replace("倒计时已结束","Time is up").replace("全部循环已完成","All rounds complete")
             .replace("开始下一轮","Next round").replace("休息结束，","Break over · ")
             .replace("专注完成，开始休息","Focus complete · Take a break")
             .replace("当前 · ","Now · ").replace("正计时","Stopwatch")

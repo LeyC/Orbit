@@ -1,13 +1,137 @@
 'use strict';
-const toneNames=()=>[
- ['bell',ui('清钟','Chime')],['harp',ui('星弦','Starlight')],['pulse',ui('短笛','Pipes')],
- ['system',ui('系统闹钟','System alarm')],['notice',ui('系统通知音','System notification')]
+const stockTones=[
+ ['bell','清钟','Chime',3750],['harp','星弦','Starlight',3410],['pulse','短笛','Pipes',3090],
+ ['bamboo','竹影','Bamboo',3550],['dew','晨露','Dew',3930],['dawn','破晓','Dawn',4400],
+ ['orbit','星轨','Orbit',4090],['echo','远山','Echo',4430],['beacon','灯塔','Beacon',3100]
 ];
+const stockKeys=stockTones.map(x=>x[0]);
+const isAudioKey=k=>typeof k==='string'&&/^a[a-z0-9]{8,48}$/.test(k);
+const systemTone=k=>k==='system'||k==='notice';
+const safeTone=k=>stockKeys.includes(k)||systemTone(k)||isAudioKey(k);
+let toneLibrary={items:[]},toneDurations={},sampleKey='',sampleStarted=0,sampleTicker=0;
+const toneNames=()=>[
+ ...stockTones.map(([k,z,e])=>[k,ui(z,e)]),
+ ['system',ui('系统闹钟','System alarm')],['notice',ui('系统通知音','System notification')],
+ ...toneLibrary.items.map(t=>[t.key,esc(t.name)])
+];
+function loadTones(){
+ try{
+  const data=JSON.parse(N&&N.tones?N.tones():!N?localStorage.getItem('xinghui-tones')||'{}':'{}');
+  toneLibrary={...data,items:(data.items||[]).filter(x=>isAudioKey(x.key))};
+ }catch(e){toneLibrary={items:[]}}
+}
+function toneMs(key){
+ return Number(toneDurations[key]||stockTones.find(t=>t[0]===key)?.[3]||toneLibrary.items.find(t=>t.key===key)?.ms||toneLibrary[key]||0)
+}
+function toneLength(key){
+ const ms=toneMs(key);
+ if(!(ms>0))return !N&&systemTone(key)?ui('手机端可用','On Android'):ui('试听查看时长','Play to see length');
+ if(ms<60000)return (ms/1000).toFixed(2).replace(/0$/,'')+ui(' 秒',' s');
+ return Math.floor(ms/60000)+':'+pad(Math.floor(ms/1000)%60)
+}
+function refreshTones(newKey=''){
+ loadTones();
+ const field=$('endTone');
+ if(!field||modalKind!=='timer'){if(newKey)toast(ui('音频已导入','Tone imported'));return}
+ if(newKey){
+  stopSample();
+  field.innerHTML=options(toneNames(),newKey);field.value=newKey;
+  if(choosing===field)closeChoices();
+  field.dispatchEvent(new Event('change',{bubbles:true}));
+  toast(ui('已选用导入的音频，保存后生效','Imported tone selected. Save to apply.'))
+ }
+ updateToneInfo()
+}
+function updateToneInfo(){
+ if(!$('endTone')||!$('toneInfo'))return;
+ const key=val('endTone'),total=toneLength(key),ms=toneMs(key);
+ $('toneInfo').textContent=ms>0?ui(`总时长 ${total}`,`Length ${total}`)+(ms>8000?ui(' · 到点播放前 8 秒',' · Plays first 8 s'):''):total;
+ for(const node of document.querySelectorAll('#choices [data-length]'))node.textContent=toneLength(node.dataset.length);
+}
+function audioContext(){
+ if(!soundContext)soundContext=new AudioContext();
+ if(soundContext.state==='suspended')soundContext.resume().catch(()=>{});
+ return soundContext
+}
+function pickAudio(){
+ stopSample();
+ if(N&&N.chooseAudio){N.chooseAudio();return}
+ const input=document.createElement('input');input.type='file';input.accept='audio/*';
+ input.onchange=async()=>{
+  const f=input.files?.[0];if(!f)return;
+  if(f.size>16*1024*1024)return toast(ui('音频文件不能超过 16 MB','Maximum file size is 16 MB'));
+  let decoded;
+  try{decoded=await audioContext().decodeAudioData(await f.arrayBuffer())}
+  catch(e){return toast(ui('此音频无法播放，请换一个文件','Unsupported audio file'))}
+  const key='a'+makeId(),item={key,name:f.name.slice(0,96),ms:Math.round(1000*decoded.duration)};
+  try{
+   const url=await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=reject;r.readAsDataURL(f)});
+   localStorage.setItem('rixu2-media-'+key,url);
+   localStorage.setItem('xinghui-tones',JSON.stringify({items:[...toneLibrary.items,item]}));
+   refreshTones(key)
+  }catch(e){localStorage.removeItem('rixu2-media-'+key);toast(ui('浏览器空间不足，请在手机导入或选择较小的文件','Browser storage full. Try a smaller file or import on Android.'))}
+ };
+ input.click()
+}
+function audioNode(key){
+ if(!isAudioKey(key))return browserChime(key);
+ try{
+  const context=audioContext(),raw=localStorage.getItem('rixu2-media-'+key);
+  if(!raw)throw Error();
+  const bytes=Uint8Array.from(atob(raw.split(',')[1]),c=>c.charCodeAt(0));
+  const source=context.createBufferSource();
+  source.connect(context.destination);
+  let quit=false;
+  context.decodeAudioData(bytes.buffer).then(buf=>{
+   if(quit)return;
+   source.buffer=buf;source.start();if(sampleKey===key)sampleLoaded(key,buf.duration*1000);
+  }).catch(()=>{if(!quit&&sampleKey===key)sampleEnded(true)});
+  return {stop:()=>{quit=true;if(source.buffer)source.stop()}}
+ }catch(e){return null}
+}
+function sampleIcon(){
+ const b=$('listenTone');if(!b)return;
+ const selected=val('endTone'),playing=playingSample&&sampleKey===selected;
+ b.innerHTML=icon(playing?'stop':'play',16)+(playing?ui('停止','Stop'):ui('试听','Listen'));
+ b.disabled=!N&&systemTone(selected);
+ for(const node of document.querySelectorAll('#choices [data-listen]')){
+  const on=playingSample&&sampleKey===node.dataset.listen;
+  node.classList.toggle('playing',on);
+  node.setAttribute('aria-pressed',String(on));node.innerHTML=icon(on?'stop':'play',17)
+ }
+ updateToneInfo()
+}
+function samplePosition(){
+ if(!playingSample)return;
+ const length=toneMs(sampleKey),pos=performance.now()-sampleStarted;
+ const note=length>0?`${(Math.min(pos,length)/1000).toFixed(1)} / ${toneLength(sampleKey)}`:toneLength(sampleKey);
+ if($('toneInfo')&&val('endTone')===sampleKey)$('toneInfo').textContent=note;
+ for(const node of document.querySelectorAll('#choices [data-length]'))if(node.dataset.length===sampleKey)node.textContent=note
+}
+function sampleLoaded(key,ms){
+ if(!playingSample||sampleKey!==key||ms<=0)return;
+ toneDurations[key]=Math.round(ms);sampleStarted=performance.now();
+ updateToneInfo();clearTimeout(sampleTimer);
+ sampleTimer=setTimeout(stopSample,Math.min(60000,ms+160))
+}
+function sampleEnded(error=false){
+ stopSample();
+ if(error)toast(ui('无法试听这段音频','Unable to play this tone'))
+}
+function stopSample(){
+ if(!playingSample)return;
+ clearTimeout(sampleTimer);clearInterval(sampleTicker);
+ playingSample=false;sampleKey='';
+ if(N&&N.previewTone)N.previewTone('',false);
+ if(sampleNode){try{sampleNode.stop()}catch(e){}sampleNode=null}
+ sampleIcon()
+}
 function timerOptions(x){
  const o=x.alert||{};
- return {vibrate:o.vibrate!==false,ring:o.ring!==false,tone:toneNames().some(([k])=>k===o.tone)?o.tone:'bell',full:o.full===true}
+ return {vibrate:o.vibrate!==false,ring:o.ring!==false,tone:safeTone(o.tone)?o.tone:'bell',silentMedia:o.silentMedia!==false,full:o.full===true}
 }
 function alertFields(x){
+ loadTones();if(N&&N.measureTones)N.measureTones();
  const a=timerOptions(x);
  return `<section id="alertFields">
  <div class="row between arrivalTitle"><h3>${icon('bell',18)}${ui('到点提醒','When the timer ends')}</h3>
@@ -18,6 +142,10 @@ function alertFields(x){
  <label for="endTone">${ui('铃声','Tone')}</label>${dropdown('endTone',toneNames(),a.tone,'syncAlertForm()')}
  <button id="listenTone" class="mini" onclick="playSample()" type="button"></button>
  </div>
+ <div id="soundExtra">
+ <div class="toneTools"><span id="toneInfo"></span><button class="mini" type="button" id="importTone" onclick="pickAudio()">${icon('plus',15)}${ui('导入音频','Import audio')}</button></div>
+ ${switcher('quietMedia',ui('静音时优先使用媒体音量','Use media volume in silent mode'),a.silentMedia,'syncAlertForm()')}
+ <p id="soundRoute"></p></div>
  ${switcher('endFull',ui('全屏提醒','Full-screen alert'),a.full,'syncAlertForm()')}
  <div id="arrivalHint"></div>
  <div id="arrivalAccess"></div>
@@ -25,7 +153,7 @@ function alertFields(x){
  </section>`
 }
 function editedOptions(){
- return {vibrate:$('endVibrate').checked,ring:$('endRing').checked,tone:val('endTone'),full:$('endFull').checked}
+ return {vibrate:$('endVibrate').checked,ring:$('endRing').checked,tone:val('endTone'),silentMedia:$('quietMedia').checked,full:$('endFull').checked}
 }
 function syncAlertForm(){
  if(!$('alertFields'))return;
@@ -34,7 +162,10 @@ function syncAlertForm(){
  shown('alertFields',!up);
  if(up)return;
  const a=editedOptions();
- shown('ringOptions',a.ring);
+ shown('ringOptions',a.ring);shown('soundExtra',a.ring);
+ const media=N&&N.usingMedia&&N.usingMedia(a.silentMedia);
+ const quiet=N&&N.quietMode&&N.quietMode();
+ $('soundRoute').textContent=media?ui('手机处于静音或振动模式，本次使用媒体音量。','Silent or vibrate mode · using media volume.'):quiet&&a.silentMedia?ui('当前使用闹钟音量，请检查媒体音量和勿扰模式。','Using alarm volume. Check media volume and Do Not Disturb.'):a.silentMedia?ui('平时使用闹钟音量，不更改系统音量。','Normally uses alarm volume. System volume stays unchanged.'):ui('始终使用闹钟音量。','Always use alarm volume.');
  const lines=[],access=[];
  if(val('kind')==='loop')lines.push(ui('换段短暂响铃或振动，全部循环结束后显示完成提醒。','Brief signals between intervals. The completion screen appears after the final round.'));
  if(a.full){
@@ -48,7 +179,7 @@ function syncAlertForm(){
   if(!N.exact())access.push(['exact',ui('允许准时提醒','Allow exact alarms')]);
   if(a.full&&N.fullAllowed&&!N.fullAllowed())access.push(['full',ui('允许锁屏全屏提醒','Allow lock-screen alerts')]);
   if(a.full&&N.overlayAllowed&&!N.overlayAllowed())access.push(['overlay',ui('允许在其他应用上层显示','Allow display over other apps')]);
-  if(a.ring&&N.alarmMuted&&N.alarmMuted())access.push(['volume',ui('闹钟音量为零','Alarm volume is off'),ui('去调整','Adjust')]);
+  if(a.ring&&!media&&N.alarmMuted&&N.alarmMuted())access.push(['volume',ui('闹钟音量为零','Alarm volume is off'),ui('去调整','Adjust')]);
   if(a.vibrate&&N.hasMotor&&!N.hasMotor())lines.push(ui('未检测到振动马达。','No vibrator detected.'));
  }
  $('arrivalHint').textContent=lines.join(' ');
@@ -60,7 +191,7 @@ function tryTimerAlert(){
  stopSample();
  const a=editedOptions();
  if(N){
-  const result=N.timerTest(a.tone,a.ring,a.vibrate,a.full);
+  const result=N.timerTest(a.tone,a.ring,a.vibrate,a.full,a.silentMedia);
   if(result<0)return toast(ui('无法启动测试，请检查闹钟权限','Could not start test. Check alarm access.'));
   if(!result)return toast(ui('已安排测试，未允许精确闹钟，提醒可能延迟','Test set. Without exact alarm access it may be late.'));
  }else{
@@ -73,20 +204,8 @@ function tryTimerAlert(){
  toast(N?ui('5 秒后按当前设置提醒，可切到桌面或锁屏','Test in 5 seconds. Go Home or lock the screen.'):ui('5 秒后演示，振动和跨应用显示需在手机测试','Demo in 5 seconds. Test vibration and overlays on Android.'))
 }
 let soundContext=null,playingSample=false,sampleTimer=0,sampleNode=null;
-function sampleIcon(){
- const b=$('listenTone');if(!b)return;
- b.innerHTML=icon(playingSample?'stop':'play',16)+(playingSample?ui('停止','Stop'):ui('试听','Listen'));
- b.disabled=!N&&['system','notice'].includes(val('endTone'))
-}
-function stopSample(){
- if(!playingSample)return;
- clearTimeout(sampleTimer);playingSample=false;
- if(N&&N.previewTone)N.previewTone('');
- if(sampleNode){try{sampleNode.stop()}catch(e){}sampleNode=null}
- sampleIcon()
-}
 function browserChime(key){
- if(!['bell','harp','pulse'].includes(key)||!window.AudioContext)return null;
+ if(!stockKeys.includes(key)||!window.AudioContext)return null;
  try{
   if(!soundContext)soundContext=new AudioContext();
   if(soundContext.state==='suspended')soundContext.resume().catch(()=>{});
@@ -97,16 +216,17 @@ function browserChime(key){
   node.start();return node
  }catch(e){return null}
 }
-function playSample(){
- if(playingSample){stopSample();return}
- const key=val('endTone');
- if(N&&N.previewTone)N.previewTone(key);
+function playSample(key=val('endTone')){
+ const same=playingSample&&sampleKey===key;
+ stopSample();if(same)return;
+ if(N&&N.previewTone)N.previewTone(key,$('quietMedia')?.checked!==false);
  else{
-  sampleNode=browserChime(key);
+  sampleNode=audioNode(key);
   if(!sampleNode)return toast(ui('请在手机上试听','Listen on your phone'))
  }
- playingSample=true;sampleIcon();
- sampleTimer=setTimeout(stopSample,({bell:3750,harp:3410,pulse:3090})[key]||5000)
+ playingSample=true;sampleKey=key;sampleStarted=performance.now();sampleIcon();
+ sampleTimer=setTimeout(stopSample,Math.min(60000,(toneMs(key)||10000)+160));
+ sampleTicker=setInterval(samplePosition,150)
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stopSample()});
 
@@ -124,10 +244,11 @@ function showArrival(a){
  if(!a||!a.tag||pendingArrivals.has(a.tag)||rescue)return;
  stopSample();stopPull();cancelCardTap();
  if(!a.sample)pendingArrivals.delete('sample');
+ if(!pendingArrivals.size)delayMinutes=5;
  pendingArrivals.set(a.tag,a);
  if(!N&&!a.sample&&a.ring){
-  const sound=browserChime(a.tone);
-  if(sound)arrivalSounds.set(a.tag,sound)
+  const sound=audioNode(a.tone);
+  if(sound){arrivalSounds.set(a.tag,sound);setTimeout(()=>{if(arrivalSounds.delete(a.tag))try{sound.stop()}catch(e){}},8000)}
  }
  paintArrivals()
 }
@@ -143,12 +264,41 @@ function dismissArrivals(){
   clearArrival(tag)
  }
 }
+let delayMinutes=5;
+function adjustDelay(step){
+ delayMinutes=Math.max(1,Math.min(60,delayMinutes+step));
+ const button=$('snoozeArrival');if(!button)return;
+ button.textContent=ui(`${delayMinutes} 分钟后再提醒`,`Snooze ${delayMinutes} min`);
+ $('delayLess').disabled=delayMinutes===1;
+ $('delayMore').disabled=delayMinutes===60
+}
+function snoozeControls(){
+ return `<div class="snoozeRow">
+ <button type="button" id="delayLess" onclick="adjustDelay(-1)" aria-label="${ui('减少一分钟','One minute less')}">−</button>
+ <button type="button" id="snoozeArrival" onclick="snoozeArrivals()"></button>
+ <button type="button" id="delayMore" onclick="adjustDelay(1)" aria-label="${ui('增加一分钟','One minute more')}">+</button></div><span role="status" id="delayError"></span>`
+}
+function snoozeArrivals(){
+ const list=[...pendingArrivals.values()].filter(a=>!a.sample);
+ if(!list.length){dismissArrivals();toast(ui('仅预览，未设置提醒','Preview only. No reminder scheduled.'));return}
+ const mins=delayMinutes;
+ if(N){
+  if(!N.snooze||!N.snooze(JSON.stringify(list),mins)){
+   $('delayError').textContent=ui('安排提醒失败，请重试','Could not snooze. Try again.');return
+  }
+ }else{
+  setTimeout(()=>{for(const item of list)showArrival({...item,tag:'later.'+item.tag+'.'+Date.now(),detail:ui('稍后提醒','Snoozed reminder')})},mins*60000)
+ }
+ dismissArrivals();
+ toast(ui(`将在 ${mins} 分钟后提醒`,`Snoozed for ${mins} min`))
+}
 function paintArrivals(){
  const root=$('arrivals'),items=[...pendingArrivals.values()];
  root.hidden=!items.length;
  if(!items.length){root.innerHTML='';root.className='';return}
  const full=items.some(a=>a.full),many=items.length>1;
  root.className=full?'arrivalFull':'arrivalBanner';
+ if(full&&canMove())root.classList.add('alarmMotion');
  const title=items.map(a=>`<strong>${esc(a.name)}</strong>`).join('');
  const desc=many?ui(`${items.length} 个计时已结束`,`${items.length} timers finished`):esc(items[0].detail);
  const dismiss=many?ui('全部知道了','Dismiss all'):ui('知道了','Dismiss');
@@ -156,7 +306,7 @@ function paintArrivals(){
  root.innerHTML=`<section role="${full?'alertdialog':'alert'}" aria-label="${desc}">
  ${full?`<div class="arrivalOrb">${icon('bell',38)}</div><span class="arrivalBrand">${label}</span>`:icon('bell',23)}
  <div class="arrivalCopy">${title}<span>${desc}</span></div>
- ${full?'<div class="zeroFace">00:00:00</div>':''}
+ ${full?'<div class="zeroFace">00:00:00</div>'+snoozeControls():''}
  <button type="button" id="dismissArrival" onclick="dismissArrivals()">${dismiss}</button></section>`;
- if(full)$('dismissArrival').focus({preventScroll:true})
+ if(full){adjustDelay(0);$('dismissArrival').focus({preventScroll:true})}
 }

@@ -1,7 +1,7 @@
 const {chromium}=require('playwright'),assert=require('node:assert/strict');
 const {pathToFileURL}=require('node:url'),path=require('node:path');
 const apk=pathToFileURL(process.env.TEST_INDEX||path.join(__dirname,'../app/src/main/assets/index.html')).href;
-const preview=pathToFileURL(process.env.PREVIEW||path.resolve('Xinghui-3.3.1-preview.html')).href;
+const preview=pathToFileURL(process.env.PREVIEW||path.resolve('Xinghui-3.3.2-preview.html')).href;
 (async()=>{
  const browser=await chromium.launch({executablePath:process.env.CHROME,headless:true});
  try{
@@ -17,7 +17,7 @@ const preview=pathToFileURL(process.env.PREVIEW||path.resolve('Xinghui-3.3.1-pre
  await fresh();await p.goto(apk);
  await run(`go('timer');timerForm(db.timers[0].id)`);
  await ok(`$('endVibrate').checked&&$('endRing').checked&&!$('endFull').checked&&val('endTone')==='bell'`);
- await ok(`$('endTone').options.length===5&&!$('ringOptions').hidden`);
+ await ok(`$('endTone').options.length>=11&&!$('ringOptions').hidden`);
  await click('#listenTone');await ok(`playingSample&&sampleNode&&sampleNode.buffer.duration>3`);await click('#listenTone');
  await ok(`!playingSample&&sampleNode===null`);
  await p.selectOption('#endTone','harp');await click('#listenTone');await ok(`playingSample`);
@@ -74,10 +74,10 @@ const preview=pathToFileURL(process.env.PREVIEW||path.resolve('Xinghui-3.3.1-pre
  await ok(`$('arrivalHint').textContent.includes('Display over other apps')`);
  await run(`window.original=JSON.stringify(db);$('endVibrate').click()`);
  await click('#tryTimerAlert');
- await ok(`events.includes('test:system,true,false,true')&&JSON.stringify(db)===original`);
+ await ok(`events.includes('test:system,true,false,true,true')&&JSON.stringify(db)===original`);
  await run(`$('endFull').click();$('endRing').click();$('endVibrate').click()`);
  await ok(`!document.querySelector('#arrivalAccess [data-access=overlay]')&&!document.querySelector('#arrivalAccess [data-access=volume]')`);
- await click('#tryTimerAlert');await ok(`events.includes('test:system,false,true,false')`);
+ await click('#tryTimerAlert');await ok(`events.includes('test:system,false,true,false,true')`);
  await run(`$('endFull').click();$('endRing').click();window.enabled=true;window.high=false;resumeApp()`);
  await ok(`!!document.querySelector('#arrivalAccess [data-access=timerChannel]')`);
  await click('#arrivalAccess [data-access=timerChannel]');await ok(`events.includes('timerChannel')`);

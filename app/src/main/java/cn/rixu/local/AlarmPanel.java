@@ -19,7 +19,10 @@ final class AlarmPanel {
     private final Context c;
     final ScrollView view;
     private final TextView title,detail;
-    private final Button done;
+    private final Button done,later,less,more;
+    private final Map<String,String> events=new LinkedHashMap<>();
+    private int delay=5;
+    private boolean closing;
     private final Runnable close;
     private WindowManager manager;
     private static final Handler main=new Handler(Looper.getMainLooper());
@@ -31,6 +34,61 @@ final class AlarmPanel {
         t.setPadding(0,dp(6),0,dp(6));
         return t;
     }
+    private View pulse(){
+        FrameLayout box=new FrameLayout(c);
+        View[] rings={new View(c),new View(c)};
+        for(View ring:rings){
+            GradientDrawable halo=new GradientDrawable();halo.setShape(GradientDrawable.OVAL);
+            halo.setStroke(dp(2),0xff91dbea);halo.setColor(0x207ddcf4);ring.setBackground(halo);ring.setAlpha(0f);
+            box.addView(ring,new FrameLayout.LayoutParams(dp(76),dp(76),Gravity.CENTER));
+        }
+        ImageView mark=new ImageView(c);mark.setImageResource(R.drawable.mark);
+        GradientDrawable disk=new GradientDrawable();disk.setShape(GradientDrawable.OVAL);
+        disk.setColor(0xffdfefff);mark.setBackground(disk);
+        box.addView(mark,new FrameLayout.LayoutParams(dp(76),dp(76),Gravity.CENTER));
+        if(android.animation.ValueAnimator.areAnimatorsEnabled()&&Store.prefs(c).getBoolean("alarmMotion",true)){
+            android.animation.ValueAnimator a=android.animation.ValueAnimator.ofFloat(0f,1f);
+            a.setDuration(2400);a.setRepeatCount(android.animation.ValueAnimator.INFINITE);
+            a.setInterpolator(new android.view.animation.LinearInterpolator());
+            a.addUpdateListener(v->{
+                float phase=(float)v.getAnimatedValue();
+                for(int i=0;i<rings.length;i++){
+                    float t=(phase+.5f*i)%1f;
+                    rings[i].setScaleX(1+.82f*t);rings[i].setScaleY(1+.82f*t);
+                    rings[i].setAlpha(.65f*(1-t));
+                }
+                mark.setRotation((float)(6*Math.sin(phase*2*Math.PI)));
+            });
+            box.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener(){
+                public void onViewAttachedToWindow(View v){a.start();}
+                public void onViewDetachedFromWindow(View v){a.cancel();}
+            });
+        }
+        return box;
+    }
+    private Button control(String value,String description){
+        Button b=new Button(c);b.setText(value);b.setContentDescription(description);b.setTextColor(0xffdcf4ff);
+        b.setAllCaps(false);b.setTextSize(16);b.setMinWidth(0);b.setMinimumWidth(0);b.setPadding(0,0,0,0);
+        b.setBackgroundColor(Color.TRANSPARENT);
+        return b;
+    }
+    private void minutes(int n){
+        delay=Math.max(1,Math.min(n,60));
+        later.setText(Lang.text(c,delay+" 分钟后再提醒","Snooze "+delay+" min"));
+        later.setContentDescription(later.getText());
+        less.setEnabled(delay>1);more.setEnabled(delay<60);
+        less.setAlpha(delay>1?1f:.32f);more.setAlpha(delay<60?1f:.32f);
+    }
+    private void snooze(){
+        if(closing)return;
+        org.json.JSONArray batch=new org.json.JSONArray();
+        try{for(String s:events.values())batch.put(new org.json.JSONObject(s));}
+        catch(Exception e){batch=new org.json.JSONArray();}
+        if(batch.length()==alarms.size()&&Snooze.add(c,batch,delay)){
+            Toast.makeText(c,Lang.text(c,delay+" 分钟后再提醒","Snoozed for "+delay+" min"),Toast.LENGTH_SHORT).show();
+            acknowledge();
+        }else Toast.makeText(c,Lang.text(c,"未能设置，请重试","Could not snooze. Try again."),Toast.LENGTH_SHORT).show();
+    }
     AlarmPanel(Context context,Runnable exit){
         c=context;close=exit;
         view=new ScrollView(c);
@@ -38,36 +96,54 @@ final class AlarmPanel {
         view.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,new int[]{0xff0e2143,0xff183c73,0xff0e2143}));
         LinearLayout body=new LinearLayout(c);
         body.setOrientation(LinearLayout.VERTICAL);body.setGravity(Gravity.CENTER);
-        body.setPadding(dp(26),dp(56),dp(26),dp(56));
+        body.setPadding(dp(20),dp(28),dp(20),dp(32));
         view.addView(body,new ScrollView.LayoutParams(-1,-2));
-        ImageView mark=new ImageView(c);mark.setImageResource(R.drawable.mark);
-        GradientDrawable disk=new GradientDrawable();disk.setShape(GradientDrawable.OVAL);
-        disk.setColor(0xffdfefff);mark.setBackground(disk);body.addView(mark,dp(76),dp(76));
+        body.addView(pulse(),dp(144),dp(144));
         TextView brand=label(Lang.text(c,"星回","Xinghui"),16,0xffc1dafd);
-        brand.setPadding(0,dp(14),0,dp(40));body.addView(brand);
+        brand.setPadding(0,0,0,dp(22));body.addView(brand);
         title=label("",27,Color.WHITE);title.setTypeface(Typeface.DEFAULT_BOLD);body.addView(title);
         detail=label("",18,0xff9aece3);body.addView(detail);
         TextView clock=label("00:00:00",42,Color.WHITE);
         clock.setTypeface(Typeface.create("sans-serif-light",Typeface.NORMAL));
-        clock.setPadding(0,dp(16),0,dp(50));body.addView(clock);
+        clock.setPadding(0,dp(10),0,dp(26));body.addView(clock);
         done=new Button(c);done.setTextColor(0xff10274a);done.setAllCaps(false);done.setTextSize(18);
         GradientDrawable button=new GradientDrawable();button.setColor(0xffdcedff);button.setCornerRadius(dp(30));
         done.setBackground(button);done.setOnClickListener(v->acknowledge());
-        body.addView(done,dp(235),dp(58));
+        LinearLayout bar=new LinearLayout(c);bar.setGravity(Gravity.CENTER);
+        GradientDrawable shade=new GradientDrawable();shade.setColor(0x2ccee6ff);shade.setCornerRadius(dp(28));
+        bar.setBackground(shade);
+        less=control("−",Lang.text(c,"减少一分钟","One minute less"));
+        more=control("+",Lang.text(c,"增加一分钟","One minute more"));
+        less.setTextSize(24);more.setTextSize(24);
+        less.setOnClickListener(v->minutes(delay-1));more.setOnClickListener(v->minutes(delay+1));
+        later=control("","");later.setOnClickListener(v->snooze());
+        bar.addView(less,dp(48),dp(52));
+        bar.addView(later,new LinearLayout.LayoutParams(0,-2,1));
+        bar.addView(more,dp(48),dp(52));
+        body.addView(bar,new LinearLayout.LayoutParams(Math.min(dp(304),c.getResources().getDisplayMetrics().widthPixels-dp(44)),-2));
+        minutes(5);
+        LinearLayout.LayoutParams footer=new LinearLayout.LayoutParams(dp(235),dp(56));footer.topMargin=dp(16);
+        body.addView(done,footer);
     }
-    void add(String tag,String name,String message){
+    void add(String tag,String name,String message,String event){
+        if(!alarms.containsKey(tag))closing=false;
+        if(event!=null)events.put(tag,event);
         alarms.put(tag,name);
         detail.setText(message);
         render();
     }
     void remove(String tag){
+        events.remove(tag);
         if(alarms.remove(tag)!=null)render();
     }
     void acknowledge(){
+        if(closing)return;
+        closing=true;
         for(String tag:new ArrayList<>(alarms.keySet()))TimerAlerts.dismiss(c,tag);
     }
     private void render(){
         if(alarms.isEmpty()){close.run();return;}
+        later.setEnabled(events.size()==alarms.size());
         title.setText(String.join("\n",alarms.values()));
         if(alarms.size()>1)detail.setText(Lang.text(c,"计时已结束","Timers finished"));
         done.setText(alarms.size()>1?Lang.text(c,"全部知道了","Dismiss all"):Lang.text(c,"知道了","Dismiss"));
@@ -99,7 +175,7 @@ final class AlarmPanel {
                 panel.manager.addView(panel.view,params);
                 overlay=panel;
             }
-            overlay.add(plan.tag,plan.name,plan.detail);
+            overlay.add(plan.tag,plan.name,plan.detail,plan.event);
             main.removeCallbacks(overlay.timeout);
             main.postDelayed(overlay.timeout,AlarmPlan.WINDOW_MS);
         }catch(RuntimeException ex){
@@ -111,7 +187,7 @@ final class AlarmPanel {
     static void handOff(AlarmPanel panel){
         if(overlay==null)return;
         for(Map.Entry<String,String> item:overlay.alarms.entrySet())
-            panel.add(item.getKey(),item.getValue(),overlay.detail.getText().toString());
+            panel.add(item.getKey(),item.getValue(),overlay.detail.getText().toString(),overlay.events.get(item.getKey()));
         hideOverlay();
     }
     private static void hideOverlay(){
