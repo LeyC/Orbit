@@ -2,25 +2,25 @@
 const redactAge=()=>db.trash=db.trash.filter(r=>r.at>Date.now()-2592000000);
 function confirmRemove(list,id,occurrence=''){
  let x=byID(db[list],id),series=occurrence&&x.repeat!=='none';
- showSheet('delete','移到回收站',`<p class="bodycopy">${esc(x.name)}${series?' 是重复日程，可以只移除当天。':' 将保留 30 天。'}</p>`,
- `${series?`<button class="secondary" id="skipOnly">仅此日</button>`:''}<button class="primary red" id="removeAll">${series?'整个系列':'移到回收站'}</button>`);
+ showSheet('delete',ui('移到回收站',"Move to trash"),`<p class="bodycopy">${esc(x.name)}${series?ui(' 是重复日程，可以只移除当天。',"  repeats. Remove this occurrence only?"):ui(' 将保留 30 天。',"  will stay in Trash for 30 days.")}</p>`,
+ `${series?`<button class="secondary" id="skipOnly">${ui("仅此日","This day")}</button>`:''}<button class="primary red" id="removeAll">${series?ui('整个系列',"Whole series"):ui('移到回收站',"Move to trash")}</button>`);
  if(series)$('skipOnly').onclick=()=>{
-  db.trash.unshift({list,at:Date.now(),s:occurrence,x:copy(x)});x.skip=[...(x.skip||[]),occurrence];save();closeSheet();draw()
+  db.trash.unshift({list,at:Date.now(),s:occurrence,x:copy(x)});x.skip=[...(x.skip||[]),occurrence];if(!save())return;closeSheet();draw()
  };
  $('removeAll').onclick=()=>{
   if(list==='timers'&&x.started)endSession(db,x,snap(x).done,Date.now(),monoNow(),boot);
   db.trash.unshift({list,at:Date.now(),x:copy(x)});
-  db[list]=db[list].filter(y=>y.id!==id);save();closeSheet();draw();
+  db[list]=db[list].filter(y=>y.id!==id);if(!save())return;closeSheet();draw();
  };
 }
 function trashForm(){
  redactAge();
- showSheet('trash','回收站',`<p class="tip">已删除的项目可在 30 天内恢复。恢复计时器后需手动启动。</p>
- ${db.trash.map(({x,at,s,list},i)=>`<div class="line log"><b>${esc(x.name)}<small>${({dates:'计日',tasks:'日程',timers:'计时器'})[list]} ${s||''} · 剩余 ${Math.ceil((at+2592000000-Date.now())/86400000)} 天</small></b><button class="mini" onclick="recover(${i})">恢复</button>${btn('trash','彻底删除',`erase(${i})`,'ib warn',17)}</div>`).join('')||'<div class="emptyline">回收站是空的</div>'}`);
+ showSheet('trash',ui('回收站',"Trash"),`<p class="tip">${ui("已删除的项目可在 30 天内恢复。恢复计时器后需手动启动。","Restore items within 30 days. Restart restored timers manually.")}</p>
+ ${db.trash.map(({x,at,s,list},i)=>`<div class="line log"><b>${esc(x.name)}<small>${({dates:ui('计日',"Dates"),tasks:ui('日程',"Event"),timers:ui('计时器',"Timer")})[list]} ${s||''} · ${ui("剩余","Left")} ${Math.ceil((at+2592000000-Date.now())/86400000)} ${ui("天","days")}</small></b><button class="mini" onclick="recover(${i})">${ui("恢复","Restore")}</button>${btn('trash',ui('彻底删除',"Delete forever"),`erase(${i})`,'ib warn',17)}</div>`).join('')||ui('<div class="emptyline">回收站是空的</div>',"<div class=\"emptyline\">Trash is empty</div>")}`);
 }
 function recover(i){
  const {x,list,s}=db.trash[i];
- if(list==='timers'&&db.timers.length>=20)return toast('计时器已满，请先腾出一个位置');
+ if(list==='timers'&&db.timers.length>=20)return toast(ui('计时器已满，请先腾出一个位置',"Remove another timer first (20 max)"));
  const original=byID(db[list],x.id);
  if(s&&original){
   original.skip=(original.skip||[]).filter(t=>t!==s);
@@ -29,10 +29,10 @@ function recover(i){
  }else{
   if(original)x.id=makeId();db[list].push(x)
  }
- db.trash.splice(i,1);save();draw();trashForm();toast('已恢复')
+ db.trash.splice(i,1);if(!save())return;draw();trashForm();toast(ui('已恢复',"Restored"))
 }
 function erase(i){
- showSheet('erase','彻底删除',`<p>永久移除「${esc(db.trash[i].x.name)}」后将无法恢复。</p>`,`<button class="secondary" onclick="trashForm()">取消</button><button class="primary red" onclick="db.trash.splice(${i},1);save();draw();trashForm()">确认删除</button>`)
+ showSheet('erase',ui('彻底删除',"Delete forever"),`<p>${ui("永久移除","Delete ")}「${esc(db.trash[i].x.name)}」${ui("后将无法恢复。"," permanently? This cannot be undone.")}</p>`,`<button class="secondary" onclick="trashForm()">${ui("取消","Cancel")}</button><button class="primary red" onclick="db.trash.splice(${i},1);if(!save())return;draw();trashForm()">${ui("确认删除","Delete")}</button>`)
 }
 function previousBackup(content=false){
  if(N)return {at:N.undoAt(),data:content?N.previous():''};
@@ -42,19 +42,22 @@ function previousBackup(content=false){
 }
 function undoImport(){
  const {at,data}=previousBackup(true);
- if(!at||!data)return toast('没有可用的本机副本');
+ if(!at||!data)return toast(ui('没有可用的本机副本',"No local copy available"));
  reviewImport({at,data,kind:'backup'},true);
 }
 function storageForm(){
  const undo=previousBackup().at;
  const info=N?N.autoInfo():'';
- showSheet('storage','备份与恢复',`<section class="summary"><h3>本机数据</h3><p>${db.tasks.length} 条安排 · ${db.timers.length} 个计时器 · ${db.dates.length} 个计日</p><small>${db.history.length} 条历史 · 回收站 ${db.trash.length} 项</small></section>
- ${navLine('save','导出完整备份',`exportDoc('backup')`)}${navLine('archive','从文件恢复',`importDoc('backup')`)}
- <p class="tip">备份包含记录、设置、背景图和字体。文件未加密，请保存在私人目录。覆盖前会在本机保留一份原数据，有效期 7 天。</p>
- ${undo?navLine('history','恢复上次覆盖前的数据','undoImport()',iso(new Date(undo))):''}
- <h3 class="cap">每日自动备份</h3>
- ${N?`${navLine('clock',info?'更换备份文件夹':'选择本地文件夹','N.autoDir()')}${info?`<p class="tip">${esc(info)}</p><button class="link warn" onclick="N.stopAuto();refreshStorage()">停止自动备份</button>`:''}
- <p class="tip">选择文件夹后立即备份一次，此后每天约 21 时生成独立文件。系统休眠可能延迟写入，请定期整理旧文件。</p>`:'<p class="tip">安卓端可选本地文件夹，每天自动备份。电脑端可手动导出。</p>'}`);
+ showSheet('storage',ui('备份与恢复',"Backup & restore"),`<section class="summary"><h3>${ui("本机数据","On this device")}</h3><p>${countLabel(db.tasks.length,"条安排","event")} · ${countLabel(db.timers.length,"个计时器","timer")} · ${countLabel(db.dates.length,"个计日","date")}</p><small>${countLabel(db.history.length,"条历史","session")} · ${ui("回收站","Trash")} ${countLabel(db.trash.length,"项","item")}</small></section>
+ ${navLine('save',ui('导出完整备份',"Export full backup"),`exportDoc('backup')`)}${navLine('archive',ui('从文件恢复',"Restore from file"),`importDoc('backup')`)}
+ <p class="tip">${ui("备份包含记录、设置、背景图和字体。文件未加密，请保存在私人目录。覆盖前会在本机保留一份原数据，有效期 7 天。","Backups include records, settings, images and fonts. Store unencrypted files privately. The previous records are kept for 7 days after a restore.")}</p>
+ ${undo?navLine('history',ui('恢复上次覆盖前的数据',"Restore pre-import copy"),'undoImport()',iso(new Date(undo))):''}
+ <h3 class="cap">${ui("紧急恢复","Emergency recovery")}</h3>
+ ${copyStale?navLine('history',ui('恢复副本未更新，点此重试','Recovery copy out of date. Tap to retry.'),'checkpoint();refreshStorage()'):''}
+ <p class="tip">${copyStale?ui('主数据已保存。请先导出完整备份，再检查可用空间。','Your records are saved. Export a full backup and check available space.'):ui('本机已保留一份正常记录。若启动时读取失败，星回会暂停写入，等你确认后再恢复。卸载会清除这份副本。','A local copy is available. If records cannot be read at startup, writes pause until you confirm recovery. Uninstalling deletes this copy.')}</p>
+ <h3 class="cap">${ui("每日自动备份","Daily auto backup")}</h3>
+ ${N?`${navLine('clock',info?ui('更换备份文件夹',"Change folder"):ui('选择本地文件夹',"Choose local folder"),'N.autoDir()')}${info?`<p class="tip">${esc(info)}</p><button class="link warn" onclick="N.stopAuto();refreshStorage()">${ui("停止自动备份","Stop auto backup")}</button>`:''}
+ <p class="tip">${ui("选择文件夹后立即备份一次，此后每天约 21 时生成独立文件。系统休眠可能延迟写入，请定期整理旧文件。","Backs up now and daily around 21:00. Sleep can delay backups. Remove old files periodically.")}</p>`:ui('<p class="tip">安卓端可选本地文件夹，每天自动备份。电脑端可手动导出。</p>',"<p class=\"tip\">Auto backup is available on Android. Use manual export in this preview.</p>")}`);
 }
 function refreshStorage(){if(modalKind==='storage')storageForm();draw()}
 const isKey=k=>typeof k==='string'&&/^(plan|days|[pf][a-z0-9]{8,48})$/.test(k);
@@ -71,11 +74,11 @@ function exportDoc(kind){
  if(N){N.exportDoc(kind,JSON.stringify(data));return}
  const assets={};
  for(let k of refs(data)){
-  const url=getPicture(k);if(!url)return toast('找不到部分素材，请重新选择图片或字体');
+  const url=getPicture(k);if(!url)return toast(ui('找不到部分素材，请重新选择图片或字体',"Missing media. Select images and fonts again."));
   assets[k]=url.split(',')[1];
  }
  const doc={format:'rixu-offline-2',kind,at:Date.now(),data:JSON.stringify(data),assets};
- const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(doc)],{type:'application/json'}));a.download=`Rixu-${kind}-${today()}.json`;a.click();
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(doc)],{type:'application/json'}));a.download=`Xinghui-${kind}-${today()}.json`;a.click();
  setTimeout(()=>URL.revokeObjectURL(a.href),30000);
 }
 let staged=null;
@@ -86,12 +89,12 @@ function importDoc(kind){
   if(!f.files[0])return;
   try{
    const d=JSON.parse(await f.files[0].text());ensure(d.format==='rixu-offline-2'&&d.kind===kind);reviewImport(d);
-  }catch(e){toast('请选择对应的日序文件')}
+  }catch(e){toast(ui('请选择对应的星回文件',"Choose a matching Xinghui file."))}
  };
  f.click();
 }
 // Reconstruct only fields used in local UI, alarm scheduling and native rendering.
-function ensure(ok){if(!ok)throw Error('无效的文件或数据')}
+function ensure(ok){if(!ok)throw Error(ui('无效的文件或数据',"Invalid file or data"))}
 function integer(x,min,max,alt){if(x==null&&alt!==undefined)return alt;ensure(Number.isSafeInteger(x)&&x>=min&&x<=max);return x}
 function string(x,n=200){ensure(typeof x==='string'&&x.length<=n);return x}
 function choice(x,values,alt){if(x==null&&alt!==undefined)return alt;ensure(values.includes(x));return x}
@@ -180,7 +183,7 @@ function cleanDB(d,at){
  ensure(o.prefs.order.length===pageIds.length);
  o.prefs.hidden=distinct(array(p.hidden,v=>choice(v,pageIds)));
  Object.assign(o.prefs,safeLayout(p));
- o.prefs.layoutName=string(p.layoutName||'自定义',16);
+ o.prefs.layoutName=string(p.layoutName||ui('自定义',"Custom"),16);
  o.prefs.profiles=array(p.profiles||[],x=>({name:string(x.name,16),...safeLayout(x)}));
  o.prefs.groups=array(p.groups||groupDefaults(),g=>({id:token(g.id),name:string(g.name,14),icon:choice(g.icon,categoryIcons),color:integer(g.color,0,5)}));
  distinct(o.prefs.groups.map(g=>g.id));
@@ -215,25 +218,26 @@ function reviewImport(inputDoc,local=false){
    if(!N)ensure(typeof file.assets[k]==='string'&&/^[A-Za-z0-9+/=]+$/.test(file.assets[k]));
   }
   remapMedia(doc,map);staged={doc,map,kind,assets:file.assets,local};
-  showSheet('restore',kind==='look'?'应用主题':'确认恢复',kind==='look'?'<p>替换当前主题、字体、页面装饰和导航图标。日程与计时数据将保留。</p>':
-   `<div class="summary"><h3>${doc.tasks.length} 条安排 · ${doc.dates.length} 个计日</h3><p>${doc.timers.length} 个计时器 · ${doc.history.length} 条历史</p></div><p class="bodycopy">恢复会覆盖当前数据。备份中未结束的计时会以暂停状态恢复。请确认已保存本地数据。</p>`,
-   `<button class="secondary" onclick="closeSheet()">取消</button><button class="primary" onclick="commitImport()">确认${kind==='look'?'应用':'覆盖'}</button>`)
- }catch(e){if(N)N.discard();toast('文件内容无效或素材缺失，未作更改')}
+  showSheet('restore',kind==='look'?ui('应用主题',"Apply theme"):ui('确认恢复',"Confirm restore"),kind==='look'?ui('<p>替换当前主题、字体、页面装饰和导航图标。日程与计时数据将保留。</p>',"<p>Replace the theme, fonts, page styles and icons. Keep your records.</p>"):
+   `<div class="summary"><h3>${countLabel(doc.tasks.length,'条安排','event')} · ${countLabel(doc.dates.length,'个计日','date')}</h3><p>${countLabel(doc.timers.length,'个计时器','timer')} · ${countLabel(doc.history.length,'条历史','session')}</p></div><p class="bodycopy">${ui("恢复会覆盖当前数据。备份中未结束的计时会以暂停状态恢复。请确认已保存本地数据。","This replaces your current data. Active timers will be restored paused. Check that you have a backup.")}</p>`,
+   `<button class="secondary" onclick="closeSheet()">${ui("取消","Cancel")}</button><button class="primary" onclick="commitImport()">${ui("确认","Confirm ")}${kind==='look'?ui('应用',"Apply"):ui('覆盖',"restore")}</button>`)
+ }catch(e){if(N)N.discard();toast(ui('文件内容无效或素材缺失，未作更改',"Invalid file or missing media. Nothing was changed."))}
 }
 function commitImport(){
  if(!staged)return;
  const {doc,map,kind,assets,local}=staged;
  try{
-  if(N&&!local)ensure(N.acceptFiles(JSON.stringify(map)));
-  else for(let [k,dest] of Object.entries(map))localStorage.setItem('rixu2-media-'+dest,(dest.startsWith('f')?'data:font/ttf':'data:image/jpeg')+';base64,'+assets[k]);
+  if(N&&!local&&!staged.accepted){ensure(N.acceptFiles(JSON.stringify(map)));staged.accepted=true}
+  else if(!N)for(let [k,dest] of Object.entries(map))localStorage.setItem('rixu2-media-'+dest,(dest.startsWith('f')?'data:font/ttf':'data:image/jpeg')+';base64,'+assets[k]);
   const prev=db;
   if(kind==='look'){db=copy(prev);for(let k of lookKeys)delete db.prefs[k];Object.assign(db.prefs,doc)}
   else db=doc;
   if(!persist(kind==='backup')){db=prev;throw Error()}
   if(kind==='backup'){groupFilter='';pg=active()[0]||'settings';selected=today();view=pref().view;byTime=false;showDone=false}
-  closeSheet();draw(true);toast(kind==='look'?'已应用主题':'已恢复备份')
+  if(rescue)finishRecovery();
+  closeSheet();draw(true);toast(kind==='look'?ui('已应用主题',"Theme applied"):ui('已恢复备份',"Backup restored"))
  }catch(e){
   if(!N)Object.values(map).forEach(k=>localStorage.removeItem('rixu2-media-'+k));
-  toast('恢复失败，请检查剩余空间或重新导入');closeSheet()
+  toast(ui('恢复失败，请检查剩余空间或重新导入',"Restore failed. Check storage or import again."))
  }
 }

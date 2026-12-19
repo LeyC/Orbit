@@ -1,4 +1,8 @@
 'use strict';
+let english=false;
+function ui(zh,en){return english?en:zh}
+function dayUnit(n,w=''){return english?(w==='Day'?'':n===1?'day':'days'):'天'}
+function countLabel(n,zh,en){return n+' '+ui(zh,en+(n===1?'':'s'))}
 const pad = n => String(n).padStart(2,'0');
 const iso = d => d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 const local = s => new Date(s+'T12:00:00');
@@ -37,7 +41,7 @@ function itemsOn(arr,s) {
 }
 
 const sections=['progress','running','next','agenda','counter','quick','focus','featured'];
-const groupDefaults=()=>[['work','工作','archive',1],['learn','学习','book',2],['life','生活','leaf',0],['sport','运动','sun',4]].map(([id,name,icon,color])=>({id,name,icon,color}));
+const groupDefaults=()=>[['work',ui('工作',"Work"),'archive',1],['learn',ui('学习',"Study"),'book',2],['life',ui('生活',"Personal"),'leaf',0],['sport',ui('运动',"Exercise"),'sun',4]].map(([id,name,icon,color])=>({id,name,icon,color}));
 const pageIds=['home','plan','timer','days'];
 function targetOf(x,s=today()) {
  if(!x.annual||x.mode==='up'||s<=x.date)return x.date;
@@ -47,8 +51,8 @@ function targetOf(x,s=today()) {
 }
 function dayText(x,s=today()) {
  const n=delta(targetOf(x,s),s);
- if(n===0 && !(x.mode==='up'&&x.inclusive))return ['就是今天',0];
- return [n>0?'还有':x.mode==='up'?(x.inclusive?'第':'已过'):'已过去',Math.abs(n)+(x.inclusive?1:0)];
+ if(n===0 && !(x.mode==='up'&&x.inclusive))return [ui('就是今天',"Today"),0];
+ return [n>0?ui('还有',"In"):x.mode==='up'?(x.inclusive?ui('第',"Day"):ui('已过',"Elapsed")):ui('已过去',"Past"),Math.abs(n)+(x.inclusive?1:0)];
 }
 // Subtract whole calendar months, clamping the anchor to shorter months.
 function spanText(x,s=today()){
@@ -57,13 +61,13 @@ function spanText(x,s=today()){
  if(x.inclusive&&!(a===b&&x.mode!=='up'))b=add(b,1);
  let da=local(a),db=local(b),n=(db.getFullYear()-da.getFullYear())*12+db.getMonth()-da.getMonth();
  if(monthShift(a,n)>b)n--;
- return `${Math.floor(n/12)} 年 ${n%12} 个月 ${delta(b,monthShift(a,n))} 天`;
+ return `${Math.floor(n/12)} ${ui("年","yr")} ${n%12} ${ui("个月","mo")} ${countLabel(delta(b,monthShift(a,n)),"天","day")}`;
 }
 function styleDefault(){return {bg:'#194c40',fg:'#ffffff',accent:'#d9f392',opacity:92,font:'sans',size:15,bold:false,radius:20,photo:false,hideDone:false,
  layout:'list',align:'left',fill:'solid',second:'#428776',stroke:'#ffffff',border:0,tracking:0,zoom:100,panX:50,panY:50,light:100,blur:0,showTitle:true,filter:'all',order:[],omit:[]}}
 function initial(){
- return {version:3,tasks:[],dates:[],history:[],trash:[],timers:[['专注',1500,'down'],['短休息',300,'down'],['循环专注',1500,'loop'],['自由计时',0,'up']].map(([name,seconds,kind],color)=>({name,seconds,kind,color,id:makeId(),rounds:4,rest:300})),
- prefs:{theme:0,order:[...pageIds],hidden:[],view:'day',pages:{},columns:2,modules:['progress','focus','featured','running','next','agenda','quick','counter'],off:['counter'],sizes:{focus:1,featured:1},profiles:[],partNames:{},layoutName:'日常',groups:groupDefaults(),widgetNames:{},instances:{},looks:[],motion:true,
+ return {version:3,tasks:[],dates:[],history:[],trash:[],timers:[[ui('专注',"Focus"),1500,'down'],[ui('短休息',"Short break"),300,'down'],[ui('循环专注',"Focus cycles"),1500,'loop'],[ui('自由计时',"Free timer"),0,'up']].map(([name,seconds,kind],color)=>({name,seconds,kind,color,id:makeId(),rounds:4,rest:300})),
+ prefs:{theme:0,order:[...pageIds],hidden:[],view:'day',pages:{},columns:2,modules:['progress','focus','featured','running','next','agenda','quick','counter'],off:['counter'],sizes:{focus:1,featured:1},profiles:[],partNames:{},layoutName:ui('日常',"Daily"),groups:groupDefaults(),widgetNames:{},instances:{},looks:[],motion:true,
  widgets:{plan:styleDefault(),days:{...styleDefault(),bg:'#30394b',accent:'#ffdb9d'}}}};
 }
 const timerLimit=x=>x.kind==='up'?Infinity:x.kind==='loop'?(x.seconds*x.rounds+x.rest*(x.rounds-1))*1000:(x.seconds+(x.bonus||0))*1000;
@@ -78,7 +82,7 @@ function timerSnapshot(x,now=Date.now(),mono=-1,boot=-1){
  const rest=loop&&round<x.rounds&&intra>=x.seconds*1000;
  const phaseEnd=up?Infinity:(round-1)*cycle+(rest?cycle:(x.seconds+(x.bonus||0))*1000);
  const next=now+phaseEnd-used;
- const phase=up?'正计时':loop?`${rest?'休息':'专注'} ${round}/${x.rounds}`:'倒计时';
+ const phase=up?ui('正计时',"Stopwatch"):loop?`${rest?ui('休息',"Break"):ui('专注',"Focus")} ${round}/${x.rounds}`:ui('倒计时',"Countdown");
  const time=up?Math.floor(used/1000):Math.max(0,Math.ceil((phaseEnd-used)/1000));
  const value=up?(time%60)/60:done?1:(rest?intra-x.seconds*1000:intra)/((rest?x.rest:x.seconds+(x.bonus||0))*1000);
  const focus=loop?(round-1)*x.seconds*1000+Math.min(intra,x.seconds*1000):used;
@@ -108,7 +112,7 @@ function migrate(d,now=Date.now()){
    d.version=2;
  }
  if(d.version===2){
-   p.modules=p.modules||sections.slice(0,6);p.off=p.off||[];p.layoutName='自定义';
+   p.modules=p.modules||sections.slice(0,6);p.off=p.off||[];p.layoutName=ui('自定义',"Custom");
    for(const k of ['focus','featured'])if(!p.modules.includes(k)){p.modules.push(k);p.off.push(k)}
  }
  d.version=3;

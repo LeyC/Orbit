@@ -1,12 +1,12 @@
 
 const {chromium}=require('playwright'),{pathToFileURL}=require('node:url'),path=require('path'),assert=require('node:assert/strict'),fs=require('node:fs');
 const url=pathToFileURL(process.env.TEST_INDEX||path.join(__dirname,'../app/src/main/assets/index.html')).href;
-const preview=pathToFileURL(process.env.PREVIEW||path.resolve('Rixu-3.0.3-preview.html')).href;
+const preview=pathToFileURL(process.env.PREVIEW||path.resolve('Xinghui-3.0.4-preview.html')).href;
 (async()=>{
  const browser=await chromium.launch({executablePath:process.env.CHROME,headless:true,args:['--disable-background-networking','--disable-component-update']});
  let n=0,logs=[];
  const newPage=async()=>{
-  const p=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,acceptDownloads:true});
+  const p=await browser.newPage({locale:'zh-CN',viewport:{width:390,height:844},isMobile:true,hasTouch:true,acceptDownloads:true});
   p.on('pageerror',e=>{logs.push(e.message);console.log('error',e)});
   p.on('console',m=>{if(m.type()==='error')logs.push(m.text())});
   p.setDefaultTimeout(4500);return p;
@@ -65,7 +65,10 @@ const preview=pathToFileURL(process.env.PREVIEW||path.resolve('Rixu-3.0.3-previe
 
  const wait=t=>page.waitForTimeout(t);
  const swipe=async (x,y,u,v)=>{
-  await page.mouse.move(x,y);await page.mouse.down();await page.mouse.move(u,v,{steps:9});await page.mouse.up();await wait(320)
+  await page.waitForFunction(()=>!pageSlide&&moving.size===0);
+  await page.mouse.move(x,y);await page.waitForTimeout(60);
+  await page.mouse.down();await page.mouse.move(u,v,{steps:9});await page.mouse.up();await wait(320);
+  await page.waitForFunction(()=>!pageSlide&&moving.size===0)
  };
  const pos=async selector=>{
   const b=await page.locator(selector).first().boundingBox();assert.ok(b,selector);return [b.x+b.width/2,b.y+b.height/2]

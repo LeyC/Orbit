@@ -30,26 +30,35 @@ final class Store {
     static void show(Context c,JSONObject a) {
         if(!allowed(c))return;
         String page=a.optString("page"), day=a.optString("date"), id=a.optString("id");
-        String type=page.equals("timer")?"倒计时":page.equals("plan")?"日程提醒":"计日提醒";
+        String type=page.equals("timer")?Lang.text(c,"倒计时","Timer"):page.equals("plan")?Lang.text(c,"日程提醒","Event reminder"):Lang.text(c,"计日提醒","Date reminder");
         NotificationManager nm=c.getSystemService(NotificationManager.class);
         NotificationChannel channel=new NotificationChannel(page,type,NotificationManager.IMPORTANCE_HIGH);
         channel.enableVibration(true);
         nm.createNotificationChannel(channel);
         Notification n=new Notification.Builder(c,page).setSmallIcon(R.drawable.notify)
-          .setColor(0xff217159).setContentTitle(a.optString("name")).setContentText(a.optString("body"))
+          .setColor(0xff217159).setContentTitle(a.optString("name")).setContentText(Lang.detail(c,a.optString("body")))
           .setSubText(type).setAutoCancel(true).setContentIntent(open(c,page,day,id))
           .setCategory(page.equals("timer")?Notification.CATEGORY_ALARM:Notification.CATEGORY_REMINDER)
           .setVisibility(Notification.VISIBILITY_PRIVATE).build();
         nm.notify(id,1,n);
     }
     static synchronized boolean save(Context c,String json,int expected) {
+        if(Safety.blocked())return false;
+        return write(c,json,expected,false);
+    }
+    static synchronized boolean restore(Context c,String json,int expected) {
+        return write(c,json,expected,true);
+    }
+    private static boolean write(Context c,String json,int expected,boolean restore) {
         try {
             JSONObject db=new JSONObject(json);
             if(db.getJSONArray("timers").length()>20 || expected!=prefs(c).getInt("revision",0))return false;
-            return update(c,db,true,true);
+            if(restore&&Safety.blocked()&&!Safety.quarantine(c,prefs(c).getString("data","")))return false;
+            return update(c,db,true,!restore,restore);
         }catch(Exception e){Log.e("rixu","Save",e);return false;}
     }
     static synchronized void refresh(Context c,boolean deliver){
+        if(Safety.blocked())return;
         try{update(c,data(c),false,deliver);}catch(Exception e){Log.e("rixu","Refresh",e);}
     }
     static synchronized void control(Context c,String id,String op){
@@ -85,16 +94,28 @@ final class Store {
     }
     // Persist the old alarm queue separately so an app restart cannot lose a due reminder.
     private static boolean update(Context c,JSONObject db,boolean changed,boolean deliver) throws JSONException {
+        return update(c,db,changed,deliver,false);
+    }
+    private static boolean update(Context c,JSONObject db,boolean changed,boolean deliver,boolean restore) throws JSONException {
+        if(Safety.blocked()&&!restore)return false;
         SharedPreferences p=prefs(c);
+        int rev=p.getInt("revision",0);
         long now=System.currentTimeMillis();
-        JSONArray old=new JSONArray(p.getString("queue","[]"));
+        JSONArray old;
+        try{old=restore?new JSONArray():new JSONArray(p.getString("queue","[]"));}
+        catch(JSONException malformed){old=new JSONArray();}
         ZoneId zone=ZoneId.systemDefault();
         JSONArray queue=CalendarRules.upcoming(db,now,zone);
         long mono=android.os.SystemClock.elapsedRealtime();int boot=Live.boot(c);
         if(Session.schedule(db,queue,now,mono,boot))changed=true;
         SharedPreferences.Editor edit=p.edit().putString("queue",queue.toString());
         if(changed)edit.putString("data",db.toString()).putInt("revision",p.getInt("revision",0)+1);
-        if(!edit.commit())return false;
+        if(restore&&!Safety.blocked())edit.putLong("undoAt",now).putString("undo",p.getString("data",""));
+        if(!Safety.commit(p,edit,"data","revision","queue","undoAt","undo"))return false;
+        if(changed&&(restore||Safety.trusted(rev)))Safety.checked(c,rev+1);
+        // The write is already durable. Alarm or widget failures must not make
+        // the editor retry the same insert.
+        try {
         try{Live.render(c,db,now,mono,boot);}catch(Exception e){Log.w("rixu","Progress",e);}
         if(deliver)for(int i=0;i<old.length();i++){
             JSONObject a=old.optJSONObject(i);
@@ -132,6 +153,7 @@ final class Store {
             am.set(AlarmManager.RTC,midnightMs,midnight);
             Widgets.refreshAll(c);
         }else am.cancel(midnight);
+        }catch(Exception post){Log.w("rixu","Reschedule",post);}
         return true;
     }
 }

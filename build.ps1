@@ -5,7 +5,7 @@ param(
  [string]$Tools = "$Sdk\build-tools\36.0.0",
  [string]$AndroidJar = "$Sdk\platforms\android-36\android.jar",
  [string]$SigningFolder = "$PSScriptRoot\private",
- [string]$Output = "$PSScriptRoot\build\Rixu.apk"
+ [string]$Output = "$PSScriptRoot\build\Xinghui.apk"
 )
 $ErrorActionPreference = "Stop"
 $source = "$PSScriptRoot\app\src\main"
@@ -26,7 +26,7 @@ New-Item -ItemType Directory -Path "$build\assets" -Force | Out-Null
 $html = Get-Content -LiteralPath "$source\assets\index.html" -Raw -Encoding UTF8
 $css = Get-Content -LiteralPath "$source\assets\app.css" -Raw -Encoding UTF8
 $html = $html.Replace('<link rel="stylesheet" href="app.css">',"<style>$css</style>")
-foreach ($file in @("model.js","smart.js","app.js","motion.js","actions.js","home.js","agenda.js","clocks.js","studio.js","widgets.js","backup.js","init.js")) {
+foreach ($file in @("model.js","lang.js","smart.js","app.js","motion.js","actions.js","home.js","agenda.js","clocks.js","studio.js","widgets.js","backup.js","safety.js","init.js")) {
     $js = Get-Content -LiteralPath "$source\assets\$file" -Raw -Encoding UTF8
     $html = $html.Replace(('<script src="' + $file + '"></script>'),"<script>$js</script>")
 }

@@ -1,6 +1,6 @@
 
 'use strict';
-// Offline Chinese date/time recognizer. It returns suggestions; the editor owns confirmation.
+// Offline bilingual date/time recognizer. It returns suggestions; the editor owns confirmation.
 function chineseNumber(s) {
  if(/^\d+$/.test(s))return +s;
  const digits='零一二三四五六七八九';
@@ -20,6 +20,23 @@ const parseDuration=str=>{
  if(/小时半/.test(str))n+=30;
  return n;
 };
+// Normalize only scheduling phrases, then use the same validation and
+// conflict rules as Chinese input. Do not translate the title or category.
+function englishSchedule(s){
+ const days=['mon','tue','wed','thu','fri','sat','sun'];
+ return s.replace(/\b(?:remind me\s+)?(\d+)\s*(min(?:ute)?s?|hours?|hrs?|days?)\s+(?:before|early)\b/gi,
+  (_,n,u)=>'提前'+n+({m:'分钟',h:'小时',d:'天'})[u[0].toLowerCase()])
+ .replace(/\bfor\s+(\d+)\s*(min(?:ute)?s?|hours?|hrs?)\b/gi,(_,n,u)=>'持续'+n+(/^h/i.test(u)?'小时':'分钟'))
+ .replace(/\b(?:(every|next|this|on)\s+)?(mon(?:day)?|tue(?:sday)?|wed(?:nesday)?|thu(?:rsday)?|fri(?:day)?|sat(?:urday)?|sun(?:day)?)\b/gi,(_,a,b)=>({every:'每',next:'下',this:'这',on:''}[(a||'').toLowerCase()]||'')+'周'+dayNames[days.indexOf(b.slice(0,3).toLowerCase())])
+ .replace(/\b(day after tomorrow|tomorrow|today|yesterday|daily|every day|weekdays|every weekday|weekends)\b/gi,
+  m=>({'day after tomorrow':'后天',tomorrow:'明天',today:'今天',yesterday:'昨天',daily:'每天','every day':'每天',weekdays:'工作日','every weekday':'工作日',weekends:'每周末'})[m.toLowerCase()])
+ .replace(/\b(?:at\s+|from\s+|to\s+)?(\d{1,2})(?::(\d\d))?\s*([ap])m\b/gi,(all,h,m,a)=>{
+   if(+h<1||+h>12)return '25:00';
+   const hr=+h%12+(/p/i.test(a)?12:0);
+   return (/^to /i.test(all)?'到':'')+pad(hr)+':'+(m||'00');
+ })
+ .replace(/\b(at|from|to)\s+(?=\d{1,2}:\d\d\b)/gi,(_,p)=>p.toLowerCase()==='to'?'到':'');
+}
 function interpret(text,base=today(),reference=today(),groups=[]){
  let str=text.trim().replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248)).replace(/：/g,':').replace(/，/g,',');
  if(!str)return null;
@@ -31,10 +48,11 @@ function interpret(text,base=today(),reference=today(),groups=[]){
  for(const g of [...groups].sort((a,b)=>b.name.length-a.name.length)){
   if(str.includes('#'+g.name)){str=str.replace('#'+g.name,' ');r.group=g.id;hit=true;break}
  }
+ if(english)str=englishSchedule(str);
  const durationExp=`(?:半个?小时|${numberPattern}\\s*(?:个?小时|钟头)(?:半|${numberPattern}\\s*分(?:钟)?)?|${numberPattern}\\s*(?:分钟|分|刻钟|天))`;
  m=str.match(new RegExp(`(?:提醒我?\\s*)?提前\\s*(${durationExp})\\s*(?:提醒我?|通知我?)?`));
  if(m){
-  r.lead=parseDuration(m[1]);if(r.lead>43200||r.lead<0)return fail('提前提醒请设在 30 天以内');
+  r.lead=parseDuration(m[1]);if(r.lead>43200||r.lead<0)return fail(ui('提前提醒请设在 30 天以内',"Choose a reminder within 30 days"));
   take(m)
  }else if((m=str.match(/不要提醒|不提醒|无需提醒|开始时提醒|准时提醒/))){r.lead=m[0].startsWith('开始')||m[0].startsWith('准时')?0:-1;take(m)}
  const span=str.match(/每个?(?:周|星期|礼拜)([一二三四五六日天1-7])\s*(?:至|到|[-~～—])\s*(?:周|星期|礼拜)?([一二三四五六日天1-7])/);
@@ -54,7 +72,7 @@ function interpret(text,base=today(),reference=today(),groups=[]){
   if(m[0]==='每晚')r.evening=true;
   take(m)
  }else if((m=str.match(new RegExp(`每隔?(${numberPattern})天`)))){
-  r.every=chineseNumber(m[1]);if(!r.every||r.every>999)return fail('重复间隔请设在 1–999 天');
+  r.every=chineseNumber(m[1]);if(!r.every||r.every>999)return fail(ui('重复间隔请设在 1–999 天',"Choose an interval of 1–999 days"));
   r.repeat='interval';take(m)
  }
  let explicit=false;
@@ -70,10 +88,10 @@ function interpret(text,base=today(),reference=today(),groups=[]){
   let [y,mo,d]=[m[1]||m[4],+(m[2]||m[5]||m[7]),+(m[3]||m[6]||m[8])];
   r.date=(y||reference.slice(0,4))+'-'+pad(mo)+'-'+pad(d);
   if(!y&&r.date<reference)r.date=String(+reference.slice(0,4)+1)+r.date.slice(4);
-  if(!valid(r.date))return fail('这个日期不存在，请手动选择');
+  if(!valid(r.date))return fail(ui('这个日期不存在，请手动选择',"This date does not exist. Pick another day."));
   explicit=true;take(m)
  }else if((m=str.match(new RegExp(`(${numberPattern})天后`)))){
-  const n=chineseNumber(m[1]);if(n>3660)return fail('请手动选择日期');
+  const n=chineseNumber(m[1]);if(n>3660)return fail(ui('请手动选择日期',"Pick a date manually"));
   r.date=add(reference,n);take(m);explicit=true;
  }
  if(!explicit&&r.repeat){
@@ -94,7 +112,7 @@ function interpret(text,base=today(),reference=today(),groups=[]){
    return h*60+mi;
   };
   const ampm=time[1]||(r.evening?'晚上':'');
-  let start=toMinute(time,ampm);if(start<0||start>=1439)return fail('请检查开始时间');
+  let start=toMinute(time,ampm);if(start<0||start>=1439)return fail(ui('请检查开始时间',"Check the start time"));
   let after=str.slice(time.index+time[0].length);
   const end=after.match(new RegExp(`^\\s*(?:到|至|[-—~～–])\\s*${timeExp}`));
   if(end)time[0]+=end[0];
@@ -103,14 +121,14 @@ function interpret(text,base=today(),reference=today(),groups=[]){
   if(!end&&(m=str.match(new RegExp(`(?:持续|时长|用时)?\\s*(${durationExp})(?!后)`)))){
    const dur=parseDuration(m[1]);finish=start+dur;take(m)
   }
-  if(finish<=start||finish>1439)return fail('请检查结束时间，跨天安排需分开填写');
+  if(finish<=start||finish>1439)return fail(ui('请检查结束时间，跨天安排需分开填写',"Check the end time. Split overnight events across days."));
   if((m=str.match(/(?:请)?提醒我/))){if(r.lead==null)r.lead=0;take(m)}
   r.start=hm(start);r.finish=hm(finish);
- }else if(r.lead>=0)return fail('提前提醒还需要一个开始时间');
+ }else if(r.lead>=0)return fail(ui('提前提醒还需要一个开始时间',"Add a start time for this reminder"));
  if(!hit)return null;
  let title=str.replace(/^[\s,、。;；：:]+|[\s,、。;；：:]+$/g,'').replace(/\s+/g,' ');
- if(!title)return fail('识别到时间，请再写一个事项名称');
- if(!valid(r.date))return fail('请检查日期');
+ if(!title)return fail(ui('识别到时间，请再写一个事项名称',"Add a title for this event"));
+ if(!valid(r.date))return fail(ui('请检查日期',"Check the date"));
  r.name=title;return r;
 }
 // Return the first common date. An isolated edit ignores only its own original occurrence.

@@ -1,12 +1,12 @@
 
 const {chromium}=require('playwright'),{pathToFileURL}=require('node:url'),path=require('path'),assert=require('node:assert/strict'),fs=require('node:fs');
 const url=pathToFileURL(process.env.TEST_INDEX||path.join(__dirname,'../app/src/main/assets/index.html')).href;
-const preview=pathToFileURL(process.env.PREVIEW||path.resolve('Rixu-3.0.3-preview.html')).href;
+const preview=pathToFileURL(process.env.PREVIEW||path.resolve('Xinghui-3.0.4-preview.html')).href;
 (async()=>{
  const browser=await chromium.launch({executablePath:process.env.CHROME,headless:true,args:['--disable-background-networking','--disable-component-update']});
  let n=0,logs=[];
  const newPage=async()=>{
-  const p=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,acceptDownloads:true});
+  const p=await browser.newPage({locale:'zh-CN',viewport:{width:390,height:844},isMobile:true,hasTouch:true,acceptDownloads:true});
   p.on('pageerror',e=>{logs.push(e.message);console.log('error',e)});
   p.on('console',m=>{if(m.type()==='error')logs.push(m.text())});
   p.setDefaultTimeout(4500);return p;
@@ -19,13 +19,17 @@ const preview=pathToFileURL(process.env.PREVIEW||path.resolve('Rixu-3.0.3-previe
 
 
  await page.goto(preview);await e("go('plan')");
- const wait=t=>page.waitForTimeout(t);await wait(300);
+ const settle=()=>page.waitForFunction(()=>!pageSlide&&moving.size===0,undefined,{timeout:4000});
+ const wait=t=>page.waitForTimeout(t);await wait(300);await settle();
  const cdp=await page.context().newCDPSession(page);
  const touch=(type,x=0,y=0)=>cdp.send("Input.dispatchTouchEvent",{type:'touch'+type,touchPoints:type==='End'?[]:[{x,y,id:1,radiusX:2,radiusY:2,force:.6}]});
  async function drag(x1,y1,x2,y2,d=0){
-  await touch('Start',x1,y1);await wait(d);
-  for(let i=1;i<=9;i++){await touch('Move',x1+(x2-x1)*i/9,y1+(y2-y1)*i/9);await wait(18)}
-  await wait(70);await touch('End');await wait(380);
+  // Queue the first motion with the touch. A slow DevTools round trip
+  // between events must not turn a swipe into an intentional hold.
+  if(d){await touch('Start',x1,y1);await wait(d)}
+  else await Promise.all([touch('Start',x1,y1),touch('Move',x1+(x2-x1)/9,y1+(y2-y1)/9)]);
+  for(let i=d?1:2;i<=9;i++){await touch('Move',x1+(x2-x1)*i/9,y1+(y2-y1)*i/9);await wait(18)}
+  await wait(70);await touch('End');await wait(380);await settle();
  }
  await drag(235,369,75,370);await ok(`!modalKind&&pg==='timer'&&selected===today()`);
  await drag(65,378,335,381);await ok(`!modalKind&&pg==='plan'&&selected===today()`);
@@ -39,13 +43,13 @@ const preview=pathToFileURL(process.env.PREVIEW||path.resolve('Rixu-3.0.3-previe
  await ok(`pref().modules[2]==='progress'`);
 
  // A separate Android-size view exercises the exact HTML shipped in the APK.
- page=await newPage();await page.goto(url);
+ page=await newPage();await page.goto(url);await settle();
  const c=await page.context().newCDPSession(page);
  const tx=(type,x,y)=>c.send('Input.dispatchTouchEvent',{type:'touch'+type,touchPoints:['End','Cancel'].includes(type)?[]:[{x,y,id:1,radiusX:2,radiusY:2,force:.5}]});
  const stroke=async (x,y,X,Y,stop='End')=>{
-  await tx('Start',x,y);
-  for(let i=1;i<=7;i++){await tx('Move',x+(X-x)*i/7,y+(Y-y)*i/7);await wait(14)}
-  await tx(stop);await wait(300)
+  await Promise.all([tx('Start',x,y),tx('Move',x+(X-x)/7,y+(Y-y)/7)]);
+  for(let i=2;i<=7;i++){await tx('Move',x+(X-x)*i/7,y+(Y-y)*i/7);await wait(14)}
+  await tx(stop);await wait(300);await settle()
  };
  const left=async(y=501)=>stroke(321,y,81,y+2);
  const right=async(y=504)=>stroke(61,y,315,y+3);
@@ -59,7 +63,7 @@ const preview=pathToFileURL(process.env.PREVIEW||path.resolve('Rixu-3.0.3-previe
  await left();await ok(`pg==='settings'&&!pageSlide`);
  await tap('main .rows .line');await wait(325);await right(301);
  await ok(`pg==='settings'&&modalKind==='home'`);
- await e('goBack()');await wait(230);await ok(`modal.hidden`);
+ await e('goBack()');await wait(230);await settle();await ok(`modal.hidden`);
  await right(795);await ok(`pg==='days'`);
  await e(`pref().hidden=['home'];pref().order=['days','plan','home','timer'];save();draw()`);
  await left();await ok(`pg==='plan'&&nav.children.length===4`);

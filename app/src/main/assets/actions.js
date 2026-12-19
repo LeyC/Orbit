@@ -6,7 +6,7 @@ Object.assign(icons,{
  clone:'M8 8h12v13H8zM16 5V3H4v13h1',forward:'M4 18v-3q0-5 5-5h11m-6-6 6 6-6 6',
  filter:'M4 6h16M7 12h10m-7 6h4',magic:'M6 20l12-12-3-3L3 17zM9 11l3 3M5 3v4M3 5h4m11 9v5m-2.5-2.5h5M20 2v2'
 });
-function askFirst(title,body,label,onYes,cancel='取消',onNo=null){
+function askFirst(title,body,label,onYes,cancel=ui('取消',"Cancel"),onNo=null){
  questionYes=onYes;questionNo=onNo;
  const root=$('question');
  root.innerHTML=`<div class="prompt" role="dialog" aria-modal="true"><h2>${esc(title)}</h2><div class="promptBody">${body}</div><div class="row"><button class="secondary" id="no" onclick="decide(false)">${esc(cancel)}</button><button class="primary" id="yes" onclick="decide(true)">${esc(label)}</button></div></div>`;
@@ -15,7 +15,7 @@ function askFirst(title,body,label,onYes,cancel='取消',onNo=null){
 }
 function decide(yes){
  const fn=yes?questionYes:questionNo;
- if(fn&&fn()===false)return;
+ if(failedWrite||(fn&&fn()===false)||failedWrite)return;
  dismissPrompt()
 }
 function dismissPrompt(){
@@ -29,36 +29,36 @@ function groupStamp(x){
  const g=groupBy(x.group);
  return g?`<small class="groupStamp">${icon(g.icon,13)}${esc(g.name)}</small>`:'';
 }
-function filterTitle(){const g=groupBy(groupFilter);return g?esc(g.name):groupFilter==='none'?'未分类':'全部分类'}
+function filterTitle(){const g=groupBy(groupFilter);return g?esc(g.name):groupFilter==='none'?ui('未分类',"Uncategorized"):ui('全部分类',"All categories")}
 function groupMenu(){
- showSheet('filters','日历选项',`<div class="groupChoices">${[{id:'',name:'全部分类',icon:'grid',color:0},...pref().groups,{id:'none',name:'未分类',icon:'lines',color:5}].map(g=>`<button class="groupChoice ${groupFilter===g.id?'picked':''}" style="${ink(g.color)}" onclick="chooseGroup('${g.id}')">${icon(g.icon,17)}<span>${esc(g.name)}</span>${groupFilter===g.id?icon('check',15):''}</button>`).join('')}</div>
- ${navLine('palette','管理分类',`categoryManager()`)}
- ${navLine('forward','顺延未完成事项',`rollForm('${selected}')`,short(selected))}
- <p class="tip">用日期两侧的按钮翻页，点中间的日期直接跳转。左右滑动切换底部页面，长按事项或点鼠标右键可复制、移动或顺延。</p>`);
+ showSheet('filters',ui('日历选项',"Calendar options"),`<div class="groupChoices">${[{id:'',name:ui('全部分类',"All categories"),icon:'grid',color:0},...pref().groups,{id:'none',name:ui('未分类',"Uncategorized"),icon:'lines',color:5}].map(g=>`<button class="groupChoice ${groupFilter===g.id?'picked':''}" style="${ink(g.color)}" onclick="chooseGroup('${g.id}')">${icon(g.icon,17)}<span>${esc(g.name)}</span>${groupFilter===g.id?icon('check',15):''}</button>`).join('')}</div>
+ ${navLine('palette',ui('管理分类',"Edit categories"),`categoryManager()`)}
+ ${navLine('forward',ui('顺延未完成事项',"Reschedule unfinished tasks"),`rollForm('${selected}')`,short(selected))}
+ <p class="tip">${ui("用日期两侧的按钮翻页，点中间的日期直接跳转。左右滑动切换底部页面，长按事项或点鼠标右键可复制、移动或顺延。","Use the arrows to move through dates. Tap the date to jump. Swipe to switch tabs. Hold or right-click a task to copy or move it.")}</p>`);
 }
 function chooseGroup(id){groupFilter=id;closeSheet();draw(true)}
 function categoryManager(){
- showSheet('groupManage','日程分类',`<p class="tip">名称、图标和颜色会应用到这个分类下的所有安排。</p>
- ${pref().groups.map(g=>`<div class="line" style="${ink(g.color)}"><span class="catIcon">${icon(g.icon,18)}</span><b>${esc(g.name)}</b>${btn('edit','编辑分类',`editGroup('${g.id}')`,'ib subtle',17)}${btn('trash','删除分类',`removeGroup('${g.id}')`,'ib subtle',17)}</div>`).join('')}`,
- `<button class="primary" onclick="editGroup('')">${icon('plus',17)}添加分类</button>`)
+ showSheet('groupManage',ui('日程分类',"Categories"),`<p class="tip">${ui("名称、图标和颜色会应用到这个分类下的所有安排。","Changes apply to all events in this category.")}</p>
+ ${pref().groups.map(g=>`<div class="line" style="${ink(g.color)}"><span class="catIcon">${icon(g.icon,18)}</span><b>${esc(g.name)}</b>${btn('edit',ui('编辑分类',"Edit category"),`editGroup('${g.id}')`,'ib subtle',17)}${btn('trash',ui('删除分类',"Delete category"),`removeGroup('${g.id}')`,'ib subtle',17)}</div>`).join('')}`,
+ `<button class="primary" onclick="editGroup('')">${icon('plus',17)}${ui("添加分类","Add category")}</button>`)
 }
 function removeGroup(k){
- askFirst('删除分类','<p>该分类下的日程会保留，统一移到未分类。</p>','删除',()=>{
+ askFirst(ui('删除分类',"Delete category"),ui('<p>该分类下的日程会保留，统一移到未分类。</p>',"<p>Events will be kept and moved to Uncategorized.</p>"),ui('删除',"Delete"),()=>{
   pref().groups=pref().groups.filter(g=>g.id!==k);
   for(const t of db.tasks)if(t.group===k)t.group='';
   if(groupFilter===k)groupFilter='';
-  save();draw();categoryManager()
+  if(!save())return;draw();categoryManager()
  })
 }
 function editGroup(k='',inForm=false){
  const g=groupBy(k)||{name:'',icon:'book',color:pref().groups.length%6};
- askFirst(k?'编辑分类':'新建分类',input('groupName',g.name,'text','maxlength=14 placeholder="例如，阅读计划"')+
- `<h3 class="cap">图标</h3><div class="iconSet">${categoryIcons.map(ic=>`<button data-symbol="${ic}" class="ib ${ic===g.icon?'activeSymbol':'light'}" onclick="pickSymbol(this)">${icon(ic,18)}</button>`).join('')}</div>
- <h3 class="cap">颜色</h3>${colorPicker(g.color).replace(/name="tone"/g,'name="gtone"')}`,'保存',()=>{
+ askFirst(k?ui('编辑分类',"Edit category"):ui('新建分类',"New category"),input('groupName',g.name,'text',ui('maxlength=14 placeholder="例如，阅读计划"',"maxlength=14 placeholder=\"e.g. Reading\""))+
+ `<h3 class="cap">${ui("图标","Icon")}</h3><div class="iconSet">${categoryIcons.map(ic=>`<button data-symbol="${ic}" class="ib ${ic===g.icon?'activeSymbol':'light'}" onclick="pickSymbol(this)">${icon(ic,18)}</button>`).join('')}</div>
+ <h3 class="cap">${ui("颜色","Color")}</h3>${colorPicker(g.color).replace(/name="tone"/g,'name="gtone"')}`,ui('保存',"Save"),()=>{
   const name=val('groupName');
-  if(!name||pref().groups.some(a=>a.id!==k&&a.name===name)){toast('请填写不重复的分类名');return false}
+  if(!name||pref().groups.some(a=>a.id!==k&&a.name===name)){toast(ui('请填写不重复的分类名',"Enter a unique category name"));return false}
   const entity={id:k||makeId(),icon:document.querySelector('.activeSymbol').dataset.symbol,name,color:+document.querySelector('[name=gtone]:checked').value};
-  if(k)Object.assign(g,entity);else pref().groups.push(entity);
+  if(k)Object.assign(groupBy(k),entity);else pref().groups.push(entity);
   for(let t of db.tasks)if(t.group===entity.id)t.color=entity.color;
   if(!save())return;
   draw();
@@ -69,7 +69,7 @@ function editGroup(k='',inForm=false){
 function pickSymbol(el){
  document.querySelectorAll('[data-symbol]').forEach(b=>b.className='ib light');el.className='ib activeSymbol'
 }
-function groupOptions(k){return options([['','未分类'],...pref().groups.map(g=>[g.id,esc(g.name)])],k)}
+function groupOptions(k){return options([['',ui('未分类',"Uncategorized")],...pref().groups.map(g=>[g.id,esc(g.name)])],k)}
 function groupChanged(){
  let g=groupBy(val('category'));
  $('taskTones').hidden=!!g;
@@ -82,18 +82,18 @@ function watchInput(){
  const parsed=interpret(val('name'),val('date')||selected,today(),pref().groups);
  const wrap=$('suggest');parsedTask=null;
  const action=modal.querySelector('.sheetfoot .primary');
- if(action)action.textContent='保存';
+ if(action)action.textContent=ui('保存',"Save");
  if(!parsed){wrap.innerHTML='';return}
  if(parsed.error){wrap.innerHTML=`<p class="tip warn">${esc(parsed.error)}</p>`;return}
  parsedTask=parsed;
  const r=parsed;
- if(action)action.textContent='核对安排';
- const cycle=r.repeat==='weekly'?'每周'+r.days.map(n=>dayNames[n]).join('、'):r.repeat==='interval'?'每隔 '+r.every+' 天':r.repeat?rules.find(v=>v[0]===r.repeat)[1]:'';
+ if(action)action.textContent=ui('核对安排',"Review");
+ const cycle=r.repeat==='weekly'?ui('每周',"Weekly ")+r.days.map(n=>weekdays()[n]).join(english?', ':'、'):r.repeat==='interval'?ui('每隔 ',"Every ")+r.every+ui(' 天'," days"):r.repeat?rules.find(v=>v[0]===r.repeat)[1]:'';
  const date=r.date.slice(0,4)===today().slice(0,4)?md(r.date):full(r.date);
- const note=[date+' '+weekdayLabel(r.date),r.start?r.start+'–'+r.finish:'',cycle,r.lead!=null?(r.lead<0?'不提醒':r.lead?'提前 '+r.lead+' 分钟':'开始时提醒'):'',r.group?esc(groupBy(r.group).name):''].filter(Boolean).map(v=>'<span>'+v+'</span>').join('');
- wrap.innerHTML=`<div class="suggestion"><div class="row">${icon('magic',16)}<b>${esc(r.name)}</b></div><p class="parsedFields">${note}</p><div class="row"><button class="link" onclick="ignoreSuggestion()">保留原文</button><button class="mini action" onclick="useSuggestion()">填入安排</button></div></div>`;
+ const note=[date+' '+weekdayLabel(r.date),r.start?r.start+'–'+r.finish:'',cycle,r.lead!=null?(r.lead<0?ui('不提醒',"No reminder"):r.lead?ui('提前 ',"Notify  ")+r.lead+ui(' 分钟'," min"):ui('开始时提醒',"At start")):'',r.group?esc(groupBy(r.group).name):''].filter(Boolean).map(v=>'<span>'+v+'</span>').join('');
+ wrap.innerHTML=`<div class="suggestion"><div class="row">${icon('magic',16)}<b>${esc(r.name)}</b></div><p class="parsedFields">${note}</p><div class="row"><button class="link" onclick="ignoreSuggestion()">${ui("保留原文","Keep text")}</button><button class="mini action" onclick="useSuggestion()">${ui("填入安排","Fill in")}</button></div></div>`;
 }
-function ignoreSuggestion(){parsedTask=null;$('suggest').innerHTML='';modal.querySelector('.sheetfoot .primary').textContent='保存'}
+function ignoreSuggestion(){parsedTask=null;$('suggest').innerHTML='';modal.querySelector('.sheetfoot .primary').textContent=ui('保存',"Save")}
 function useSuggestion(){
  let r=parsedTask;if(!r)return;
  $('name').value=r.name;$('date').value=r.date;
@@ -116,45 +116,45 @@ function showOverlap(){
  const wrap=$('nearby');if(!wrap)return;
  const d=val('date'),start=val('start'),finish=val('finish');
  const list=$('timed').checked&&validDate(d)&&start&&start<finish?onDay(d).filter(x=>x.id!==wrap.dataset.current&&x.start&&x.start<finish&&x.finish>start):[];
- wrap.innerHTML=list.length?`<p class="tip warn">与 ${esc(list[0].name)}（${list[0].start}–${list[0].finish}）${list.length>1?'等 '+list.length+' 项':''}有时间重叠</p>`:'';
+ wrap.innerHTML=list.length?`<p class="tip warn">${ui("与","Overlaps ")} ${esc(list[0].name)}（${list[0].start}–${list[0].finish}）${list.length>1?ui('等 ',"and  ")+list.length+ui(' 项'," items"):''}${ui("有时间重叠"," overlap")}</p>`:'';
 }
-function guardSchedule(offers,ignore,commit,operation='仍然保存'){
+function guardSchedule(offers,ignore,commit,operation=ui('仍然保存',"Save anyway")){
  const list=conflicts(offers,db.tasks,ignore);
  if(!list.length){commit();return}
  const revision=rev;
- askFirst('时间有重叠',`<p>以下安排与已选时段重叠，可返回调整或保留两项。</p>${list.slice(0,4).map(item=>`<div class="overlap"><b>${esc(item.b.name)}</b><small>${item.when}　${item.b.start}–${item.b.finish}</small><small>与「${esc(item.a.name)}」${item.a.start}–${item.a.finish} 重叠</small></div>`).join('')}${list.length>4?`<small>共 ${list.length} 处重叠</small>`:''}`,operation,()=>{
-   if(revision!==rev){toast('数据已更新，请再试一次');return}
+ askFirst(ui('时间有重叠',"Time conflict"),`<p>${ui("以下安排与已选时段重叠，可返回调整或保留两项。","The following events overlap. Adjust the time or keep both.")}</p>${list.slice(0,4).map(item=>`<div class="overlap"><b>${esc(item.b.name)}</b><small>${item.when}　${item.b.start}–${item.b.finish}</small><small>${ui("与","Overlaps ")}「${esc(item.a.name)}」${item.a.start}–${item.a.finish} ${ui("重叠","overlap")}</small></div>`).join('')}${list.length>4?`<small>${ui("共","Total")} ${list.length} ${ui("处重叠","conflicts")}</small>`:''}`,operation,()=>{
+   if(revision!==rev){toast(ui('数据已更新，请再试一次',"Data changed. Try again."));return}
    commit()
- },'返回调整')
+ },ui('返回调整',"Adjust time"))
 }
 function taskActions(id,date){
  const x=byID(db.tasks,id);if(!x)return;
  const next=add(date,1);
- showSheet('taskActions','安排选项',`<div class="summary"><h3>${esc(x.name)}</h3><small>${md(date)}　${x.start?x.start+'–'+x.finish:'待办'}${x.repeat!=='none'?' · 仅本次':''}</small></div>
- ${!complete(x,date)?navLine('forward','顺延一天',`transfer(['${id}'],'${date}','${next}','move')`,md(next)):''}
- ${navLine('clone','复制到其他日期',`copyOrMove('${id}','${date}','copy')`)}
- ${navLine('plan','移动到其他日期',`copyOrMove('${id}','${date}','move')`)}
- ${navLine('edit','编辑安排',`taskForm('${id}',false,'${date}')`)}
- ${navLine('trash','移到回收站',`confirmRemove('tasks','${id}','${date}')`)}`);
+ showSheet('taskActions',ui('安排选项',"Task options"),`<div class="summary"><h3>${esc(x.name)}</h3><small>${md(date)}　${x.start?x.start+'–'+x.finish:ui('待办',"Task")}${x.repeat!=='none'?ui(' · 仅本次'," · This date only"):''}</small></div>
+ ${!complete(x,date)?navLine('forward',ui('顺延一天',"Move to tomorrow"),`transfer(['${id}'],'${date}','${next}','move')`,md(next)):''}
+ ${navLine('clone',ui('复制到其他日期',"Copy to another day"),`copyOrMove('${id}','${date}','copy')`)}
+ ${navLine('plan',ui('移动到其他日期',"Move to another day"),`copyOrMove('${id}','${date}','move')`)}
+ ${navLine('edit',ui('编辑安排',"Edit event"),`taskForm('${id}',false,'${date}')`)}
+ ${navLine('trash',ui('移到回收站',"Move to trash"),`confirmRemove('tasks','${id}','${date}')`)}`);
 }
 function copyOrMove(id,source,mode){
  const copy=mode==='copy';
- showSheet('move',copy?'复制安排':'移动安排',field('目标日期',dateInput('moveTo',add(source,1)))+`<p class="tip">保留时段、分类、备注和提醒。重复安排只处理所选日期的这一次。</p>`,
- `<button class="primary" onclick="transfer(['${id}'],'${source}',val('moveTo'),'${mode}')">${copy?'复制':'移动'}</button>`)
+ showSheet('move',copy?ui('复制安排',"Copy event"):ui('移动安排',"Move event"),field(ui('目标日期',"New date"),dateInput('moveTo',add(source,1)))+`<p class="tip">${ui("保留时段、分类、备注和提醒。重复安排只处理所选日期的这一次。","Times, notes, categories and alerts are kept. Only this occurrence changes.")}</p>`,
+ `<button class="primary" onclick="transfer(['${id}'],'${source}',val('moveTo'),'${mode}')">${copy?ui('复制',"Copy"):ui('移动',"Move")}</button>`)
 }
 function rollForm(s){
  const open=visibleTasks(s).filter(x=>!complete(x,s));
- showSheet('roll','顺延未完成事项',`<div class="row between"><h3>${md(s)} · ${filterTitle()}</h3><button class="link" onclick="toggleRoll()">全选 / 取消</button></div>
- ${open.map(x=>`<label class="rollPick"><input type="checkbox" checked name="pickTask" value="${x.id}"><b>${esc(x.name)}</b><small>${x.start||'待办'}</small></label>`).join('')||'<p class="tip">当日没有待顺延的事项</p>'}
- ${open.length?field('移至',dateInput('rollTo',add(s,1)))+`<p class="tip">只移动勾选的事项，原有时段和提醒保留。重复安排只移动本次，后续照常。</p>`:''}`,
- open.length?`<button class="primary" onclick="transfer(Array.from(document.querySelectorAll('[name=pickTask]:checked'),el=>el.value),'${s}',val('rollTo'),'roll')">确认顺延</button>`:'')
+ showSheet('roll',ui('顺延未完成事项',"Reschedule unfinished tasks"),`<div class="row between"><h3>${md(s)} · ${filterTitle()}</h3><button class="link" onclick="toggleRoll()">${ui("全选 / 取消","Select all / none")}</button></div>
+ ${open.map(x=>`<label class="rollPick"><input type="checkbox" checked name="pickTask" value="${x.id}"><b>${esc(x.name)}</b><small>${x.start||ui('待办',"Task")}</small></label>`).join('')||ui('<p class="tip">当日没有待顺延的事项</p>',"<p class=\"tip\">No tasks left to move</p>")}
+ ${open.length?field(ui('移至',"Move to"),dateInput('rollTo',add(s,1)))+`<p class="tip">${ui("只移动勾选的事项，原有时段和提醒保留。重复安排只移动本次，后续照常。","Only selected tasks move. Times, reminders and future occurrences stay the same.")}</p>`:''}`,
+ open.length?`<button class="primary" onclick="transfer(Array.from(document.querySelectorAll('[name=pickTask]:checked'),el=>el.value),'${s}',val('rollTo'),'roll')">${ui("确认顺延","Move tasks")}</button>`:'')
 }
 function toggleRoll(){const a=[...document.querySelectorAll('[name=pickTask]')],all=a.every(el=>el.checked);a.forEach(el=>el.checked=!all)}
 function transfer(ids,source,target,mode,patch={}){
- if(!ids.length)return toast('请先选中至少一项');
- if(!validDate(target)||mode==='roll'&&target<=source||mode==='move'&&target===source)return toast(mode==='roll'?'请选择之后的日期':'请选择不同的有效日期');
+ if(!ids.length)return toast(ui('请先选中至少一项',"Choose at least one item"));
+ if(!validDate(target)||mode==='roll'&&target<=source||mode==='move'&&target===source)return toast(mode==='roll'?ui('请选择之后的日期',"Choose a later day"):ui('请选择不同的有效日期',"Choose another valid date"));
  const entries=ids.map(k=>byID(db.tasks,k));
- if(entries.some(x=>!x||!occurs(x,source)))return toast('当前安排已变更，请重新选择');
+ if(entries.some(x=>!x||!occurs(x,source)))return toast(ui('当前安排已变更，请重新选择',"This event changed. Please select it again."));
  const offers=entries.map(x=>({...x,date:target,repeat:'none',until:'',days:[],skip:[],done:[],...patch}));
  let ignore=new Map();
  if(mode!=='copy')entries.forEach(t=>ignore.set(t.id,t.repeat==='none'?'*':source));
@@ -168,9 +168,9 @@ function transfer(ids,source,target,mode,patch={}){
   closeSheet();selected=target;showDone=offers.some(x=>complete(x,target));
   if(pg!=='plan'){pg='plan';view='day';byTime=false}
   draw(mode!=='drag');
-  toast(mode==='drag'?'已调整时段':`${entries.length} 项已${mode==='copy'?'复制':'移'}至 ${md(target)}`);
+  toast(english&&mode!=='drag'?entries.length+' '+(mode==='copy'?'copied':'moved')+' to '+md(target):mode==='drag'?ui('已调整时段',"Time updated"):`${entries.length} ${ui("项已","items ")}${mode==='copy'?ui('复制',"Copy"):ui('移',"moved")}${ui("至"," to ")} ${md(target)}`);
   if(offers.some(x=>x.lead>=0))ask()
- },mode==='copy'?'仍然复制':mode==='drag'?'保留重叠':'仍然移动')
+ },mode==='copy'?ui('仍然复制',"Copy anyway"):mode==='drag'?ui('保留重叠',"Keep overlap"):ui('仍然移动',"Move anyway"))
 }
 
 
@@ -186,7 +186,7 @@ function clearGesture(snapBack=true){
 }
 shell.addEventListener('pointerdown',e=>{
  clearGesture();quickTap=null;
- if(!e.isPrimary||e.button!==0||modalKind||focusId||sorting||isShown($('question')))return;
+ if(rescue||failedWrite||!e.isPrimary||e.button!==0||modalKind||focusId||sorting||isShown($('question')))return;
  if(e.target.closest('.grip,.resize,[data-reorder],input,select,textarea,[contenteditable]'))return;
  const rail=e.target.closest('.dateRail,.shortcuts');
  if(rail&&rail.scrollWidth>rail.clientWidth+2)return;

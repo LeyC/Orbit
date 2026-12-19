@@ -23,7 +23,7 @@ final class Live {
         }
         JSONArray list=data.optJSONArray("timers");
         if(list!=null&&Store.allowed(c)){
-            NotificationChannel ch=new NotificationChannel("live","计时进度",NotificationManager.IMPORTANCE_LOW);
+            NotificationChannel ch=new NotificationChannel("live",Lang.text(c,"计时进度","Active timers"),NotificationManager.IMPORTANCE_LOW);
             ch.setSound(null,null);ch.enableVibration(false);nm.createNotificationChannel(ch);
             for(int i=0;i<list.length();i++){
                 JSONObject x=list.getJSONObject(i);
@@ -32,7 +32,7 @@ final class Live {
                 if(s.done)continue;
                 String id=x.getString("id"),title=x.optString("name");
                 long anchor=s.up?now-s.used:s.next();
-                String description=s.running?s.label:"已暂停 · "+s.display();
+                String description=s.running?Lang.detail(c,s.label):Lang.text(c,"已暂停 · ","Paused · ")+s.display();
                 Notification prior=onScreen.get(id);
                 if(prior!=null&&prior.extras.getLong("rixuRun",-1)==x.optLong("started")&&title.equals(prior.extras.getString(Notification.EXTRA_TITLE))
                         &&description.equals(prior.extras.getString(Notification.EXTRA_TEXT))
@@ -44,9 +44,9 @@ final class Live {
                     .setVisibility(Notification.VISIBILITY_PRIVATE).setCategory(Notification.CATEGORY_STOPWATCH)
                     .setContentIntent(Store.open(c,"timer","",id)).setContentText(description)
                     .setShowWhen(s.running).setWhen(anchor).setUsesChronometer(s.running).setChronometerCountDown(!s.up)
-                    .addAction(R.drawable.notify,s.running?"暂停":"继续",control(c,s.running?"PAUSE":"RESUME",id));
-                if(!s.up&&!s.loop)b.addAction(R.drawable.notify,"加 1 分钟",control(c,"ADD",id));
-                b.addAction(R.drawable.notify,"结束…",Store.open(c,"stop",Long.toString(x.optLong("started")),id));
+                    .addAction(R.drawable.notify,s.running?Lang.text(c,"暂停","Pause"):Lang.text(c,"继续","Resume"),control(c,s.running?"PAUSE":"RESUME",id));
+                if(!s.up&&!s.loop)b.addAction(R.drawable.notify,Lang.text(c,"加 1 分钟","+1 min"),control(c,"ADD",id));
+                b.addAction(R.drawable.notify,Lang.text(c,"结束…","Stop…"),Store.open(c,"stop",Long.toString(x.optLong("started")),id));
                 b.getExtras().putLong("rixuRun",x.optLong("started"));nm.notify(id,2,b.build());keep.add(id);
             }
         }
@@ -67,7 +67,7 @@ final class Live {
         try{
             String id="probe";
             if(!Store.allowed(c))return;
-            Store.show(c,new JSONObject().put("id",id).put("page","plan").put("name","日序 · 提醒测试").put("body","测试提醒已触发，点按返回日历。"));
+            Store.show(c,new JSONObject().put("id",id).put("page","plan").put("name",Lang.text(c,"星回 · 提醒测试","Xinghui · Test reminder")).put("body",Lang.text(c,"测试提醒已触发，点按返回日历。","Test sent. Tap to open Calendar.")));
             Store.prefs(c).edit().putLong("testSent",System.currentTimeMillis()).apply();
         }catch(Exception ignored){}
     }
@@ -78,8 +78,8 @@ final class Live {
             NotificationChannel ch=c.getSystemService(NotificationManager.class).getNotificationChannel(id);
             if(ch!=null&&ch.getImportance()==NotificationManager.IMPORTANCE_NONE)muted.add(ch.getName().toString());
         }
-        return (muted.isEmpty()?"":"已关闭渠道 · "+String.join("、",muted)+"。")+
-            (at==0?"可锁屏检查横幅、声音和振动。":sent>0?"上次已向系统发送通知，偏差 "+Math.round((sent-at)/1000.0)+" 秒。请核对是否收到。":
-             System.currentTimeMillis()>at+2000?"尚未发送，请检查权限和省电设置。":"等待测试提醒…");
+        return (muted.isEmpty()?"":Lang.text(c,"已关闭渠道 · ","Muted channels · ")+String.join(Lang.text(c,"、",", "),muted)+Lang.text(c,"。",". "))+
+            (at==0?Lang.text(c,"可锁屏检查横幅、声音和振动。","Lock the screen and check the banner, sound and vibration."):sent>0?Lang.text(c,"上次已向系统发送通知，偏差 ","Last test sent to Android. Offset: ")+Math.round((sent-at)/1000.0)+Lang.text(c," 秒。请核对是否收到。"," s. Check if it arrived."):
+             System.currentTimeMillis()>at+2000?Lang.text(c,"尚未发送，请检查权限和省电设置。","Not sent yet. Check permissions and battery settings."):Lang.text(c,"等待测试提醒…","Waiting for test…"));
     }
 }

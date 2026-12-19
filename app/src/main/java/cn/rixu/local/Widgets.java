@@ -155,7 +155,7 @@ abstract class Widgets extends AppWidgetProvider {
             int rows=horiz?1:Math.max(1,(h-header)/Math.max(tiles?52:35,tiles?size*2+18:size+14));
             int capacity=rows*cols,pages=Math.max(1,(items.size()+capacity-1)/capacity);
             int pos=Store.prefs(c).getInt("p"+id,0)%pages;
-            String title=plan?"今日待办":"我的计日",date=today.getMonthValue()+" / "+today.getDayOfMonth();
+            String title=plan?Lang.text(c,"今日待办","Tasks"):Lang.text(c,"我的计日","My dates"),date=today.getMonthValue()+" / "+today.getDayOfMonth();
             JSONObject titles=pref==null?null:pref.optJSONObject("widgetNames");
             String custom=titles==null?"":titles.optString("w"+id,"");
             if(!custom.isEmpty())title=custom;
@@ -166,7 +166,7 @@ abstract class Widgets extends AppWidgetProvider {
             v.setViewVisibility(R.id.next,header==0&&pages>1?View.VISIBLE:View.GONE);
             v.setOnClickPendingIntent(R.id.base,open);v.setOnClickPendingIntent(R.id.title,open);
             v.setOnClickPendingIntent(R.id.page,turn);v.setOnClickPendingIntent(R.id.next,turn);
-            v.setContentDescription(R.id.title,title);v.setContentDescription(R.id.page,"下一页");v.setContentDescription(R.id.next,"下一页");
+            v.setContentDescription(R.id.title,title);v.setContentDescription(R.id.page,Lang.text(c,"下一页","Next page"));v.setContentDescription(R.id.next,Lang.text(c,"下一页","Next page"));
             if(header>0){
                 paint.setFakeBoldText(true);
                 line(cv,paint,title+(w>220&&(custom.length()<6||w>320)?"   "+date:""),13,20,w-75,fg,14,"left");
@@ -174,7 +174,7 @@ abstract class Widgets extends AppWidgetProvider {
                 line(cv,paint,pageText,w-64,20,51,accent,13,"right");
             }else if(pages>1)line(cv,paint,"›",w-23,h/2f,20,accent,19,"center");
             v.removeAllViews(R.id.rows);
-            if(items.isEmpty())line(cv,paint,plan?"暂无待办":"添加计日",4,(h+header)/2f,w-8,fg,Math.min(size,w/5f),"center");
+            if(items.isEmpty())line(cv,paint,plan?Lang.text(c,"暂无待办","No tasks"):Lang.text(c,"添加计日","Add a date"),4,(h+header)/2f,w-8,fg,Math.min(size,w/5f),"center");
             float cw=(float)w/cols,rh=(float)(h-header)/rows;
             for(int r=0;r<rows;r++){
                 RemoteViews row=new RemoteViews(c.getPackageName(),R.layout.row);
@@ -184,7 +184,7 @@ abstract class Widgets extends AppWidgetProvider {
                     if(idx<items.size()){
                         JSONObject x=items.get(idx);
                         boolean done=plan&&CalendarRules.contains(x.optJSONArray("done"),day);
-                        String name=(plan?(done?"✓  ":"○  "):"")+x.optString("name"),value=plan?x.optString("start"):CalendarRules.counterText(x,today);
+                        String name=(plan?(done?"✓  ":"○  "):"")+x.optString("name"),value=plan?x.optString("start"):Lang.detail(c,CalendarRules.counterText(x,today));
                         float pad=Math.min(cw*.08f,13),left=col*cw+pad,y=header+rh*(r+.5f);
                         float usable=cw-2*pad-(col==cols-1&&header==0&&pages>1?16:0);
                         int tint=done?alpha(fg,60):fg;

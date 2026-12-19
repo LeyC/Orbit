@@ -3,7 +3,7 @@ const {chromium}=require('playwright'),{pathToFileURL}=require('node:url'),path=
 const file=pathToFileURL(process.env.TEST_INDEX||path.join(__dirname,'../app/src/main/assets/index.html')).href;
 const baseline=process.argv.includes('--baseline');
 async function run(browser,width,height,placed,count,withImages,rate=1){
- const p=await browser.newPage({viewport:{width,height},isMobile:true,hasTouch:true});
+ const p=await browser.newPage({locale:'zh-CN',viewport:{width,height},isMobile:true,hasTouch:true});
  const errors=[];p.on('pageerror',err=>errors.push(err.message));p.setDefaultTimeout(8500);
  const cdp=await p.context().newCDPSession(p);await cdp.send('Performance.enable');
  if(rate>1)await cdp.send('Emulation.setCPUThrottlingRate',{rate});

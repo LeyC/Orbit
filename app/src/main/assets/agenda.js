@@ -2,7 +2,7 @@ const onDay=s=>itemsOn(db.tasks,s);
 const dots=arr=>`<span class="dots">${arr.slice(0,3).map(x=>`<i style="background:${swatches[x.color][2]}"></i>`).join('')}</span>`;
 
 function select(s){
- if(!validDate(s))return toast('日期超出可选范围');
+ if(!validDate(s))return toast(ui('日期超出可选范围',"Date out of range"));
  const old=selected,dir=Math.sign(delta(s,old));
  const pinned=main.querySelector('.periodNav');
  const scrolled=pinned&&main.scrollTop>0&&pinned.getBoundingClientRect().top<=main.getBoundingClientRect().top+.5;
@@ -17,24 +17,24 @@ function shift(n){select(view==='month'?monthShift(selected,n):add(selected,n*(v
 function setView(k){
  const order=['day','week','month'],dir=Math.sign(order.indexOf(k)-order.indexOf(view));
  if(!dir&&!byTime)return;
- view=k;byTime=false;showDone=false;pref().view=k;save();draw(true);
+ view=k;byTime=false;showDone=false;pref().view=k;if(!save())return;draw(true);
  showPeriodChange(dir,true)
 }
 function jump(){
- showSheet('jump','前往日期',`<input id="target" type="date" value="${selected}" min="1900-01-01" max="9999-12-31">
- <div class="dateShortcuts">${[[-7,'上周同一天'],[0,'今天'],[7,'下周同一天']].map(([n,label])=>`<button class="mini" onclick="select(${n?'add(selected,'+n+')':'today()'});closeSheet()">${label}</button>`).join('')}</div>`,
- `<button class="primary" onclick="if(validDate($('target').value)){select($('target').value);closeSheet()}else toast('请选择有效日期')">确定</button>`);
+ showSheet('jump',ui('前往日期',"Go to date"),`<input id="target" type="date" value="${selected}" min="1900-01-01" max="9999-12-31">
+ <div class="dateShortcuts">${[[-7,ui('上周同一天',"Last week")],[0,ui('今天',"Today")],[7,ui('下周同一天',"Next week")]].map(([n,label])=>`<button class="mini" onclick="select(${n?'add(selected,'+n+')':'today()'});closeSheet()">${label}</button>`).join('')}</div>`,
+ `<button class="primary" onclick="if(validDate($('target').value)){select($('target').value);closeSheet()}else toast('${ui("请选择有效日期","Enter a valid date")}')">${ui("确定","OK")}</button>`);
 }
 function calCell(s,month){
  let a=visibleTasks(s).filter(x=>!complete(x,s));
- return `<button class="cell ${s===selected?'sel':''} ${s===today()?'today':''} ${month&&s.slice(0,7)!==selected.slice(0,7)?'outside':''}" aria-label="${s}" onclick="select('${s}')" ${month?`data-day="${s}"`:''}>${month?'':`<small>${dayNames[weekDay(s)]}</small>`}<b>${+s.slice(8)}</b>${dots(a)}</button>`;
+ return `<button class="cell ${s===selected?'sel':''} ${s===today()?'today':''} ${month&&s.slice(0,7)!==selected.slice(0,7)?'outside':''}" aria-label="${s}" onclick="select('${s}')" ${month?`data-day="${s}"`:''}>${month?'':`<small>${weekdays()[weekDay(s)]}</small>`}<b>${+s.slice(8)}</b>${dots(a)}</button>`;
 }
 function doneButton(x,s){
- const checked=complete(x,s);return `<button aria-label="${checked?'标为未完成':'完成'} ${esc(x.name)}" class="check ${checked?'checked':''}" onclick="event.stopPropagation();toggle('${x.id}','${s}')"><span>${checked?icon('check',14):''}</span></button>`;
+ const checked=complete(x,s);return `<button aria-label="${checked?ui('标为未完成',"Mark incomplete"):ui('完成',"Done")} ${esc(x.name)}" class="check ${checked?'checked':''}" onclick="event.stopPropagation();toggle('${x.id}','${s}')"><span>${checked?icon('check',14):''}</span></button>`;
 }
 function toggle(id,s){
  let item=byID(db.tasks,id);if(!item)return;
- item.done=complete(item,s)?item.done.filter(d=>d!==s):[...(item.done||[]),s];save();draw();
+ item.done=complete(item,s)?item.done.filter(d=>d!==s):[...(item.done||[]),s];if(!save())return;draw();
 }
 function meta(x){return `${x.repeat!=='none'?icon('repeat',14):''}${x.lead>=0?icon('bell',14):''}`}
 
@@ -42,50 +42,50 @@ function meta(x){return `${x.repeat!=='none'?icon('repeat',14):''}${x.lead>=0?ic
 function periodTitle(){
  const a=monday(selected),b=add(a,6);
  if(view==='week')return `${short(a)} – ${short(b)}`;
- if(view==='month')return selected.slice(0,4)+' 年 '+Number(selected.slice(5,7))+' 月';
+ if(view==='month')return english?monthName(selected)+' '+selected.slice(0,4):selected.slice(0,4)+ui(' 年 '," yr ")+Number(selected.slice(5,7))+ui(' 月'," Month");
  return md(selected);
 }
 function periodNav(){
- const unit=view==='day'?'一天':view==='week'?'一周':'个月';
- return `<div class="periodNav" role="group" aria-label="切换日期">
- <button class="periodStep" onclick="shift(-1)" aria-label="上${unit}">${icon('left',19)}上${unit}</button>
- <button class="periodTitle" onclick="jump()" aria-label="前往日期"><span aria-live="polite">${periodTitle()}</span>${icon('down',14)}</button>
- <button class="periodStep" onclick="shift(1)" aria-label="下${unit}">下${unit}${icon('right',19)}</button></div>`;
+ const unit=english?view:view==='day'?ui('一天',"day"):view==='week'?ui('一周',"week"):ui('个月',"mo");
+ return `<div class="periodNav" role="group" aria-label="${ui("切换日期","Change date")}">
+ <button class="periodStep" onclick="shift(-1)" aria-label="${ui("上","Prev ")}${unit}">${icon('left',19)}${ui("上","Prev ")}${unit}</button>
+ <button class="periodTitle" onclick="jump()" aria-label="${ui("前往日期","Go to date")}"><span aria-live="polite">${periodTitle()}</span>${icon('down',14)}</button>
+ <button class="periodStep" onclick="shift(1)" aria-label="${ui("下","Next ")}${unit}">${ui("下","Next ")}${unit}${icon('right',19)}</button></div>`;
 }
 function cal(){
  const first=selected.slice(0,8)+'01',month=view==='month',start=monday(month?first:selected),n=month?Math.ceil((weekDay(first)+lastDay(local(first).getFullYear(),local(first).getMonth()))/7)*7:7;
  return `<div class="calendar ${view}" id="calendar">
- <div class="calhead"><button class="datejump" onclick="jump()"><b>日历</b><span>${selected.slice(0,4)}</span>${icon('down',16)}</button><div class="row">
- ${btn('filter','分类与顺延','groupMenu()',groupFilter?'ib solid':'ib light',20)}<button class="todayBtn" onclick="select(today())">今天</button>${btn('plus','添加安排',`taskForm()`,'ib solid',23)}</div></div>
- <div class="segments wide">${[['day','日'],['week','周'],['month','月']].map(([v,n])=>`<button class="${view===v?'chosen':''}" onclick="setView('${v}')">${n}</button>`).join('')}</div>
- </div>${periodNav()}<div class="calendarStrip ${view}">${view==='week'?'':`<div class="daysgrid">${month?[...dayNames].map(t=>`<small>${t}</small>`).join(''):''}${range(n).map(i=>calCell(add(start,i),month)).join('')}</div>`}</div>`;
+ <div class="calhead"><button class="datejump" onclick="jump()"><b>${ui("日历","Calendar")}</b><span>${selected.slice(0,4)}</span>${icon('down',16)}</button><div class="row">
+ ${btn('filter',ui('分类与顺延',"Categories and rescheduling"),'groupMenu()',groupFilter?'ib solid':'ib light',20)}<button class="todayBtn" onclick="select(today())">${ui("今天","Today")}</button>${btn('plus',ui('添加安排',"Add event"),`taskForm()`,'ib solid',23)}</div></div>
+ <div class="segments wide">${[['day',ui('日',"Day")],['week',ui('周',"Week")],['month',ui('月',"Month")]].map(([v,n])=>`<button class="${view===v?'chosen':''}" onclick="setView('${v}')">${n}</button>`).join('')}</div>
+ </div>${periodNav()}<div class="calendarStrip ${view}">${view==='week'?'':`<div class="daysgrid">${month?weekdays().map(t=>`<small>${t}</small>`).join(''):''}${range(n).map(i=>calCell(add(start,i),month)).join('')}</div>`}</div>`;
 }
-const weekdayLabel=s=>'周'+dayNames[weekDay(s)];
+const weekdayLabel=s=>english?weekdays()[weekDay(s)]:ui('周',"Week")+dayNames[weekDay(s)];
 const dayLabel=s=>`${labelDay(s)} <span>${weekdayLabel(s)}</span>`;
 function rowItem(x,s,drag=false){
  const checked=complete(x,s);
  const now=new Date(),hh=hm(now.getHours()*60+now.getMinutes());
  const current=s===today()&&x.start&&x.start<=hh&&x.finish>hh&&!checked;
  return `<div data-id="${x.id}" data-when="${s}" class="entry ${checked?'done':''} ${current?'happening':''}" style="${ink(x.color)}">
- <button class="slotTime" aria-label="${x.start?'编辑时间':'安排时间'}" onclick="taskForm('${x.id}',true,'${s}')">${x.start?`<b>${x.start}</b><small>${x.finish}</small>`:'<small>待办</small>'}</button>
+ <button class="slotTime" aria-label="${x.start?ui('编辑时间',"Edit time"):ui('安排时间',"Schedule")}" onclick="taskForm('${x.id}',true,'${s}')">${x.start?`<b>${x.start}</b><small>${x.finish}</small>`:ui('<small>待办</small>',"<small>Task</small>")}</button>
  <button class="entryName" onclick="taskForm('${x.id}',false,'${s}')"><strong>${esc(x.name)}</strong>
- ${current||x.note||groupBy(x.group)?`<span class="entrySub">${groupStamp(x)}${current||x.note?`<small>${current?'进行中':esc(x.note)}</small>`:''}</span>`:''}</button>
+ ${current||x.note||groupBy(x.group)?`<span class="entrySub">${groupStamp(x)}${current||x.note?`<small>${current?ui('进行中',"In progress"):esc(x.note)}</small>`:''}</span>`:''}</button>
  <div class="flags">${meta(x)}</div>${doneButton(x,s)}${drag?`<span class="grip" data-drag="${x.id}">${icon('drag',18)}</span>`:''}</div>`;
 }
 function emptyDay(s){
- return `<div class="welcome tall"><h2>这一天还没有安排</h2><p>${md(s)} · ${weekdayLabel(s)}</p><button class="mini action" onclick="taskForm('',false,'${s}')">${icon('plus',16)}记一件事</button>${art()}</div>`;
+ return `<div class="welcome tall"><h2>${ui("这一天还没有安排","Nothing planned yet")}</h2><p>${md(s)} · ${weekdayLabel(s)}</p><button class="mini action" onclick="taskForm('',false,'${s}')">${icon('plus',16)}${ui("记一件事","Add task")}</button>${art()}</div>`;
 }
 function daily(s){
  let arr=visibleTasks(s),pending=arr.filter(x=>!complete(x,s)),finished=arr.filter(x=>complete(x,s));
  if(byTime&&view==='day'){
    let floating=arr.filter(x=>!x.start);
-   return `<div class="line axisTitle"><b>时间轴</b><button class="mini" onclick="expanded=!expanded;draw()">${expanded?'日间':'全天'}</button><button class="mini" onclick="openAxis(false)">${icon('lines',15)}清单</button></div>
-    ${floating.length?`<div class="card ledger">${floating.map(x=>rowItem(x,s,true)).join('')}</div><p class="tip">拖动待办右侧的把手安排时间</p>`:''}${timeline()}`;
+   return `<div class="line axisTitle"><b>${ui("时间轴","Timeline")}</b><button class="mini" onclick="expanded=!expanded;draw()">${expanded?ui('日间',"Daytime"):ui('全天',"Full day")}</button><button class="mini" onclick="openAxis(false)">${icon('lines',15)}${ui("清单","List")}</button></div>
+    ${floating.length?`<div class="card ledger">${floating.map(x=>rowItem(x,s,true)).join('')}</div><p class="tip">${ui("拖动待办右侧的把手安排时间","Drag a task by its handle to schedule it")}</p>`:''}${timeline()}`;
  }
- return `<div class="dayMeta"><div><h2>${dayLabel(s)}</h2><small>${pending.length?`${pending.length} 项待完成`:arr.length?'全部完成':'暂无安排'}</small></div>
- <div class="row tight">${pending.length?btn('forward','顺延未完成事项',`rollForm('${s}')`,'ib subtle',18):''}<button class="mini" onclick="openAxis(true)">${icon('clock',15)}时间轴</button></div></div>
+ return `<div class="dayMeta"><div><h2>${dayLabel(s)}</h2><small>${pending.length?`${pending.length} ${ui("项待完成","open")}`:arr.length?ui('全部完成',"All done"):ui('暂无安排',"No events")}</small></div>
+ <div class="row tight">${pending.length?btn('forward',ui('顺延未完成事项',"Reschedule unfinished tasks"),`rollForm('${s}')`,'ib subtle',18):''}<button class="mini" onclick="openAxis(true)">${icon('clock',15)}${ui("时间轴","Timeline")}</button></div></div>
  ${arr.length?`${pending.length?`<div class="card ledger">${pending.map(x=>rowItem(x,s)).join('')}</div>`:''}
- ${finished.length?`<button class="finished" onclick="showDone=!showDone;draw()">${icon('check',17)}已完成 · ${finished.length}${icon(showDone?'up':'down',15)}</button>${showDone?`<div class="card ledger">${finished.map(x=>rowItem(x,s)).join('')}</div>`:''}`:''}`:emptyDay(s)}`;
+ ${finished.length?`<button class="finished" onclick="showDone=!showDone;draw()">${icon('check',17)}${ui("已完成","Completed")} · ${finished.length}${icon(showDone?'up':'down',15)}</button>${showDone?`<div class="card ledger">${finished.map(x=>rowItem(x,s)).join('')}</div>`:''}`:''}`:emptyDay(s)}`;
 }
 function openAxis(on){
  if(on)view='day';byTime=on;expanded=false;draw(true);showPeriodChange(0);
@@ -96,8 +96,8 @@ function openAxis(on){
 function weekly(){
  return range(7).map(i=>{
   let d=add(monday(selected),i),arr=visibleTasks(d);
-  return `<section class="weekGroup"><div class="row between"><button class="dayJump ${d===today()?'live':''}" onclick="view='day';select('${d}')"><b>${weekdayLabel(d)}</b> ${short(d)} ${d===today()?' · 今天':''}</button>${btn('plus','添加到'+md(d),`taskForm('',false,'${d}')`,'ib',20)}</div>
-  ${arr.length?`<div class="card ledger">${arr.map(x=>rowItem(x,d)).join('')}</div>`:`<button class="nothing" onclick="taskForm('',false,'${d}')">暂无安排</button>`}</section>`;
+  return `<section class="weekGroup"><div class="row between"><button class="dayJump ${d===today()?'live':''}" onclick="view='day';select('${d}')"><b>${weekdayLabel(d)}</b> ${short(d)} ${d===today()?ui(' · 今天'," · Today"):''}</button>${btn('plus',ui('添加到',"Add to ")+md(d),`taskForm('',false,'${d}')`,'ib',20)}</div>
+  ${arr.length?`<div class="card ledger">${arr.map(x=>rowItem(x,d)).join('')}</div>`:`<button class="nothing" onclick="taskForm('',false,'${d}')">${ui("暂无安排","No events")}</button>`}</section>`;
  }).join('');
 }
 function planner(){
@@ -172,7 +172,7 @@ function bindDrag(){
      target=hit?(hit.dataset.col||hit.dataset.day||''):'';
      if(hit&&hit.dataset.col)m=Math.max(resize?minutes(x.start)+1:0,Math.min(1439,atMinute(y,hit)));
      else m=-1;
-     ghost.textContent=target?`${short(target)}  ${m<0?'移至当天':(resize?'结束 ':'')+hm(m)}`:'拖到时间表或日期上';
+     ghost.textContent=target?`${short(target)}  ${m<0?ui('移至当天',"Move here"):(resize?ui('结束 ',"End "):'')+hm(m)}`:ui('拖到时间表或日期上',"Drag to a day or time");
      ghost.style.cssText=`display:block;left:${Math.max(6,Math.min(innerWidth-164,px-74))}px;top:${Math.max(10,y-60)}px`;
     }
     raf=requestAnimationFrame(step);
@@ -204,21 +204,21 @@ function taskForm(id='',timed=false,s=selected,minute){
  const now=new Date();
  const m=minute!=null?minute:(s===today()?Math.min(1380,(now.getHours()+1)*60):540);
  const rec=id&&x.repeat!=='none';
- let leads=[[-1,'不提醒'],[0,'开始时'],[5,'提前 5 分钟'],[10,'提前 10 分钟'],[15,'提前 15 分钟'],[30,'提前 30 分钟'],[60,'提前 1 小时'],[1440,'提前 1 天'],['other','自定义分钟数']];
+ let leads=[[-1,ui('不提醒',"No reminder")],[0,ui('开始时',"At start")],[5,ui('提前 5 分钟',"5 min before")],[10,ui('提前 10 分钟',"10 min before")],[15,ui('提前 15 分钟',"15 min before")],[30,ui('提前 30 分钟',"30 min before")],[60,ui('提前 1 小时',"1 hour before")],[1440,ui('提前 1 天',"1 day before")],['other',ui('自定义分钟数',"Custom lead time")]];
  let lead=hasTime?(x.start?x.lead:10):10;
- showSheet('task',id?'编辑安排':'添加安排',
- `${titleInput(x,id?'准备做什么？':'明天下午3点开会，提前15分钟提醒')}
+ showSheet('task',id?ui('编辑安排',"Edit event"):ui('添加安排',"Add event"),
+ `${titleInput(x,id?ui('准备做什么？',"What are you planning?"):ui('明天下午3点开会，提前15分钟提醒',"Meeting tomorrow at 3pm, 15 min before"))}
  <div id="suggest"></div>
- <div class="groupSelect"><span id="colorSymbol" class="catIcon"></span><select aria-label="日程分类" id="category" onchange="groupChanged()">${groupOptions(id?x.group:groupFilter)}</select>${btn('plus','新建分类',"editGroup('',true)",'ib light',18)}</div>
+ <div class="groupSelect"><span id="colorSymbol" class="catIcon"></span><select aria-label="${ui("日程分类","Categories")}" id="category" onchange="groupChanged()">${groupOptions(id?x.group:groupFilter)}</select>${btn('plus',ui('新建分类',"New category"),"editGroup('',true)",'ib light',18)}</div>
  <div id="taskTones">${colorPicker(x.color)}</div>
- ${rec?field('修改范围',dropdown('scope',[['one','仅这一天'],['all','整个重复系列']],'one',`scopeChange('${s}','${x.date}')`)):''}
- ${field('日期',dateInput('date',s))}
- ${switcher('timed','安排具体时间',hasTime,"shown('times',this.checked)")}
- <div id="times" ${hasTime?'':'hidden'}><div class="two">${field('开始',input('start',x.start||hm(m),'time','onchange="adjustEnd()"'))}${field('结束',input('finish',x.finish||hm(Math.min(m+60,1439)),'time'))}</div><div id="nearby" data-current="${id}"></div>
- ${field('通知栏提醒',dropdown('lead',leads,leads.some(a=>a[0]===lead)?lead:'other',`shown('customLead',this.value==='other')`))}
- <div id="customLead">${field('提前分钟数',input('customMinutes',lead>0?lead:20,'number','min="0" max="43200"'))}</div></div>
+ ${rec?field(ui('修改范围',"Apply to"),dropdown('scope',[['one',ui('仅这一天',"This date only")],['all',ui('整个重复系列',"Entire series")]],'one',`scopeChange('${s}','${x.date}')`)):''}
+ ${field(ui('日期',"Date"),dateInput('date',s))}
+ ${switcher('timed',ui('安排具体时间',"Set time"),hasTime,"shown('times',this.checked)")}
+ <div id="times" ${hasTime?'':'hidden'}><div class="two">${field(ui('开始',"Start"),input('start',x.start||hm(m),'time','onchange="adjustEnd()"'))}${field(ui('结束',"End"),input('finish',x.finish||hm(Math.min(m+60,1439)),'time'))}</div><div id="nearby" data-current="${id}"></div>
+ ${field(ui('通知栏提醒',"Notifications"),dropdown('lead',leads,leads.some(a=>a[0]===lead)?lead:'other',`shown('customLead',this.value==='other')`))}
+ <div id="customLead">${field(ui('提前分钟数',"Minutes before"),input('customMinutes',lead>0?lead:20,'number','min="0" max="43200"'))}</div></div>
  <div id="rules" ${rec?'hidden':''}>${repeatForm(x)}</div>
- ${field('备注',`<textarea id="note" rows="2" maxlength="1000" placeholder="地点、准备事项等">${esc(x.note)}</textarea>`)}`,
+ ${field(ui('备注',"Notes"),`<textarea id="note" rows="2" maxlength="1000" placeholder="${ui("地点、准备事项等","Location, preparation, etc.")}">${esc(x.note)}</textarea>`)}`,
  actionBar(`saveTask('${id}','${s}')`,id,`confirmRemove('tasks','${id}','${s}')`));
  parsedTask=null;groupChanged();showOverlap();
  if(!id)$('name').oninput=watchInput;
@@ -230,15 +230,15 @@ function adjustEnd(){if(val('start')&&(!val('finish')||val('start')>=val('finish
 function scopeChange(s,first){let all=val('scope')==='all';$('date').value=all?first:s;shown('rules',all)}
 function saveTask(id,s){
  if(!id&&parsedTask){
-  useSuggestion();toast('识别结果已填入，请核对后保存');return;
+  useSuggestion();toast(ui('识别结果已填入，请核对后保存',"Review the suggested details and save"));return;
  }
  try{
  let x=byID(db.tasks,id),single=$('scope')&&val('scope')==='one';
  let date=val('date'),name=val('name'),timed=$('timed').checked,start=timed?val('start'):'',finish=timed?val('finish'):'';
- if(!name||!validDate(date))throw Error('请填写名称和有效日期');
- if(timed&&(!start||!finish||finish<=start))throw Error('请选择同一天内的开始和结束时间');
+ if(!name||!validDate(date))throw Error(ui('请填写名称和有效日期',"Enter a title and valid date"));
+ if(timed&&(!start||!finish||finish<=start))throw Error(ui('请选择同一天内的开始和结束时间',"End time must follow start time on the same day"));
  let lead=timed?+(val('lead')==='other'?val('customMinutes'):val('lead')):-1;
- if((timed&&val('lead')==='other'&&(!val('customMinutes')||lead<0))||!Number.isInteger(lead)||lead>43200||lead< -1)throw Error('提醒提前量最多为 43200 分钟');
+ if((timed&&val('lead')==='other'&&(!val('customMinutes')||lead<0))||!Number.isInteger(lead)||lead>43200||lead< -1)throw Error(ui('提醒提前量最多为 43200 分钟',"Choose up to 43,200 minutes"));
  let fields={date,name,start,finish,lead,group:val("category"),note:val('note'),color:tone(),...(!single?readRule(date):{})};
  const offer={...(x||{}),...fields,...(single?{repeat:'none',skip:[],until:''}:{})};
  const ignore=new Map();if(id)ignore.set(id,single?s:'*');
@@ -255,7 +255,7 @@ function saveTask(id,s){
  if(groupFilter&&groupFilter!==(fields.group||'none'))groupFilter='';
  if(!save())return;
  closeSheet();draw();if(lead>=0){
-  if((single||fields.repeat==='none')&&new Date(date+'T'+start).getTime()-lead*60000<=Date.now())toast('已保存，提醒时间已过');
+  if((single||fields.repeat==='none')&&new Date(date+'T'+start).getTime()-lead*60000<=Date.now())toast(ui('已保存，提醒时间已过',"Saved. Reminder time has passed."));
   else ask();
  }
  });

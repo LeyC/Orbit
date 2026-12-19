@@ -63,7 +63,7 @@ public class MainActivity extends Activity {
     }
     @Override protected void onSaveInstanceState(Bundle b){b.putString("picking",picking);super.onSaveInstanceState(b);}
     @Override protected void onNewIntent(Intent intent){super.onNewIntent(intent);setIntent(intent);destination=intent.getData();sync();}
-    @Override protected void onResume(){super.onResume();web.onResume();Store.refresh(this,true);sync();}
+    @Override protected void onResume(){super.onResume();web.onResume();if(ready)Store.refresh(this,true);sync();}
     @Override protected void onPause(){web.onPause();super.onPause();}
     @Override protected void onDestroy(){ready=false;pending.clear();frame.removeAllViews();web.destroy();super.onDestroy();}
     @Override public void onBackPressed(){
@@ -86,7 +86,7 @@ public class MainActivity extends Activity {
     }
     private void info(String text){Toast.makeText(this,text,Toast.LENGTH_LONG).show();}
     private void systemScreen(Intent i){
-        try{startActivity(i);}catch(Exception e){info("请在系统设置中找到日序，手动开启权限");}
+        try{startActivity(i);}catch(Exception e){info(Lang.text(MainActivity.this,"请在系统设置中找到星回，手动开启权限","Enable permissions for Xinghui in system settings."));}
     }
     private void notifications(){
         if(Build.VERSION.SDK_INT>=33&&checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED
@@ -113,14 +113,16 @@ public class MainActivity extends Activity {
         @JavascriptInterface public String load(){return Store.prefs(ctx).getString("data","");}
         @JavascriptInterface public int revision(){return Store.prefs(ctx).getInt("revision",0);}
         @JavascriptInterface public boolean save(String json,int rev){return Store.save(ctx,json,rev);}
-        @JavascriptInterface public boolean restore(String json,int rev){
-            synchronized(Store.class){
-                SharedPreferences p=Store.prefs(ctx);
-                if(p.getInt("revision",0)!=rev)return false;
-                if(!p.edit().putLong("undoAt",System.currentTimeMillis()).putString("undo",p.getString("data","")).commit())return false;
-                return Store.save(ctx,json,rev);
-            }
+        @JavascriptInterface public boolean restore(String json,int rev){return Store.restore(ctx,json,rev);}
+        @JavascriptInterface public void isolate(){synchronized(Store.class){Safety.isolate();}}
+        @JavascriptInterface public boolean hasCheckpoint(){synchronized(Store.class){return Safety.exists(ctx);}}
+        @JavascriptInterface public String checkpoint(){synchronized(Store.class){return Safety.last(ctx);}}
+        @JavascriptInterface public boolean checked(int rev){
+            synchronized(Store.class){return Safety.checked(ctx,rev);}
         }
+        @JavascriptInterface public String language(){return Lang.mode(ctx);}
+        @JavascriptInterface public String systemLanguage(){return Lang.system(ctx);}
+        @JavascriptInterface public boolean setLanguage(String lang){return Lang.set(ctx,lang);}
         @JavascriptInterface public long undoAt(){
             SharedPreferences p=Store.prefs(ctx);long t=p.getLong("undoAt",0);
             if(t!=0&&t<System.currentTimeMillis()-604800000L){p.edit().remove("undoAt").remove("undo").apply();return 0;}
@@ -143,7 +145,7 @@ public class MainActivity extends Activity {
                 try{
                     if(m.isRequestPinAppWidgetSupported()&&m.requestPinAppWidget(Widgets.provider(ctx,"plan".equals(kind)),null,null))return;
                 }catch(Exception ignored){}
-                info("请长按桌面空白处，在小组件中选择日序");
+                info(Lang.text(MainActivity.this,"请长按桌面空白处，在小组件中选择星回","Long-press the home screen and choose Xinghui under Widgets."));
             });
         }
 
@@ -177,7 +179,7 @@ public class MainActivity extends Activity {
         @JavascriptInterface public String report(){return Live.report(ctx);}
         @JavascriptInterface public String autoInfo(){
             SharedPreferences p=Store.prefs(ctx);
-            return p.contains("tree")?p.getString("autoLog","已设置每日备份"):"";
+            return p.contains("tree")?Lang.detail(ctx,p.getString("autoLog","已设置每日备份")):"";
         }
         @JavascriptInterface public void stopAuto(){Backup.off(ctx);}
         @JavascriptInterface public void choose(String key){
@@ -189,11 +191,11 @@ public class MainActivity extends Activity {
         }
         @JavascriptInterface public String photo(String key){return Backup.url(ctx,key);}
         @JavascriptInterface public void exportDoc(String kind,String body){
-            if(!"look".equals(kind)&&!"backup".equals(kind))return;
+            if(!"look".equals(kind)&&!"backup".equals(kind)&&!"original".equals(kind))return;
             runOnUiThread(()->{
                 fileKind=kind;fileData=body;
                 openFile(new Intent(Intent.ACTION_CREATE_DOCUMENT).setType("application/json").addCategory(Intent.CATEGORY_OPENABLE)
-                    .putExtra(Intent.EXTRA_TITLE,"Rixu-"+kind+"-"+java.time.LocalDate.now()+".json"),23);
+                    .putExtra(Intent.EXTRA_TITLE,"Xinghui-"+kind+"-"+java.time.LocalDate.now()+".json"),23);
             });
         }
         @JavascriptInterface public void importDoc(String kind){
@@ -212,7 +214,7 @@ public class MainActivity extends Activity {
     }
     private void openFile(Intent intent,int code){
         try{startActivityForResult(intent.putExtra(Intent.EXTRA_LOCAL_ONLY,true),code);}
-        catch(Exception e){info("请先启用系统文件选择器");}
+        catch(Exception e){info(Lang.text(MainActivity.this,"请先启用系统文件选择器","Enable the system file picker first."));}
     }
     private void notifyWeb(String function){
         runOnUiThread(()->{if(ready)web.evaluateJavascript(function,null);});
@@ -226,8 +228,11 @@ public class MainActivity extends Activity {
             new Thread(()->{
                 try{
                     if(code==23){
-                        Backup.write(this,uri,kind,body);
-                        runOnUiThread(()->info("已导出到所选位置"));
+                        if("original".equals(kind)){
+                            if(body.isEmpty())throw new IOException();
+                            try(OutputStream out=getContentResolver().openOutputStream(uri,"wt")){out.write(body.getBytes("UTF-8"));}
+                        }else Backup.write(this,uri,kind,body);
+                        runOnUiThread(()->info(Lang.text(MainActivity.this,"已导出到所选位置","Exported to the selected folder.")));
                     }else if(code==24){
                         pending.parse(this,uri,kind);
                         notifyWeb("reviewImport()");
@@ -237,7 +242,7 @@ public class MainActivity extends Activity {
                         Store.prefs(this).edit().putString("tree",uri.toString()).putString("autoLog","正在创建首次备份").commit();
                         Backup.schedule(this);Backup.automatic(this);notifyWeb("refreshStorage()");
                     }
-                }catch(Exception | OutOfMemoryError ex){runOnUiThread(()->info(code==24?"读取失败，请检查备份类型和文件大小":"写入失败，请检查目录权限和可用空间"));}
+                }catch(Exception | OutOfMemoryError ex){runOnUiThread(()->info(code==24?Lang.text(MainActivity.this,"读取失败，请检查备份类型和文件大小","Cannot read file. Check the type and size."):Lang.text(MainActivity.this,"写入失败，请检查目录权限和可用空间","Cannot write file. Check storage and folder access.")));}
             }).start();return;
         }
         if(code!=22||!Backup.legal(picking))return;
@@ -251,7 +256,7 @@ public class MainActivity extends Activity {
                     Typeface.createFromFile(temp);
                     if(!temp.renameTo(Backup.file(this,key)))throw new IOException();
                     notifyWeb("photoReady('"+key+"')");
-                }catch(Exception e){runOnUiThread(()->info("请选择 16 MB 内有效的 TTF 或 OTF 字体"));}
+                }catch(Exception e){runOnUiThread(()->info(Lang.text(MainActivity.this,"请选择 16 MB 内有效的 TTF 或 OTF 字体","Choose a valid TTF or OTF font up to 16 MB.")));}
             }).start();return;
         }
         new Thread(()->{
@@ -279,7 +284,7 @@ public class MainActivity extends Activity {
                 try(FileOutputStream f=new FileOutputStream(temp)){if(!resultBmp.compress(Bitmap.CompressFormat.JPEG,86,f))throw new IOException();}
                 if(!temp.renameTo(Backup.file(this,key)))throw new IOException();
                 runOnUiThread(()->{if(ready)web.evaluateJavascript("window.photoReady && photoReady('"+key+"')",null);});
-            }catch(Exception | OutOfMemoryError e){runOnUiThread(()->info("图片读取失败，请换一张本地照片"));}
+            }catch(Exception | OutOfMemoryError e){runOnUiThread(()->info(Lang.text(MainActivity.this,"图片读取失败，请换一张本地照片","Choose another local photo.")));}
         }).start();
     }
 }

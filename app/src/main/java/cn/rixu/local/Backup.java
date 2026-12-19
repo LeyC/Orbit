@@ -133,14 +133,17 @@ final class Backup {
         am.setInexactRepeating(AlarmManager.RTC,at.toInstant().toEpochMilli(),AlarmManager.INTERVAL_DAY,pi);
     }
     static synchronized void automatic(Context c){
+        if(Safety.blocked())return;
         SharedPreferences prefs=Store.prefs(c);
         String tree=prefs.getString("tree","");if(tree.isEmpty())return;
         try{
             String data=prefs.getString("data","");
             if(data.isEmpty())return;
+            JSONObject db=new JSONObject(data);
+            if(!db.has("prefs")||db.optJSONArray("tasks")==null||db.optJSONArray("dates")==null||db.optJSONArray("timers")==null)return;
             Uri root=Uri.parse(tree);
             Uri dir=DocumentsContract.buildDocumentUriUsingTree(root,DocumentsContract.getTreeDocumentId(root));
-            String name="Rixu-"+LocalDate.now()+"-"+System.currentTimeMillis()%1000000L+".json";
+            String name="Xinghui-"+LocalDate.now()+"-"+System.currentTimeMillis()%1000000L+".json";
             Uri uri=DocumentsContract.createDocument(c.getContentResolver(),dir,"application/json",name);
             if(uri==null)throw new IOException();
             write(c,uri,"backup",data);

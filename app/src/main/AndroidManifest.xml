@@ -1,11 +1,11 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="cn.rixu.local"
-    android:versionCode="6" android:versionName="3.0.3">
+    android:versionCode="7" android:versionName="3.0.4">
     <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="36"/>
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM"/>
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
     <uses-permission android:name="android.permission.VIBRATE"/>
-    <application android:label="日序" android:icon="@mipmap/icon" android:theme="@style/AppTheme"
+    <application android:label="@string/app_name" android:icon="@mipmap/icon" android:theme="@style/AppTheme"
         android:allowBackup="false" android:usesCleartextTraffic="false" android:enableOnBackInvokedCallback="false"
         android:supportsRtl="true">
         <activity android:name=".MainActivity" android:launchMode="singleTask" android:exported="true"
@@ -20,16 +20,17 @@
                 <action android:name="android.intent.action.BOOT_COMPLETED"/>
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED"/>
                 <action android:name="android.intent.action.TIME_SET"/>
+                <action android:name="android.intent.action.LOCALE_CHANGED"/>
                 <action android:name="android.intent.action.TIMEZONE_CHANGED"/>
                 <action android:name="android.intent.action.DATE_CHANGED"/>
                 <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED"/>
             </intent-filter>
         </receiver>
-        <receiver android:name=".PlanWidget" android:exported="false" android:label="日序 · 今日待办">
+        <receiver android:name=".PlanWidget" android:exported="false" android:label="@string/today_widget">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/plan"/>
         </receiver>
-        <receiver android:name=".DayWidget" android:exported="false" android:label="日序 · 我的计日">
+        <receiver android:name=".DayWidget" android:exported="false" android:label="@string/date_widget">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/days"/>
         </receiver>
