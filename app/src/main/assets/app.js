@@ -25,7 +25,7 @@ const icons={
 function icon(n,size=20){
  return `<svg aria-hidden="true" width="${size}" height="${size}" viewBox="0 0 24 24" fill="${n==='play'?'currentColor':'none'}" stroke="currentColor" stroke-width="${n==='more'||n==='drag'?3.1:n==='pause'?3:1.85}" stroke-linecap="round" stroke-linejoin="round"><path d="${icons[n]}"/></svg>`;
 }
-const btn=(i,label,action,cls='ib',size=20)=>`<button type="button" class="${cls}" aria-label="${label}" title="${label}" onclick="${action}">${icon(i,size)}</button>`;
+const btn=(i,label,action,cls='ib',size=20,caption='')=>`<button type="button" class="${cls}" aria-label="${esc(label)}" title="${esc(label)}" onclick="${esc(action)}">${icon(i,size)}${esc(caption)}</button>`;
 
 Object.assign(icons,{
  home:'M3 10l9-7 9 7v10h-6v-7H9v7H3Z',

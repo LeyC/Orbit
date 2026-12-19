@@ -897,8 +897,11 @@ body .choiceShell select,body .choiceShell input[type=time],#ringOptions .choice
 .instantHeader,.instantHeader h3,.instantRow{display:flex;align-items:center}
 .instantHeader{margin-bottom:8px;gap:5px}
 .instantHeader h3{font-size:1rem;gap:7px;flex:1;min-width:0}
-.instantHeader svg,#quickMulti{color:var(--primary)}
-#quickMulti{font-size:.86rem;min-height:36px;padding-inline:7px;font-weight:600}
+.instantHeader svg,#quickMulti,.quickAlertSettings{color:var(--primary)}
+#quickMulti,.quickAlertSettings{font-size:.86rem;min-height:40px;padding-inline:7px;font-weight:600}
+.quickAlertSettings{border-radius:13px;gap:4px;white-space:nowrap}
+.quickAlertSettings:active{background:var(--soft)}
+@media(max-width:355px){.instantHeader{gap:2px}#quickMulti,.quickAlertSettings{padding-inline:5px}.instantHeader h3{font-size:.94rem;gap:4px}}
 .instantOptions,.finishThemes,.finishSteps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .instantOptions button,.finishSteps button{min-height:43px;background:var(--soft);color:var(--primary);gap:3px;border-radius:13px;font-size:.96rem;font-weight:620;padding:6px 2px;line-height:1.25;font-variant-numeric:tabular-nums}
 .instantOptions button[aria-pressed=true],.finishSteps button[aria-pressed=true]{background:var(--primary);color:var(--on)}

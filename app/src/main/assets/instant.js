@@ -15,7 +15,7 @@ function instantPanel(){
  return `<section class="card instantPanel">
  <div class="instantHeader"><h3>${icon('timer',18)}${ui('临时倒计时','Quick timer')}</h3>
  <button type="button" id="quickMulti" onclick="toggleQuick()">${multi?ui('取消','Cancel'):ui('多选','Select')}</button>
- ${btn('settings',ui('到点提醒设置','Timer alert settings'),'arrivalStudio("quick")','ib',18)}</div>
+ ${btn('bell',ui('到点提醒设置','Quick timer alerts'),"arrivalStudio('quick')",'quickAlertSettings',16,ui('提醒','Alerts'))}</div>
  <div class="instantOptions">${[...quickDurations,...extra].map(n=>control(n,quickLabel(n))).join('')}
  <button type="button" id="customQuick" onclick="customInstant()">${icon('plus',15)}${ui('自选','Custom')}</button></div>
  ${multi?`<button class="primary startPicked" onclick="launchInstant([...quickSelection])" ${quickSelection.size?'':'disabled'}>${icon('play',16)}${quickSelection.size?ui(`一起启动 ${quickSelection.size} 个计时`,`Start ${quickSelection.size} timer${quickSelection.size===1?'':'s'}`):ui('选择一个或多个时长','Choose one or more durations')}</button>`:''}
