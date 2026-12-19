@@ -18,11 +18,11 @@ function refreshLocal(){
 
 const stopPull=(()=>{
  const verses={
-  home:['星回于天，数将几终。','《礼记·月令》'],
-  plan:['凡事豫则立，不豫则废。','《礼记·中庸》'],
-  timer:['逝者如斯夫！不舍昼夜。','《论语·子罕》'],
-  days:['如月之恒，如日之升。','《诗经·小雅·天保》'],
-  settings:['工欲善其事，必先利其器。','《论语·卫灵公》']
+  home:['星回于天，数将几终。','《礼记·月令》','The stars return as the year draws to a close.','Book of Rites','Book of Rites · Monthly Ordinances'],
+  plan:['凡事豫则立，不豫则废。','《礼记·中庸》','With foresight, things succeed. Without it, they fail.','Book of Rites','Book of Rites · Doctrine of the Mean'],
+  timer:['逝者如斯夫！不舍昼夜。','《论语·子罕》','Time flows like this river, ceaseless day and night.','Analects','Analects · Zi Han'],
+  days:['如月之恒，如日之升。','《诗经·小雅·天保》','Like the waxing moon, like the rising sun.','Book of Songs','Book of Songs · Tian Bao'],
+  settings:['工欲善其事，必先利其器。','《论语·卫灵公》','To do fine work, first sharpen your tools.','Analects','Analects · Wei Ling Gong']
  };
  const notice=$('pullNotice'),threshold=104;
  let drag=null,settle=0;
@@ -69,15 +69,23 @@ const stopPull=(()=>{
    clearGesture();quickTap=null;cancelCardTap();
    drag.active=true;
    if(drag.id!=='touch')main.setPointerCapture(drag.id);
-   const [line,source]=verses[pg];
-   $('pullVerse').textContent=line;$('pullSource').textContent=source;
-   notice.hidden=false;shell.classList.add('pulling')
+   const [line,source,translation,book,chapter]=verses[pg];
+   $('pullVerse').textContent=line;
+   $('pullTranslation').textContent=english?translation:'';
+   $('pullTranslation').hidden=!english;
+   $('pullSource').textContent=english?book:source;
+   $('pullSource').title=english?chapter:source;
+   $('pullSource').setAttribute('aria-label',english?chapter:source);
+   notice.classList.toggle('bilingual',english);
+   notice.hidden=false;shell.classList.add('pulling');
+   state('ready');
+   drag.height=notice.offsetHeight
   }
   if(e.cancelable)e.preventDefault();
   drag.ready=dy>=threshold;
   state(drag.ready?'ready':'pull');
   const y=Math.max(0,dy);
-  offset(y<=threshold?y*.87:threshold*.87+Math.min(31,Math.sqrt(y-threshold)*2.5))
+  offset(y<=threshold?drag.height*y/threshold:drag.height+Math.min(31,Math.sqrt(y-threshold)*2.5))
  }
  function end(e,cancelled){
   const d=drag;drag=null;
@@ -85,10 +93,10 @@ const stopPull=(()=>{
   if(e.cancelable)e.preventDefault();
   quickTap=null;blockClick=Date.now()+110;
   if(cancelled||!d.ready||d.page!==pg||!available()){close();return}
-  shell.classList.add('settling');offset(90);state('busy');
+  shell.classList.add('settling');offset(d.height);state('busy');
   try{
    if(!refreshLocal()||pg!==d.page){clear();return}
-   state('done');settle=setTimeout(close,1550)
+   state('done');settle=setTimeout(close,english?2600:1550)
   }catch(err){
    clear();toast(ui('刷新失败，请稍后再试','Could not refresh. Try again later.'))
   }

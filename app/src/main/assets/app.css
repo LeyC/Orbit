@@ -725,6 +725,21 @@ header p{font-size:.82rem}
 #pullByline{font-size:clamp(12px,.77rem,14px);color:var(--muted);gap:12px}
 #pullState{gap:4px;color:var(--primary);font-weight:550}
 #pullState:before{content:"";height:12px;width:1px;margin-right:8px;background:var(--line)}
+/* Plan A keeps the original, translation, credit and refresh state together.
+   Measure the content once per pull rather than assuming a fixed line count. */
+#pullNotice.bilingual{height:auto;min-height:112px;gap:4px;padding:9px 14px 11px;text-align:center;justify-content:center}
+#pullNotice.bilingual>*{flex:none;max-width:100%}
+.bilingual #pullVerse{font-weight:600;line-height:1.35;letter-spacing:.045em}
+#pullTranslation{max-width:32em;font-family:Georgia,"Noto Serif","Times New Roman",serif;font-size:clamp(16px,1.05rem,19px);line-height:1.24;color:var(--text);text-wrap:balance;overflow-wrap:anywhere}
+#pullNotice.bilingual #pullTranslation{max-width:min(100%,32em)}
+.bilingual #pullByline{flex-direction:column;gap:2px;line-height:1.35}
+.bilingual #pullState:before{display:none}
+.bilingual #pullState{font-weight:600}
+@media(max-height:430px){
+ #pullNotice.bilingual{padding-block:6px;gap:3px;min-height:82px}
+ .bilingual #pullByline{flex-direction:row;flex-wrap:wrap;gap:2px 14px}
+ .bilingual #pullState:before{display:block}
+}
 #pullMark{transition:transform .16s ease}
 #pullNotice[data-state=ready] #pullMark{transform:rotate(180deg)}
 #shell.pulling main{transform:translate3d(0,var(--pullY,0px),0)}
