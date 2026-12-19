@@ -205,6 +205,7 @@ function permissionRows(){
  if(!N)return ui('<p class="tip">电脑预览只演示界面，安卓安装版可开启系统通知和精确闹钟。</p>',"<p class=\"tip\">Use the Android app to enable notifications and exact alarms.</p>");
  const rows=[['notify',ui('通知栏提醒','Notifications'),N.allowed(),'bell'],['exact',ui('闹钟和提醒','Alarms & reminders'),N.exact(),'clock']];
  if(pg==='settings'&&modalKind!=='access'){
+  if(N.allowed())rows.push(['progressChannel',ui('计时进度与锁屏显示','Timer lock screen'),true,'clock',ui('系统设置','Settings')]);
   if(N.fullAllowed)rows.push(['full',ui('锁屏全屏提醒','Lock-screen alerts'),N.fullAllowed(),'expand']);
   if(N.overlayAllowed)rows.push(['overlay',ui('在其他应用上层显示','Display over other apps'),N.overlayAllowed(),'clone']);
   if(N.allowed()&&N.timerChannelHigh&&!N.timerChannelHigh())rows.push(['timerChannel',ui('计时通知优先级','Timer alert priority'),false,'bell',ui('去设置','Settings')]);

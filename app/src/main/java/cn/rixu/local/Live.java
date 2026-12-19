@@ -2,85 +2,135 @@ package cn.rixu.local;
 import android.app.*;
 import android.content.*;
 import android.net.Uri;
-import android.os.SystemClock;
 import android.provider.Settings;
 import org.json.*;
 import java.util.*;
 
 final class Live {
     static int boot(Context c){return Settings.Global.getInt(c.getContentResolver(),Settings.Global.BOOT_COUNT,-1);}
-    static PendingIntent control(Context c,String op,String id,long started){
-        Intent i=new Intent(c,Wake.class).setAction("cn.rixu.CONTROL").setData(Uri.parse("rixu://time/"+op+"/"+id+"/"+started)).putExtra("started",started).putExtra("op",op).putExtra("id",id);
-        return PendingIntent.getBroadcast(c,0,i,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
+    // Notification identity is (tag,id). Ordinary saves must never sweep follow-ups.
+    private static final int TIMER=2,LATER=5,VERSION=333;
+    static String channel(Context c){
+        NotificationManager nm=c.getSystemService(NotificationManager.class);
+        NotificationChannel old=nm.getNotificationChannel("live");
+        if(old!=null&&(old.getImportance()==NotificationManager.IMPORTANCE_NONE||
+                old.getLockscreenVisibility()==Notification.VISIBILITY_SECRET))return "live";
+        String id="timer.progress";
+        NotificationChannel ch=new NotificationChannel(id,Lang.text(c,"计时进度与锁屏显示","Timer progress & lock screen"),
+            NotificationManager.IMPORTANCE_DEFAULT);
+        ch.setSound(null,null);ch.enableVibration(false);ch.setShowBadge(false);
+        nm.createNotificationChannel(ch);
+        return id;
     }
-    static android.widget.RemoteViews face(Context c, boolean big, String title, String id,
-            Session s, long started, long base) {
+    private static final class Card {
+        final String id,name,label,hold;
+        final boolean running,up,compactLabel,later;
+        final long token,anchor;
+        Card(JSONObject x,Session s){
+            id=x.optString("id");name=x.optString("name");token=x.optLong("started");
+            later=false;running=s.running;up=s.up;compactLabel=s.loop;
+            label=s.label;hold=s.display();anchor=up?s.now-s.used:s.next();
+        }
+        Card(JSONObject x,FollowUps q){
+            id=x.optString("id");name=x.optString("name");token=FollowUps.token(x);
+            later=true;running=!FollowUps.paused(x);up=false;compactLabel=true;
+            label="稍后提醒";hold=Session.format((q.remaining(x)+999)/1000);anchor=x.optLong("at");
+        }
+        PendingIntent toggle(Context c){
+            String op=running?"PAUSE":"RESUME";
+            Intent i=new Intent(c,Wake.class).setAction(later?"cn.rixu.LATER_CONTROL":"cn.rixu.CONTROL")
+                .setData(new Uri.Builder().scheme("rixu").authority("time").appendPath(op)
+                    .appendPath(id).appendPath(Long.toString(token)).build())
+                .putExtra("started",token).putExtra("op",op).putExtra("id",id);
+            return PendingIntent.getBroadcast(c,0,i,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
+        }
+        PendingIntent action(Context c,String op){
+            return TimerAction.open(c,later,id,token,op);
+        }
+    }
+    private static android.widget.RemoteViews face(Context c,boolean big,Card s,long base,PendingIntent[] actions){
         android.widget.RemoteViews v=new android.widget.RemoteViews(c.getPackageName(),big?R.layout.timer_big:R.layout.timer_small);
         String pause=s.running?Lang.text(c,"暂停","Pause"):Lang.text(c,"继续","Resume");
-        String edit=Lang.text(c,"修改","Edit"),stop=Lang.text(c,"结束","Stop");
+        String edit=Lang.text(c,"修改","Edit"),stop=s.later?Lang.text(c,"取消","Cancel"):Lang.text(c,"结束","Stop");
         String state=s.running?Lang.detail(c,s.label):Lang.text(c,"已暂停","Paused");
-        v.setTextViewText(R.id.liveName,(!s.running?state+" · ":"")+title+(s.running&&(big||s.loop)?" · "+state:""));
+        String name=s.later?Lang.text(c,"稍后提醒 · ","Snoozed · ")+s.name:s.name;
+        v.setTextViewText(R.id.liveName,(!s.running?state+" · ":"")+name+(s.running&&!s.later&&(big||s.compactLabel)?" · "+state:""));
         v.setViewVisibility(R.id.liveTime,s.running?0:8);
         v.setViewVisibility(R.id.liveHold,s.running?8:0);
         v.setChronometerCountDown(R.id.liveTime,!s.up);
         v.setChronometer(R.id.liveTime,base,null,s.running);
-        v.setTextViewText(R.id.liveHold,s.display());
+        v.setTextViewText(R.id.liveHold,s.hold);
         v.setImageViewResource(R.id.liveToggleIcon,s.running?R.drawable.notif_pause:R.drawable.notif_play);
-        int[] ids={R.id.liveToggle,R.id.liveEdit,R.id.liveEnd};
-        String[] labels={pause,edit,stop};
-        for(int i=0;i<ids.length;i++)v.setContentDescription(ids[i],labels[i]);
+        int[] ids={R.id.liveFace,R.id.liveToggle,R.id.liveEdit,R.id.liveEnd};
+        String[] labels={name,pause,edit,stop};
+        for(int i=0;i<ids.length;i++){
+            if(i>0)v.setContentDescription(ids[i],labels[i]);
+            v.setOnClickPendingIntent(ids[i],actions[i]);
+        }
         if(big){
             v.setTextViewText(R.id.liveToggleText,pause);
             v.setTextViewText(R.id.liveEditText,edit);
             v.setTextViewText(R.id.liveEndText,stop);
         }
-        v.setOnClickPendingIntent(R.id.liveFace,Store.open(c,"timer","",id));
-        v.setOnClickPendingIntent(R.id.liveToggle,control(c,s.running?"PAUSE":"RESUME",id,started));
-        v.setOnClickPendingIntent(R.id.liveEdit,Store.open(c,"edit",Long.toString(started),id));
-        v.setOnClickPendingIntent(R.id.liveEnd,Store.open(c,"stop",Long.toString(started),id));
         return v;
     }
-    static void render(Context c,JSONObject data,long now,long mono,int boot) throws JSONException{
+    private static void sync(Context c,List<Card> cards,int kind,String key,long now,long mono){
         NotificationManager nm=c.getSystemService(NotificationManager.class);
-        Set<String> shown=new HashSet<>(Store.prefs(c).getStringSet("live",Collections.emptySet()));
+        Set<String> shown=new HashSet<>(Store.prefs(c).getStringSet(key,Collections.emptySet()));
         Set<String> keep=new HashSet<>();
         Map<String,Notification> onScreen=new HashMap<>();
         for(android.service.notification.StatusBarNotification n:nm.getActiveNotifications()){
-            if(n.getId()==2&&n.getTag()!=null){onScreen.put(n.getTag(),n.getNotification());shown.add(n.getTag());}
+            if(n.getId()==kind&&n.getTag()!=null){onScreen.put(n.getTag(),n.getNotification());shown.add(n.getTag());}
         }
-        JSONArray list=data.optJSONArray("timers");
-        if(list!=null&&Store.allowed(c)){
-            NotificationChannel ch=new NotificationChannel("live",Lang.text(c,"计时进度","Active timers"),NotificationManager.IMPORTANCE_LOW);
-            ch.setSound(null,null);ch.enableVibration(false);nm.createNotificationChannel(ch);
-            for(int i=0;i<list.length();i++){
-                JSONObject x=list.getJSONObject(i);
-                if(x.optLong("started")==0)continue;
-                Session s=new Session(x,now,mono,boot);
-                if(s.done)continue;
-                String id=x.getString("id"),title=x.optString("name");
-                long anchor=s.up?now-s.used:s.next();
-                String description=s.running?Lang.detail(c,s.label):Lang.text(c,"已暂停 · ","Paused · ")+s.display();
-                Notification prior=onScreen.get(id);
-                if(prior!=null&&prior.extras.getInt("layoutVer")==310&&prior.extras.getBoolean("english")==Lang.en(c)&&prior.extras.getLong("rixuRun",-1)==x.optLong("started")&&title.equals(prior.extras.getString(Notification.EXTRA_TITLE))
+        if(!cards.isEmpty()&&Store.allowed(c)){
+            String channel=channel(c);
+            boolean en=Lang.en(c);
+            for(Card s:cards){
+                String description=s.running?Lang.detail(c,s.label):Lang.text(c,"已暂停 · ","Paused · ")+s.hold;
+                Notification prior=onScreen.get(s.id);
+                keep.add(s.id);
+                if(prior!=null&&channel.equals(prior.getChannelId())&&prior.extras.getInt("layoutVer")==VERSION
+                        &&prior.extras.getBoolean("english")==en&&prior.extras.getLong("rixuRun",-1)==s.token
+                        &&s.name.equals(prior.extras.getString(Notification.EXTRA_TITLE))
                         &&description.equals(prior.extras.getString(Notification.EXTRA_TEXT))
-                        &&(!s.running||Math.abs(prior.when-anchor)<250)){
-                    keep.add(id);continue;
-                }
-                Notification.Builder b=new Notification.Builder(c,"live").setSmallIcon(R.drawable.notify)
-                    .setOngoing(true).setOnlyAlertOnce(true).setColor(0xff217159).setContentTitle(title)
-                    .setVisibility(Notification.VISIBILITY_PRIVATE).setCategory(Notification.CATEGORY_STOPWATCH)
-                    .setContentIntent(Store.open(c,"timer","",id)).setContentText(description)
-                    .setShowWhen(false).setWhen(anchor)
+                        &&(!s.running||Math.abs(prior.when-s.anchor)<250))continue;
+                PendingIntent[] actions={s.action(c,"view"),s.toggle(c),s.action(c,"edit"),s.action(c,"stop")};
+                long base=mono+(s.anchor-now);
+                Notification.Builder b=new Notification.Builder(c,channel).setSmallIcon(R.drawable.notify)
+                    .setOngoing(true).setAutoCancel(false).setOnlyAlertOnce(true).setColor(0xff244ab2).setContentTitle(s.name)
+                    .setVisibility(Notification.VISIBILITY_PUBLIC).setCategory(Notification.CATEGORY_STOPWATCH)
+                    .setContentIntent(actions[0]).setContentText(description)
+                    .setShowWhen(false).setWhen(s.anchor)
                     .setStyle(new Notification.DecoratedCustomViewStyle())
-                    .setCustomContentView(face(c,false,title,id,s,x.optLong("started"),mono+anchor-now))
-                    .setCustomBigContentView(face(c,true,title,id,s,x.optLong("started"),mono+anchor-now));
-                b.getExtras().putInt("layoutVer",310);
-                b.getExtras().putBoolean("english",Lang.en(c));
-                b.getExtras().putLong("rixuRun",x.optLong("started"));nm.notify(id,2,b.build());keep.add(id);
+                    .setCustomContentView(face(c,false,s,base,actions))
+                    .setCustomBigContentView(face(c,true,s,base,actions));
+                b.getExtras().putInt("layoutVer",VERSION);
+                b.getExtras().putBoolean("english",en);
+                b.getExtras().putLong("rixuRun",s.token);
+                nm.notify(s.id,kind,b.build());
             }
         }
-        shown.removeAll(keep);for(String tag:shown)nm.cancel(tag,2);
-        Store.prefs(c).edit().putStringSet("live",keep).apply();
+        shown.removeAll(keep);for(String tag:shown)nm.cancel(tag,kind);
+        Store.prefs(c).edit().putStringSet(key,keep).apply();
+    }
+    static void render(Context c,JSONObject data,long now,long mono,int boot)throws JSONException{
+        JSONArray list=data.optJSONArray("timers");
+        List<Card> cards=new ArrayList<>();
+        if(list!=null)for(int i=0;i<list.length();i++){
+            JSONObject x=list.getJSONObject(i);
+            if(x.optLong("started")==0)continue;
+            Session s=new Session(x,now,mono,boot);
+            if(!s.done)cards.add(new Card(x,s));
+        }
+        sync(c,cards,TIMER,"live",now,mono);
+    }
+    static void followUps(Context c,FollowUps q)throws JSONException{
+        List<Card> cards=new ArrayList<>();
+        for(int i=0;i<q.rows.length();i++){
+            JSONObject x=q.rows.getJSONObject(i);
+            if(q.remaining(x)>0)cards.add(new Card(x,q));
+        }
+        sync(c,cards,LATER,"liveLater",q.now,q.mono);
     }
     static boolean timerTest(Context c,String tone,boolean ring,boolean vibrate,boolean full,boolean silentMedia){
         long now=System.currentTimeMillis();
@@ -122,7 +172,7 @@ final class Live {
     static String report(Context c){
         long at=Store.prefs(c).getLong("testAt",0),sent=Store.prefs(c).getLong("testSent",0);
         ArrayList<String> muted=new ArrayList<>();
-        for(String id:new String[]{"live",TimerAlerts.CHANNEL,"plan","days"}){
+        for(String id:new String[]{channel(c),TimerAlerts.CHANNEL,"plan","days"}){
             NotificationChannel ch=c.getSystemService(NotificationManager.class).getNotificationChannel(id);
             if(ch!=null&&ch.getImportance()==NotificationManager.IMPORTANCE_NONE)muted.add(ch.getName().toString());
         }

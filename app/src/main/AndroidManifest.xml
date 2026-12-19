@@ -1,5 +1,5 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="cn.rixu.local"
-    android:versionCode="13" android:versionName="3.3.2">
+    android:versionCode="14" android:versionName="3.3.3">
     <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="36"/>
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM"/>
@@ -19,6 +19,9 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
+        <activity android:name=".TimerAction" android:exported="false" android:launchMode="singleTask"
+            android:taskAffinity="cn.rixu.local.progress" android:excludeFromRecents="true"
+            android:showWhenLocked="true" android:windowSoftInputMode="adjustResize" android:theme="@style/AlertTheme"/>
         <activity android:name=".AlarmScreen" android:exported="false" android:launchMode="singleTask"
             android:taskAffinity="cn.rixu.local.alert" android:excludeFromRecents="true"
             android:showWhenLocked="true" android:turnScreenOn="true" android:theme="@style/AlertTheme"/>

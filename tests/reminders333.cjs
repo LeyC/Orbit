@@ -1,0 +1,52 @@
+const {chromium}=require('playwright'),{pathToFileURL}=require('node:url'),assert=require('node:assert/strict');
+(async()=>{
+ const b=await chromium.launch({executablePath:process.env.CHROME,headless:true});
+ const errors=[];let n=0;
+ try{
+ const p=await b.newPage({locale:'zh-CN',viewport:{width:1210,height:910},reducedMotion:'reduce'});
+ p.on('pageerror',e=>errors.push(e.message));p.setDefaultTimeout(6000);
+ const js=s=>p.evaluate(s),tap=s=>p.locator(s).first().click(),check=async s=>{assert.ok(await js(s),s);n++};
+ await p.goto(pathToFileURL(process.env.PREVIEW).href);
+ await js(`go('timer');run(db.timers[0].id);window.before=JSON.stringify(db.history);
+   for(const name of ['午休','阅读'])showArrival({name,tag:'end.'+name+'.1',detail:endLabel('down'),full:true,ring:false})`);
+ await check(`$('delayValue').tagName==='OUTPUT'&&!$('delayValue').onclick&&$('snoozeArrival').parentElement!==$('delayValue').parentElement`);
+ await tap('#delayValue');await check(`pendingArrivals.size===2&&!followDemo.length&&!$('arrivals').hidden`);
+ await tap('#delayMore');await check(`$('snoozeArrival').textContent==='6 分钟后提醒我'&&$('delayValue').textContent==='6 分钟'`);
+ await tap('#snoozeArrival');
+ await check(`$('arrivals').hidden&&pendingArrivals.size===0&&followDemo.length===2&&document.querySelectorAll('.demoAlert').length===3`);
+ await check(`document.querySelectorAll('.demoLater .alertBtn').length===6&&restDemo(followDemo[0])>340000&&JSON.stringify(db.history)===before`);
+ await tap('#lockToggle');await check(`$('demoClock')&&$('demoAlerts').classList.contains('lockPreview')&&$('demoAlerts').textContent.includes('稍后提醒')`);
+ await tap('.demoLater [aria-label="暂停"]');
+ await check(`followDemo[0].held>0&&!followDemo[1].held&&snap(db.timers[0]).running`);
+ await tap('.demoLater [aria-label="修改"]');
+ await p.fill('#later0','60');await p.fill('#later1','12');await tap('#yes');
+ await check(`isShown($('question'))&&followDemo[0].held>300000`);
+ await p.fill('#later0','1');await p.fill('#later1','08');await tap('#yes');
+ await check(`followDemo[0].held===68000&&!followDemo[1].held`);
+ const history=await js('before');
+ await p.reload();
+ await check(`followDemo.length===2&&followDemo[0].held===68000&&document.querySelectorAll('.demoLater').length===2`);
+ await tap('.demoLater [aria-label="继续"]');
+ await check(`!followDemo[0].held&&restDemo(followDemo[0])>55000&&restDemo(followDemo[0])<=68000`);
+ await tap('.demoLater [aria-label="取消提醒"]');await tap('#no');
+ await check(`followDemo.length===2`);
+ await tap('.demoLater [aria-label="取消提醒"]');await tap('#yes');
+ await check(`followDemo.length===1&&followDemo[0].name==='阅读'&&snap(db.timers[0]).running`);
+ await js(`followDemo[0].at=Date.now()-500;demoBeat();demoBeat()`);
+ await check(`followDemo.length===0&&pendingArrivals.size===1&&$('arrivals').textContent.includes('阅读')&&document.querySelectorAll('.demoLater').length===0`);
+ await tap('#dismissArrival');await check(`pendingArrivals.size===0&&document.querySelectorAll('.demoAlert').length===1`);
+ assert.equal(await js('JSON.stringify(db.history)'),history);
+ const m=await b.newPage({locale:'en-US',viewport:{width:320,height:560},isMobile:true,hasTouch:true});
+ m.setDefaultTimeout(6000);m.on('pageerror',e=>errors.push(e.message));
+ await m.goto(pathToFileURL(process.env.TEST_INDEX).href);
+ await m.evaluate(`showArrival({name:'Focus',tag:'end.f.1',detail:endLabel('down'),full:true,ring:false});adjustDelay(99)`);
+ await m.tap('#delayValue');
+ assert.ok(await m.evaluate(`$('snoozeArrival').innerText.includes('60 min')&&$('arrivals').scrollWidth<=$('arrivals').clientWidth+1&&$('snoozeArrival').getBoundingClientRect().top>$('delayValue').getBoundingClientRect().bottom`));
+ await m.tap('#dismissArrival');assert.ok(await m.evaluate(`$('arrivals').hidden`));
+ await m.evaluate(`showArrival({name:'Break',tag:'end.b.5',detail:endLabel('down'),full:false,ring:false})`);
+ await m.tap('#chooseSnooze');
+ assert.ok(await m.evaluate(`$('snoozeArrival')&&!pendingArrivals.get('end.b.5').full`));
+ await m.tap('#dismissArrival');
+ assert.deepEqual(errors,[]);console.log('Passed',n+5,'snooze controls, parallel notifications, preview, small-screen and history checks');
+ }finally{await b.close()}
+})().catch(e=>{console.error(e);process.exit(1)})

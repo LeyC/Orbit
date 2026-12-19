@@ -147,7 +147,7 @@ public class MainActivity extends Activity {
             requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS},12);
         }else systemScreen(new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE,getPackageName()));
     }
-    @Override public void onRequestPermissionsResult(int code,String[] permissions,int[] results){super.onRequestPermissionsResult(code,permissions,results);sync();}
+    @Override public void onRequestPermissionsResult(int code,String[] permissions,int[] results){super.onRequestPermissionsResult(code,permissions,results);if(code==12&&Store.allowed(this)){Store.refresh(this,true);Snooze.refresh(this);}sync();}
     private void bars(String color,boolean dark){
         int tone=Color.parseColor(color);frame.setBackgroundColor(tone);web.setBackgroundColor(tone);
         if(Build.VERSION.SDK_INT>=30){
@@ -228,6 +228,8 @@ public class MainActivity extends Activity {
                     systemScreen(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,Uri.parse("package:"+getPackageName())));
                 }
                 else if(kind.equals("volume"))systemScreen(new Intent(Settings.ACTION_SOUND_SETTINGS));
+                else if(kind.equals("progressChannel"))systemScreen(new Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
+                    .putExtra(Settings.EXTRA_APP_PACKAGE,getPackageName()).putExtra(Settings.EXTRA_CHANNEL_ID,Live.channel(MainActivity.this)));
                 else if(kind.equals("timerChannel"))systemScreen(new Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
                     .putExtra(Settings.EXTRA_APP_PACKAGE,getPackageName()).putExtra(Settings.EXTRA_CHANNEL_ID,TimerAlerts.CHANNEL));
                 else if(kind.equals("full")){

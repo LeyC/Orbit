@@ -31,7 +31,15 @@ final class Session {
     long next(){return up?Long.MAX_VALUE:now+phaseEnd-used;}
     String display(){
         long s=up?used/1000:(phaseEnd-used+999)/1000;
+        return format(s);
+    }
+    static String format(long s){
         return String.format(Locale.ROOT,"%02d:%02d:%02d",s/3600,(s/60)%60,s%60);
+    }
+    boolean adjust(JSONObject x,int seconds)throws JSONException{
+        if(up||loop||done||x.optLong("started")<=0||seconds<1||seconds>359999)return false;
+        x.put("bonus",used/1000+seconds-x.getLong("seconds"));
+        return true;
     }
     void finish(JSONObject data,JSONObject x) throws JSONException {
         if(x.optLong("started")>0&&(used>=500||done)){

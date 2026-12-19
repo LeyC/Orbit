@@ -21,11 +21,13 @@ final class Store {
         NotificationManager n=c.getSystemService(NotificationManager.class);
         return n.areNotificationsEnabled();
     }
-    static PendingIntent open(Context c,String page,String day,String id) {
-        Intent i=new Intent(c,MainActivity.class).setData(new Uri.Builder().scheme("rixu").authority(page)
+    static Intent route(Context c,String page,String day,String id) {
+        return new Intent(c,MainActivity.class).setData(new Uri.Builder().scheme("rixu").authority(page)
           .appendQueryParameter("day",day).appendQueryParameter("id",id).build())
           .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP|Intent.FLAG_ACTIVITY_CLEAR_TOP);
-        return PendingIntent.getActivity(c,0,i,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
+    }
+    static PendingIntent open(Context c,String page,String day,String id) {
+        return PendingIntent.getActivity(c,0,route(c,page,day,id),PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
     }
     // Keep a user-started countdown separate from calendar and maintenance alarms.
     // An alarm-clock wakeup is visible in Android and can fire inside idle mode.
@@ -77,21 +79,29 @@ final class Store {
         if(Safety.blocked())return;
         try{update(c,data(c),false,deliver);}catch(Exception e){Log.e("rixu","Refresh",e);}
     }
-    static synchronized void control(Context c,String id,String op,long started){
+    static JSONObject active(JSONObject db,String id,long started)throws JSONException{
+        if(started<=0||Safety.blocked())return null;
+        JSONArray list=db.getJSONArray("timers");
+        for(int i=0;i<list.length();i++){
+            JSONObject x=list.getJSONObject(i);
+            if(x.optString("id").equals(id)&&x.optLong("started")==started)return x;
+        }
+        return null;
+    }
+    static void control(Context c,String id,String op,long started){
+        if("PAUSE".equals(op)||"RESUME".equals(op))changeTimer(c,id,started,op,0);
+    }
+    static synchronized boolean changeTimer(Context c,String id,long started,String op,int seconds){
         try{
-            JSONObject d=data(c);JSONArray list=d.getJSONArray("timers");
+            JSONObject d=data(c),x=active(d,id,started);
+            if(x==null)return false;
             long now=System.currentTimeMillis(),mono=android.os.SystemClock.elapsedRealtime();
             int boot=Live.boot(c);
-            for(int i=0;i<list.length();i++){
-                JSONObject x=list.getJSONObject(i);
-                if(x.optString("id").equals(id)&&x.optLong("started")==started&&("PAUSE".equals(op)||"RESUME".equals(op))){
-                    Session s=new Session(x,now,mono,boot);
-                    if(s.done)update(c,d,false,true);
-                    else if(s.control(d,x,op,mono,boot))update(c,d,true,true);
-                    break;
-                }
-            }
-        }catch(Exception e){Log.e("rixu","Timer",e);}
+            Session s=new Session(x,now,mono,boot);
+            if(s.done){update(c,d,false,true);return false;}
+            boolean changed="EDIT".equals(op)?s.adjust(x,seconds):s.control(d,x,op,mono,boot);
+            return changed&&update(c,d,true,true);
+        }catch(Exception e){Log.e("rixu","Timer",e);return false;}
     }
     static synchronized void toggle(Context c,String id,String day){
         if(!LocalDate.now().toString().equals(day)){Widgets.refreshAll(c);return;}

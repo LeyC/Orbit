@@ -18,6 +18,7 @@ final class Lang {
         SharedPreferences p=prefs(c);
         if(!Safety.commit(p,p.edit().putString("language",m),"language"))return false;
         if(!Safety.blocked())Store.refresh(c,true);
+        Snooze.refresh(c);
         return true;
     }
     static String text(Context c,String zh,String english){return en(c)?english:zh;}

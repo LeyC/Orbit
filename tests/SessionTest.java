@@ -96,6 +96,15 @@ public class SessionTest {
     db=new JSONObject().put("timers",new JSONArray().put(create("down")));
     Session.schedule(db,new JSONArray(),100000000,100000000,7,null,out);
     check(out.length()==1);
+    x=create("down");
+    check(!state(x,4000).adjust(x,0)&&!state(x,4000).adjust(x,360000));
+    check(state(x,4000).adjust(x,90)&&x.getLong("seconds")==10);
+    check(state(x,4000).display().equals("00:01:30")&&state(x,94000).done);
+    check(!state(x,94000).adjust(x,1));
+    x=create("loop");check(!state(x,2000).adjust(x,30));
+    x=create("up");check(!state(x,2000).adjust(x,30));
+    x=create("down").put("since",0).put("elapsed",3000);
+    check(state(x,5000).adjust(x,27)&&!state(x,7500).running&&state(x,7500).display().equals("00:00:27"));
     System.out.println("Passed "+checks+" session and anniversary checks");
  }
 }
