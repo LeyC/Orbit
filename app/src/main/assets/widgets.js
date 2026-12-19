@@ -23,7 +23,9 @@ function nameWidget(key=wId){
   const label=val('newLabel');
   if(label)pref().widgetNames[key]=label;else delete pref().widgetNames[key];
   if(!save())return;
-  if(modalKind==='widget')editWidget();else if(modalKind==='widgetMenu')widgetMenu();
+  if(modalKind==='widget'){
+   $('instance').innerHTML=options(widgetLabels(wKind),wId);sample()
+  }else if(modalKind==='widgetMenu')widgetMenu();
   if(!N&&window.refreshPreview)window.refreshPreview();
  })
 }
@@ -85,33 +87,65 @@ function widgetHTML(k,s,dim=3,interactive=false,instance=''){
  <div class="widgetGrid" style="grid-template-columns:repeat(${cols},minmax(0,1fr));grid-template-rows:repeat(${lines},minmax(0,1fr));text-align:${s.align}">
  ${arr.slice(pos*cap,pos*cap+cap).map(x=>`<div class="widgetCell ${tile?'stacked':''}" ${interactive&&plan?`onclick="toggle('${x.id}',today())"`:''}><span style="${x.done?'text-decoration:line-through;opacity:.6':''}">${esc(x.name)}</span><span style="color:${s.accent}">${esc(x.txt)}</span></div>`).join('')||`<span>${plan?'暂无待办':'添加计日'}</span>`}</div></div>`;
 }
+const widgetTabs=[['skin','样式'],['picture','背景'],['type','文字'],['items','内容']];
+let widgetOffsets={};
 function widgetForm(k,id=''){
- if(!N&&window.changeExample&&$('desktop'+k)){$('desktop'+k).value=id;changeExample(k,id)}
- pageTurns.sample=0;wKind=k;wId=id;draft=widgetStyle(k,id);wTab='skin';widgetSize=3;editWidget();
-}
-function editWidget(){
- const ids=widgetIds(wKind);
+ const inEditor=modalKind==='widget';
+ if(!N&&window.changeExample&&$('desktop'+k))changeExample(k,id);
+ pageTurns.sample=0;wKind=k;wId=id;draft=widgetStyle(k,id);widgetOffsets={};
+ if(!inEditor){wTab='skin';widgetSize=3}
  showSheet('widget',kindLabel(wKind),`<div class="sampleHead">
  <div class="toolpicker ${wId?'named':''}">${dropdown('instance',widgetLabels(wKind),wId,`widgetForm(wKind,this.value)`)}
  ${wId?btn('edit','命名小组件','nameWidget()','ib light',17):''}${dropdown('dim',dimensions.map(([w,h],i)=>[i,w+' × '+h]),widgetSize,`widgetSize=+this.value;sample()`)}</div>
  <div id="sample"></div>
- <div class="segments wide">${[['skin','样式'],['picture','背景'],['type','文字'],['items','内容']].map(([k,n])=>`<button onclick="wTab='${k}';editWidget()" class="${wTab===k?'chosen':''}">${n}</button>`).join('')}</div></div>
- <div class="tabbody">${widgetPanel()}</div>`,`${wId?`<button class="secondary" onclick="useDefault()">跟随默认</button>`:`<button class="secondary" onclick="pinWidget()">${icon('plus',17)}添加到桌面</button>`}<button class="primary" onclick="commitWidget();closeSheet()">完成</button>`);
+ <div class="segments wide" role="tablist" aria-label="小组件外观" onkeydown="widgetKey(event)">${widgetTabs.map(([key,n])=>`<button type="button" role="tab" id="tab-${key}" aria-controls="widgetControls" aria-selected="${wTab===key}" tabindex="${wTab===key?0:-1}" data-tab="${key}" onclick="selectWidgetTab('${key}')" class="${wTab===key?'chosen':''}">${n}</button>`).join('')}</div></div>
+ <div class="tabbody" id="widgetControls" role="tabpanel" aria-labelledby="tab-${wTab}">${widgetPanel()}</div>`,`${wId?`<button class="secondary" onclick="useDefault()">跟随默认</button>`:`<button class="secondary" onclick="pinWidget()">${icon('plus',17)}添加到桌面</button>`}<button class="primary" onclick="commitWidget();closeSheet()">完成</button>`);
  sample();
+}
+// A tab change updates only the controls. The preview and its image stay mounted.
+function selectWidgetTab(next){
+ if(modalKind!=='widget'||wTab===next)return;
+ widgetOffsets[wTab]=$('widgetControls').scrollTop;
+ wTab=next;
+ for(const b of modal.querySelectorAll('[role=tab]')){
+  const picked=b.dataset.tab===next;
+  b.classList.toggle('chosen',picked);b.setAttribute('aria-selected',String(picked));b.tabIndex=picked?0:-1;
+ }
+ refreshWidgetPanel(widgetOffsets[next]||0);
+}
+function widgetKey(e){
+ const i=widgetTabs.findIndex(([k])=>k===wTab),n=widgetTabs.length;
+ const next={ArrowLeft:(i+n-1)%n,ArrowRight:(i+1)%n,Home:0,End:n-1}[e.key];
+ if(!Number.isInteger(next))return;
+ e.preventDefault();selectWidgetTab(widgetTabs[next][0]);$('tab-'+wTab).focus();
+}
+function refreshWidgetPanel(top){
+ const panel=$('widgetControls');if(!panel)return;
+ const y=top==null?panel.scrollTop:top;
+ panel.setAttribute('aria-labelledby','tab-'+wTab);
+ panel.innerHTML=widgetPanel();panel.scrollTop=y;
+}
+function saveWidgetPanel(){
+ if(!commitWidget())return;
+ sample();refreshWidgetPanel();
 }
 function sample(){if($('sample'))$('sample').innerHTML=widgetHTML(wKind,draft,widgetSize,false,wId)}
 function commitWidget(){
  if(wId)pref().instances[wId]={...copy(draft),kind:wKind};
  else pref().widgets[wKind]=copy(draft);
- save();
+ return save();
 }
 function liveStyle(k,v,commit=true){draft[k]=v;sample();if(commit)commitWidget()}
-function useDefault(){delete pref().instances[wId];save();widgetForm(wKind,wId);toast('已恢复跟随默认样式')}
+function useDefault(){
+ delete pref().instances[wId];if(!save())return;
+ draft=widgetStyle(wKind,wId);pageTurns.sample=0;
+ sample();refreshWidgetPanel();toast('已恢复跟随默认样式')
+}
 function pinWidget(){commitWidget();if(N)N.pin(wKind);else toast('电脑端可切换模拟组件，安装版可添加到桌面')}
 function template(i){
  const s=draft;
  draft={...styleDefault(),...templates[i][1],pic:s.pic||'',filter:s.filter,order:s.order,omit:s.omit,hideDone:s.hideDone};
- commitWidget();editWidget()
+ saveWidgetPanel()
 }
 function slider(k,label,min,max,unit='',step=1){
  return rangeInput(k,label,draft[k],min,max,step,unit,`liveStyle('${k}',+this.value,false)`);
@@ -128,7 +162,7 @@ function widgetPanel(){
  ${slider('radius','圆角',0,40)}${slider('border','边框粗细',0,7)}
  <div class="colors">${wc('stroke','边框颜色')}</div>`;
  if(wTab==='picture')return `${ws('fill','底色',[['solid','纯色'],['gradient','渐变']])}<div class="two colors">${wc('bg','底色')}${wc('second','渐变终点')}</div>${slider('opacity','底色不透明度',0,100,'%')}
- <div class="row chooseImage"><button class="link" onclick="widgetPic()">${icon('photo')}${s.pic?'更换背景图片':'选择背景图片'}</button>${s.pic?`<button class="link warn" onclick="draft.pic='';draft.photo=false;commitWidget();editWidget()">移除图片</button>`:''}</div>
+ <div class="row chooseImage"><button class="link" onclick="widgetPic()">${icon('photo')}${s.pic?'更换背景图片':'选择背景图片'}</button>${s.pic?`<button class="link warn" onclick="draft.pic='';draft.photo=false;saveWidgetPanel()">移除图片</button>`:''}</div>
  ${s.pic?slider('zoom','图片缩放',100,300,'%')+slider('panX','水平裁剪',0,100,'%')+slider('panY','垂直裁剪',0,100,'%')+slider('blur','图片模糊',0,20)+slider('light','明暗',20,160,'%'):''}`;
  if(wTab==='type')return `<div class="two colors">${wc('fg','文字颜色')}${wc('accent','强调色')}</div>
  ${ws('font','字体',[['sans','系统默认'],['serif','衬线体'],['monospace','等宽体'],...(s.fontKey?[['custom','本地字体']]:[])])}
@@ -136,14 +170,27 @@ function widgetPanel(){
  let items=widgetList(k,s,true);
  return `${ws('filter','筛选',[['all','全部'],...(k==='plan'?[['timed','仅定时日程'],['loose','仅未定时待办']]:[['up','仅正计日'],['down','仅倒计日']]),...['绿','橙','紫','粉','蓝','黄'].map((t,i)=>['c'+i,t+'色标签'])])}
  ${k==='plan'?switcher('hideDone','隐藏已完成',s.hideDone,"liveStyle('hideDone',this.checked)"):''}
- <div class="line"><b>项目顺序与显示</b><button class="link" onclick="draft.order=[];draft.omit=[];draft.filter='all';commitWidget();editWidget()">还原</button></div>
+ <div class="line"><b>项目顺序与显示</b><button class="link" onclick="draft.order=[];draft.omit=[];draft.filter='all';saveWidgetPanel()">还原</button></div>
  ${k==='plan'?'<p class="tip">可预选其他日期的安排，组件只显示当天项目。</p>':''}
  ${items.map((x,i)=>`<div class="line"><b>${esc(x.name)}</b>${arrows(i,items.length,'shiftWidget')}${switcher('item'+i,'',!s.omit.includes(x.id),`widgetToggle('${x.id}',this.checked)`)}</div>`).join('')||'<p class="tip">暂无项目</p>'}`;
 }
-function widgetPic(){selectMedia(false,k=>{draft.pic=k;draft.photo=true;draft.opacity=Math.min(45,draft.opacity);commitWidget();editWidget()})}
-function widgetFont(){selectMedia(true,k=>{draft.font='custom';draft.fontKey=k;commitWidget();editWidget()})}
+
+function widgetPic(){
+ const current=draft;
+ selectMedia(false,k=>{
+  if(current!==draft||modalKind!=='widget')return;
+  draft.pic=k;draft.photo=true;draft.opacity=Math.min(45,draft.opacity);saveWidgetPanel()
+ })
+}
+function widgetFont(){
+ const current=draft;
+ selectMedia(true,k=>{
+  if(current!==draft||modalKind!=='widget')return;
+  draft.font='custom';draft.fontKey=k;saveWidgetPanel()
+ })
+}
 function widgetToggle(id,on){liveStyle('omit',on?draft.omit.filter(i=>i!==id):[...draft.omit,id])}
 function shiftWidget(i,direction){
- const list=widgetList(wKind,draft,true).map(x=>x.id);move(list,i,direction);const top=$('inside').scrollTop;
- liveStyle('order',list);editWidget();$('inside').scrollTop=top;
+ const list=widgetList(wKind,draft,true).map(x=>x.id);move(list,i,direction);
+ draft.order=list;saveWidgetPanel();
 }

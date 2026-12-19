@@ -2,7 +2,7 @@ const demo="\n window.example=function(d){\n  const s=today();\n  const plan=(na
 
 const fs=require('node:fs'),path=require('node:path');
 const load=f=>fs.readFileSync(path.join(__dirname,'app/src/main/assets',f),'utf8');
-let html=load('index.html').replace('<title>日序</title>','<title>日序 3.0 · 交互预览</title>').replace('<link rel="stylesheet" href="app.css">',()=>'<style>'+load('app.css')+'\n'+css+'</style>');
+let html=load('index.html').replace('<title>日序</title>','<title>日序 3.0.1 · 交互预览</title>').replace('<link rel="stylesheet" href="app.css">',()=>'<style>'+load('app.css')+'\n'+css+'</style>');
 html=html.replace(/<script src="([\w.]+)"><\/script>/g,(s,f)=>'<script>'+(f==='init.js'?demo+'\n':'')+load(f)+'</script>');
-html=html.replace('</body>',()=>`<section id="desk"><h1>日序 <em>3.0</em></h1><p>点首页右上角的调节按钮可以重排卡片。试试长按日程，或在新建安排里输入“明天下午3点开组会，提前15分钟提醒”。下方可以预览和编辑桌面小组件。</p><div id="deskTools"></div><p>示例数据只保存在此浏览器。通知、桌面添加和自动备份请在安卓端体验。</p></section><button onclick="wideMode()" id="wideBtn">展开应用</button><script>${desktop}</script></body>`);
-fs.writeFileSync(process.argv[2]||'Rixu-3.0-preview.html',html);
+html=html.replace('</body>',()=>`<section id="desk"><h1>日序 <em>3.0.1</em></h1><p>点首页右上角的调节按钮可以重排卡片。试试长按日程，或在新建安排里输入“明天下午3点开组会，提前15分钟提醒”。下方可以预览和编辑桌面小组件。</p><div id="deskTools"></div><p>示例数据只保存在此浏览器。通知、桌面添加和自动备份请在安卓端体验。</p></section><button onclick="wideMode()" id="wideBtn">展开应用</button><script>${desktop}</script></body>`);
+fs.writeFileSync(process.argv[2]||'Rixu-3.0.1-preview.html',html);

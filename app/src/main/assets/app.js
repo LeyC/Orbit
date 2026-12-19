@@ -87,8 +87,24 @@ function active(){return pref().order.filter(k=>!pref().hidden.includes(k))}
 let toastTimer;
 function toast(msg){$('toast').textContent=msg;$('toast').hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').hidden=true,2900)}
 function showSheet(kind,title,body,footer=''){
+ // Mount the dialog once. Swap form content (including its listeners) synchronously.
+ const inside=document.createElement('div');
+ inside.id='inside';inside.innerHTML=body;
+ let sheet=modal.firstElementChild;
+ if(!sheet){
+  sheet=document.createElement('section');sheet.className='sheet';
+  sheet.setAttribute('role','dialog');sheet.setAttribute('aria-modal','true');
+  sheet.innerHTML=`<div class="handle"></div><div class="sheethead"><h2></h2>${btn('close','关闭','closeSheet()','ib light')}</div><div id="inside"></div><div class="sheetfoot"></div>`;
+ }
+ const old=sheet.querySelector('#inside'),bar=sheet.querySelector('.sheetfoot');
+ const scroll=modalKind===kind?old.scrollTop:0;
+ sheet.dataset.kind=kind;sheet.setAttribute('aria-label',title);
+ sheet.querySelector('.sheethead h2').textContent=title;
+ old.replaceWith(inside);
+ bar.innerHTML=footer;bar.hidden=!footer;
+ if(!sheet.parentNode)modal.appendChild(sheet);
  modalKind=kind;modal.hidden=false;
- modal.innerHTML=`<section class="sheet" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="handle"></div><div class="sheethead"><h2>${title}</h2>${btn('close','关闭','closeSheet()','ib light')}</div><div id="inside">${body}</div>${footer?`<div class="sheetfoot">${footer}</div>`:''}</section>`;
+ if(scroll)inside.scrollTop=scroll;
 }
 function closeSheet(){if(modalKind==='restore'){staged=null;if(N)N.discard()}modal.hidden=true;modal.innerHTML='';modalKind=''}
 modal.onclick=e=>{if(e.target===modal)closeSheet()};

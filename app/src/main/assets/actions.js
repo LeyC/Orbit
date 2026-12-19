@@ -8,8 +8,9 @@ Object.assign(icons,{
 });
 function askFirst(title,body,label,onYes,cancel='取消',onNo=null){
  questionYes=onYes;questionNo=onNo;
- const root=$('question');root.hidden=false;
+ const root=$('question');
  root.innerHTML=`<div class="prompt" role="dialog" aria-modal="true"><h2>${esc(title)}</h2><div class="promptBody">${body}</div><div class="row"><button class="secondary" id="no" onclick="decide(false)">${esc(cancel)}</button><button class="primary" id="yes" onclick="decide(true)">${esc(label)}</button></div></div>`;
+ root.hidden=false;
  if(document.activeElement)document.activeElement.blur();
 }
 function decide(yes){
@@ -207,7 +208,7 @@ main.addEventListener('pointerup',e=>{
  e.preventDefault();blockClick=Date.now()+240;
  const n=dx<0?1:-1;
  if(g.weekStrip&&view==='day')select(add(selected,n*7));else shift(n);
- if(pref().motion&&main.firstChild.animate)main.firstChild.animate([{opacity:.72,transform:`translateX(${n*15}px)`},{opacity:1,transform:'none'}],{duration:160})
+ if(pref().motion&&main.firstChild.animate&&!matchMedia('(prefers-reduced-motion: reduce)').matches)main.firstChild.animate([{transform:`translateX(${n*15}px)`},{transform:'none'}],{duration:160})
 });
 document.addEventListener('keydown',e=>{
  if(modalKind||focusId||!$('question').hidden||pg!=='plan'||!['ArrowLeft','ArrowRight'].includes(e.key))return;

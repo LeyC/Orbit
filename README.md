@@ -1,14 +1,20 @@
-# 日序 3.0
+# 日序 3.0.1
+
+## 本次修复
+
+- 首页布局、日程分类、主题与字体等弹窗直接显示完整内容。调整布局时保留弹窗，取消每次刷新时的半透明上移动画。页面切换动画仍可在设置中开关。
+- 今日待办和我的计日编辑器在「样式、背景、文字、内容」间切换时保持外框、预览、标签和底部操作的位置不变。每个标签独立记住本次编辑中的滚动位置，重复点当前标签不会重置。短屏横向使用时可并排查看预览和选项。
+- 保留 3.0 的数据结构、个人布局、主题与小组件配置。
 
 ## 安装与预览
 
 日序是一款个人离线日程应用，适用于 Android 8.0 及以上和可用的系统 WebView。安装包没有申请联网权限。记录、图片和字体都保存在本机。
 
-如果手机上已有日序 2.0，建议先在「设置 → 备份与恢复」导出一份完整备份。打开 Rixu-3.0.apk 选择更新，保留旧版和本地数据。**不要先卸载或清空数据**。如系统提示签名冲突，请保留原安装并核对来源。
+如果手机上已有日序 2.0 或 3.0，建议先在「设置 → 备份与恢复」导出一份完整备份。打开 Rixu-3.0.1.apk 选择更新，保留旧版和本地数据。**不要先卸载或清空数据**。如系统提示签名冲突，请保留原安装并核对来源。
 
-覆盖升级会保留已有首页卡片的顺序和显示状态。新增的「今日计时」「指定计日」初始隐藏。在「编辑首页」里打开即可。也可以先保存现在的布局，再切换到「日常」体验新版预设。2.0 完整备份可以在 3.0 恢复。
+覆盖升级会保留已有首页卡片的顺序和显示状态。从 2.0 升级时，新增的「今日计时」「指定计日」初始隐藏。在「编辑首页」里打开即可。也可以先保存现在的布局，再切换到「日常」体验新版预设。2.0 或 3.0 的完整备份可以在 3.0.1 恢复。
 
-电脑上用浏览器打开 Rixu-3.0-preview.html 就能体验。日程、计时器和示例小组件可操作，数据单独保存在该浏览器，无法与手机同步。通知、系统常亮、自动备份和实际桌面小组件需在安卓端使用。
+电脑上用浏览器打开 Rixu-3.0.1-preview.html 就能体验。日程、计时器和示例小组件可操作，数据单独保存在该浏览器，无法与手机同步。通知、系统常亮、自动备份和实际桌面小组件需在安卓端使用。
 
 ## 日历与待办
 
@@ -57,7 +63,7 @@
 
 ## 构建和测试
 
-包名 cn.rixu.local，versionCode 3，versionName 3.0.0，目标 API 36。构建环境为 Windows、PowerShell 7、JDK 17、Android SDK Platform 36 和 Build Tools 36。设置 JAVA_HOME 与 ANDROID_HOME 后，在源码目录执行以下命令。
+包名 cn.rixu.local，versionCode 4，versionName 3.0.1，目标 API 36。构建环境为 Windows、PowerShell 7、JDK 17、Android SDK Platform 36 和 Build Tools 36。设置 JAVA_HOME 与 ANDROID_HOME 后，在源码目录执行以下命令。
 
 ```powershell
 ./build.ps1
@@ -67,5 +73,5 @@ node preview.cjs
 构建脚本使用本地 SDK，输出 build/Rixu.apk，支持 -Jdk、-Tools、-AndroidJar、-SigningFolder、-Output。首次使用空的签名目录会生成独立密钥，由此生成的安装包不能直接覆盖本次交付的 APK。原工作区继续发布时，需在同一 Windows 用户环境通过 -SigningFolder 指向原有 work/signing 目录。源码包不含签名私钥或密码。
 
 - tests/CalendarTest.java 和 tests/SessionTest.java 在 JDK 17 加 JVM 版 org.json 环境中，连同 CalendarRules.java、Session.java 编译，运行 cn.rixu.local.CalendarTest 和 cn.rixu.local.SessionTest。APK 使用安卓系统自带的 JSON API。
-- 交互测试依赖 Node.js、Playwright 和 Chrome。环境变量 CHROME 指向浏览器可执行文件，TEST_INDEX 可指定解包的 assets/index.html，PREVIEW 指向 3.0 预览文件。依次运行 node tests/browser.cjs、node tests/features.cjs 和 node tests/touch.cjs。运行 node tests/upgrade.cjs 另需将 PREVIOUS_PREVIEW 指向 2.0 交互预览。
-- 本版通过 57 项 Java 检查、78 项基础界面和数据检查、97 项新版功能与布局检查、5 项模拟触屏检查及 11 项旧版升级与备份检查。已验证 APK 签名、对齐及与 2.0 的证书一致性。界面、触屏和数据迁移使用电脑浏览器模拟，未连接安卓真机或模拟器。系统桌面、锁屏时的通知送达及厂商省电行为仍需在目标手机核对。
+- 交互测试依赖 Node.js、Playwright 和 Chrome。环境变量 CHROME 指向浏览器可执行文件，TEST_INDEX 可指定解包的 assets/index.html，PREVIEW 指向 3.0.1 预览文件。依次运行 node tests/browser.cjs、node tests/features.cjs、node tests/touch.cjs 和 node tests/transitions.cjs。运行 node tests/upgrade.cjs 另需将 PREVIOUS_PREVIEW 指向 2.0 交互预览。
+- 本版通过 57 项 Java 检查、78 项基础界面和数据检查、97 项新版功能与布局检查、5 项模拟触屏检查及 11 项旧版升级与备份检查。另对安装包提取的界面和电脑预览分别检查了 8 个弹窗的打开过程、72 次模拟点按和 480 次快速标签切换。已验证 APK 签名、对齐及与 3.0 的证书一致性。界面、触屏和数据迁移使用电脑浏览器模拟，未连接安卓真机或模拟器。系统桌面、锁屏时的通知送达及厂商省电行为仍需在目标手机核对。
