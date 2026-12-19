@@ -1,72 +1,118 @@
 
-const {chromium}=require('playwright'),{pathToFileURL}=require('url'),assert=require('node:assert/strict'),path=require('node:path');
+const {chromium}=require('playwright'),{pathToFileURL}=require('node:url'),path=require('path'),assert=require('node:assert/strict'),fs=require('node:fs');
+const url=pathToFileURL(process.env.TEST_INDEX||path.join(__dirname,'../app/src/main/assets/index.html')).href;
+const preview=pathToFileURL(process.env.PREVIEW||path.resolve('Rixu-2.0-preview.html')).href;
 (async()=>{
  const browser=await chromium.launch({executablePath:process.env.CHROME,headless:true,args:['--disable-background-networking','--disable-component-update']});
- const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
- let errs=[],count=0;
- page.on('pageerror',e=>{errs.push(String(e));console.log(e)});
- page.on('console',m=>{if(m.type()==='error')errs.push(m.text())});
- page.setDefaultTimeout(4000);
- const click=async s=>page.locator(s).first().click(),fill=async(s,v)=>page.locator(s).fill(v),ev=s=>page.evaluate(s);
- const check=async s=>{assert.ok(await ev(s),s);count++};
+ let n=0,logs=[];
+ const newPage=async()=>{
+  const p=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,acceptDownloads:true});
+  p.on('pageerror',e=>{logs.push(e.message);console.log('error',e)});
+  p.on('console',m=>{if(m.type()==='error')logs.push(m.text())});
+  p.setDefaultTimeout(4500);return p;
+ };
+ let page=await newPage();
+ const e=s=>page.evaluate(s),click=s=>page.locator(s).first().click(),tap=s=>page.locator(s).first().tap(),fill=(s,v)=>page.fill(s,v),choose=(s,v)=>page.selectOption(s,v);
+ async function check(s){assert.ok(await e(s),s);n++}
+ await page.goto(url);await check(`pg==='home'&&db.version===2&&db.timers.length===4&&db.tasks.length===0`);
+ await tap('nav button:nth-child(2)');await click('[aria-label="添加安排"]');await fill('#name','阅读 <img>');await click('#timed + i');
+ await fill('#start','09:45');await fill('#finish','10:45');await choose('#repeat','daily');await choose('#lead','other');await fill('#customMinutes','11');await click('.sheetfoot .primary');
+ await check(`db.tasks[0].lead===11&&db.tasks[0].repeat==='daily'&&document.querySelectorAll('.entry').length===1&&document.querySelector('.entryName').innerText.includes('<img>')`);
+ await click('.entry .check');await check(`!document.querySelector('.entry')&&complete(db.tasks[0],today())`);
+ await click('.finished');await check(`document.querySelector('.entry.done')`);
+ await e(`select(add(today(),1))`);await check(`!complete(db.tasks[0],selected)`);
+ await click('.entryName');await fill('#name','改单日');await click('.sheetfoot .primary');await check(`db.tasks.length===2&&onDay(selected).length===1&&onDay(selected)[0].name==='改单日'`);
+ await click('.entryName');await click('.danger');await click('#removeAll');await check(`db.trash.length===1&&onDay(selected).length===0`);
+ await e(`trashForm()`);await click('.log .mini');await check(`db.trash.length===0&&onDay(selected).length===1`);
+ await e('closeSheet()');await click('.segments button:nth-child(2)');await check(`document.querySelectorAll('.weekGroup').length===7`);
+ await click('.segments button:nth-child(3)');await check(`document.querySelectorAll('.cell').length>=28&&view==='month'`);
+ await click('.dayMeta button');await check(`!!$('timeline')&&view==='day'`);
+ await click('.axisTitle button:last-child');await check(`!byTime`);
+ await e(`go('timer')`);await click('[aria-label="每行一个"]');await check('pref().columns===1');await click('[aria-label="每行两个"]');await check('pref().columns===2');
+ await click('header .solid');await fill('#name','短循环');await choose('#kind','loop');
+ for(let [k,v] of Object.entries({n1:'0',n2:'1',rounds:'2',restM:'0',restS:'1'}))await fill('#'+k,v);
+ await click('.sheetfoot .primary');await check(`db.timers[4].rest===1 &&db.timers[4].rounds===2`);
+ await page.locator('.tile:nth-child(5) .digits').dblclick({delay:32});
+ await check(`focusId===db.timers[4].id&&snap(db.timers[4]).running`);
+ await page.waitForTimeout(1150);await check(`snap(db.timers[4]).rest`);
+ await click('#focus [aria-label="退出全屏"]');await check(`!focusId&&db.timers[4].since>0`);
+ await page.waitForTimeout(2150);await check(`db.history.length===1&&db.history[0].ms===3000&&db.history[0].focus===2000&&db.history[0].done`);
+ await click('.tile:nth-child(4) .play');await page.waitForTimeout(700);await click('.tile:nth-child(4) .play');await check(`db.timers[3].elapsed>500&&!db.timers[3].since`);
+ await page.reload();await e(`go('timer')`);await click('.tile:nth-child(4) .play');await click('.tile:nth-child(4) [aria-label="停止并记录"]');
+ await check(`db.history.length===2&&db.history[0].kind==='up'`);
+ await click('[aria-label="计时历史"]');await check(`document.querySelectorAll('.log').length===2`);
+ await choose('#logDate',await e('today()'));await choose('#logId',await e('db.timers[4].id'));await check("document.querySelectorAll('.log').length===1&&document.querySelector('.historyBrief').textContent.includes('3 秒')");
+ await e('closeSheet()');
+ await e(`go('days')`);await click('header .solid');await fill('#name','生日');await fill('#date','2024-02-29');
+ await click('#annual + i');await click('#alertOn + i');await click('.sheetfoot .primary');await check(`db.dates[0].annual&&db.dates[0].repeat==='yearly'&&targetOf(db.dates[0],'2026-02-23')==='2026-02-28'`);
+ await click('header .solid');await fill('#name','习惯');await choose('#mode','up');await fill('#date','2024-04-05');await click('#inclusive + i');await click('.sheetfoot .primary');
+ await check(`dayText(db.dates[1],'2024-04-05')[1]===1&&spanText(db.dates[1],'2024-05-04')==='0 年 1 个月 0 天'`);
+ await e(`go('settings');appearance()`);await click('.themes button:nth-child(4)');await check(`dark`);await click('.themes button:first-child');
+ await e('navigationForm()');await click('#pageList .line [aria-label="下移"]');await check(`active()[0]==='plan'`);
+ await click('#pageList .line [aria-label="美化日历"]');await click('#pickPage button:nth-child(3)');await click('.iconSet button:nth-child(3)');await click('.sheetfoot .primary');await check(`pref().pages.plan.theme===1&&pref().nav.plan==='leaf'`);
+ await e(`homeForm()`);await click('.line [aria-label="下移"]');await click('#sec0 + i');await check(`pref().off.includes('running')&&pref().modules[0]==='running'`);
+ await e(`widgetForm('plan')`);await choose('#instance','w101');await click('.presets button:nth-child(4)');await choose('#layout','grid');
+ await click('.sampleHead .segments button:nth-child(2)');await choose('#fill','gradient');
+ const fc=page.waitForEvent('filechooser');await click('.chooseImage button');
+ await (await fc).setFiles({name:'x.png',mimeType:'image/png',buffer:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=','base64')});
+ await page.waitForFunction('!!draft.pic');
+ await click('.sampleHead .segments button:nth-child(3)');await choose('#font','monospace');
+ await click('.sampleHead .segments button:nth-child(4)');await click('#hideDone + i');
+ await check(`pref().instances.w101.hideDone&&pref().instances.w101.pic&&pref().instances.w101.layout==='grid'&&pref().instances.w101.font==='monospace'&&pref().instances.w101.fill==='gradient'`);
+ await choose('#instance','w102');await check(`!draft.hideDone&&!draft.pic&&draft.layout==='list'`);
+ await e(`closeSheet();storageForm()`);
+ const download=page.waitForEvent('download');await page.getByText('导出完整备份',{exact:true}).click();let file=await download;
+ const raw=fs.readFileSync(await file.path(),'utf8'),obj=JSON.parse(raw);
+ assert.equal(Object.keys(obj.assets).length,1);n++;
+ await e(`db.dates=[];db.tasks=[];save();draw()`);
+ await page.evaluate(o=>reviewImport(o),obj);
+ await check(`modalKind==='restore'&&db.dates.length===0`);
+ await click('.sheetfoot .primary');
+ await check(`db.dates.length===2&&db.tasks.length===2&&getPicture(pref().instances.w101.pic).startsWith('data:image/jpeg')&&db.history.length===2&&pg==='plan'`);
+ await check('previousBackup().at>0');await e('undoImport()');await click('.sheetfoot .primary');await check('db.dates.length===0&&db.tasks.length===0');
+ await e('undoImport()');await click('.sheetfoot .primary');await check('db.tasks.length===2&&!!getPicture(pref().instances.w101.pic)');
+ let dirty=JSON.parse(raw),parsed=JSON.parse(dirty.data);parsed.tasks[0].id='"><test>';dirty.data=JSON.stringify(parsed);
+ await page.evaluate(o=>reviewImport(o),dirty);await check(`!modalKind&&db.tasks[0].id!=='"><test>'`);
+ await e(`go('timer');for(let i=db.timers.length;i<20;i++){timerForm();$('name').value='计时'+i;saveTimer('')}timerForm()`);
+ await check(`db.timers.length===20&&!modalKind`);
+ console.log('Basic UI, sessions, trash, widgets and restore passed',n);
+ page=await newPage();
  await page.addInitScript(()=>{
-  window.Rixu={
-   revision(){return +localStorage.getItem('version')||0},
-   load(){return localStorage.getItem('state')||''},
-   save(json,n){if(n!==this.revision())return false;localStorage.setItem('version',n+1);localStorage.setItem('state',json);return true},
-   allowed:()=>false,exact:()=>false,theme(){},check(){},photo:()=>'',removePhoto(){},pin(){},authorize(){}
-  };
+   const legacy={version:1,timers:[{id:'old1',name:'旧计时',seconds:300,end:Date.now()+60000},{id:'old2',name:'暂停',seconds:120,left:51}],
+    tasks:[{id:'old3',name:'旧任务',color:1,start:'',finish:'',lead:-1,date:'2020-12-16',repeat:'daily'}],
+    dates:[{id:'old4',name:'纪念',date:'2023-01-02',color:1,mode:'up',repeat:'none'}],
+    prefs:{theme:2,view:'week',order:['timer','plan','days'],hidden:['days'],pages:{},widgets:{plan:{photo:true},days:{photo:false}}}};
+   legacy.timers.forEach(x=>x.color=0);
+   window.Rixu={revision:()=>+(localStorage.rev||0),load:()=>localStorage.d||JSON.stringify(legacy),
+    save:(raw,r)=>{if(+(localStorage.rev||0)!==r)return false;localStorage.rev=r+1;localStorage.d=raw;return true},
+    mono:()=>performance.now(),boot:()=>10,night:()=>false,theme(){},focusMode(){},photo(){return ''},allowed:()=>true,exact:()=>true,report:()=>'',autoInfo:()=>'',widgetIds:()=>'[]',check(){},discard(){}};
  });
- await page.goto(pathToFileURL(process.env.TEST_INDEX||path.join(__dirname,'../app/src/main/assets/index.html')).href);
- await check('pg==="plan" && db.tasks.length===0 && db.timers.length===3');
- await click('.mini.action');await fill('#name','a <b> & "test"');await fill('#start','09:15');await fill('#finish','10:15');await page.selectOption('#repeat','daily');
- await page.selectOption('#lead','other');await fill('#customMinutes','17');await click('.sheetfoot .primary');
- await check('db.tasks[0].lead===17 && db.tasks[0].repeat==="daily" && modalKind==="access"');
- await click('.sheetfoot .primary');await check('document.querySelector(".taskname").innerText.includes("<b>")');
- await click('.event .check');await check('!modalKind && complete(db.tasks[0],today())');
- await click('button[aria-label="下一天"]');await check('!complete(db.tasks[0],selected) && selected===add(today(),1)');
- await click('.taskname');await fill('#name','只改一次');await click('.sheetfoot .primary');
- await check('db.tasks.length===2 && onDay(selected).length===1 && onDay(selected)[0].name==="只改一次" && onDay(today()).length===1');
- await click('.todayBtn');await click('.taskname');await click('.danger');await click('#skipOnly');
- await check('onDay(today()).length===0 && onDay(add(today(),2)).length===1');
- await click('[aria-label="添加待办"]');await fill('#name','未排时间');await click('.sheetfoot .primary');
- await check('onDay(selected)[0].start===""');
- await click('[aria-label="安排时间"]');await fill('#start','08:00');await fill('#finish','09:00');await click('.sheetfoot .primary');
- await check('onDay(selected)[0].start==="08:00"');
- await click('.segments button:nth-child(2)');await check('view==="week" && document.querySelectorAll(".column").length===7 && collapsed');
- await click('.segments button:nth-child(3)');await check('view==="month" && document.querySelectorAll(".cell").length>=28');
- await click('.cell:not(.outside)');await check('selected.endsWith("-01")');
- await click('nav button:nth-child(2)');await click('header .solid');await fill('#name','试钟');await fill('#n1','0');await fill('#n2','2');await click('.sheetfoot .primary');
- await check('db.timers.length===4 && db.timers[3].seconds===2');
- await click('.timer:nth-child(4) .play');await click('.timer:nth-child(1) .play');
- await check('db.timers[3].end>0 && db.timers[0].end>0');
- await click('.timer:nth-child(1) .play');await check('db.timers[0].left>0 && !db.timers[0].end');
- await page.reload();await click('nav button:nth-child(2)');await page.waitForTimeout(2300);
- await check('remaining(db.timers[3])===0 && db.timers[3].seconds===2 && db.timers[0].left>0');
- await click('.timer:nth-child(4) .play');await check('remaining(db.timers[3])>0');
- await ev(`for(let i=db.timers.length;i<20;i++){timerForm();$('name').value='test'+i;saveTimer('')}timerForm()`);
- await check('db.timers.length===20 && !modalKind');
- await click('nav button:nth-child(3)');await click('header .solid');await fill('#name','出发');await click('label.switchrow i');await page.selectOption('#repeat','yearly');await click('.sheetfoot .primary');
- await check('db.dates[0].alert==="09:00" && db.dates[0].repeat==="yearly"');
- await click('header .solid');await fill('#name','开始');await page.selectOption('#mode','up');await fill('#date','2020-02-29');await click('.sheetfoot .primary');
- await check('db.dates[1].mode==="up" && db.dates[1].date==="2020-02-29"');
- await click('header .mini');await click('.counter [aria-label="下移"]');await check('db.dates[0].name==="开始"');
- await click('nav button:last-child');await click('.themes button:nth-child(4)');await check('dark');
- await click('button[aria-label="美化日历"]');await click('#pickPage button:nth-child(3)');await click('.sheetfoot .primary');
- await check('pref().pages.plan.theme===1');
- await click('.line .switchrow i');await check('active().length===2 && !active().includes("plan")');
- await click('.line .switchrow i');await click('.line [aria-label="下移"]');await check('active()[0]==="timer"');
- await page.getByText('今日待办',{exact:true}).first().click();await page.selectOption('#font','serif');await click('#bold + i');await click('.sheethead button');
- await check('pref().widgets.plan.bold && pref().widgets.plan.font==="serif" && !pref().widgets.days.bold');
- await page.reload();await check('pg==="timer" && db.timers.length===20 && db.tasks.length===3 && db.dates.length===2');
- for(let w of [320,360,412,768,1100]){
-  await page.setViewportSize({width:w,height:780});
-  for(let p of ['plan','days','timer','settings']){
-   await ev(`go('${p}')`);await check(`main.scrollWidth<=main.clientWidth+1 && $('nav').scrollWidth<=$('nav').clientWidth+1`);
+ await page.goto(url);
+ await check(`pg==='timer'&&active().join()==='timer,plan,home'&&pref().theme===2&&db.version===2&&db.timers.length===2`);
+ await check(`snap(db.timers[0]).time<=60&&snap(db.timers[1]).time===51&&pref().widgets.plan.pic==='plan'&&db.dates[0].name==='纪念'`);
+ await page.reload();await check(`pref().order.length===4&&db.tasks[0].name==='旧任务'&&view==='week'`);
+ await e(`go('plan');setView('day');openAxis(true)`);await check('byTime&&!!document.querySelector(".grip")');
+ const drag=async(selector,y)=>{
+  let b=await page.locator(selector).first().boundingBox();
+  await page.mouse.move(b.x+b.width/2,b.y+b.height/2);await page.mouse.down();await page.mouse.move(180,y,{steps:13});await page.waitForTimeout(80);await page.mouse.up();await page.waitForTimeout(340);
+ };
+ let y=(await page.locator('.column').boundingBox()).y;
+ await drag('.grip',y+72);
+ await check(`onDay(today())[0].start==='08:00'`);
+ y=(await page.locator('.column').boundingBox()).y;
+ await drag('.resize',y+162);
+ await check(`onDay(today())[0].finish==='09:15'`);
+ console.log('v1 migration + drag passed');
+ page=await newPage();await page.goto(preview);
+ for(let w of [320,360,390,412,740,1080]){
+  await page.setViewportSize({width:w,height:w===740?390:815});
+  for(let p of ['plan','days','timer','settings','home']){
+   await e(`go('${p}')`);await check(`main.scrollWidth<=main.clientWidth+1 && $('nav').scrollWidth<=$('nav').clientWidth+1`);
   }
  }
- assert.deepEqual(errs,[]);
- console.log('Passed',count,'interaction, layout and persistence checks');
+ await click('#deskplan .pageTurn');await check("pageTurns.plan===1");await click('#desk .deskGroup button');await check('modalKind==="widget"');await e(`closeSheet()`);
+ await click('#wideBtn');await check(`document.body.classList.contains('wideDemo')`);
+ assert.deepEqual(logs,[]);console.log('All',n,'checks passed');
  await browser.close();
 })().catch(e=>{console.error(e);process.exit(1)})
 

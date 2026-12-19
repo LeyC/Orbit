@@ -15,7 +15,6 @@ const monday = s=>add(s,-weekDay(s));
 const minutes = s=>Number(s.slice(0,2))*60+Number(s.slice(3));
 const hm = n=>pad(Math.floor(n/60))+':'+pad(n%60);
 const clock = n=>pad(Math.floor(n/3600))+':'+pad(Math.floor(n%3600/60))+':'+pad(n%60);
-const remaining = (x,now=Date.now())=>x.end?Math.max(0,Math.ceil((x.end-now)/1000)):(x.left==null?x.seconds:x.left);
 const makeId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,10);
 const range = n=>Array.from({length:n},(_,i)=>i);
 const dayNames = '一二三四五六日';
@@ -36,27 +35,84 @@ const complete=(x,s)=>(x.done&&x.done.includes(s))||false;
 function itemsOn(arr,s) {
   return arr.filter(x=>occurs(x,s)).sort((a,b)=>(a.start||'25:00').localeCompare(b.start||'25:00'));
 }
+
+const sections=['progress','running','next','agenda','counter','quick'];
+const pageIds=['home','plan','timer','days'];
+function targetOf(x,s=today()) {
+ if(!x.annual||x.mode==='up'||s<=x.date)return x.date;
+ let y=+s.slice(0,4),m=+x.date.slice(5,7);
+ const on=yr=>`${yr}-${pad(m)}-${pad(Math.min(+x.date.slice(8),lastDay(yr,m-1)))}`;
+ return on(y)>=s?on(y):on(y+1);
+}
 function dayText(x,s=today()) {
-  const n=delta(x.date,s);
-  if(n===0)return ['就是今天',0];
-  return [n>0?'还有':x.mode==='up'?'已过':'已过去',Math.abs(n)];
+ const n=delta(targetOf(x,s),s);
+ if(n===0 && !(x.mode==='up'&&x.inclusive))return ['就是今天',0];
+ return [n>0?'还有':x.mode==='up'?(x.inclusive?'第':'已过'):'已过去',Math.abs(n)+(x.inclusive?1:0)];
 }
-function packing(events){
-  const out=[];let group=[],ends=[],limit=0;
-  const flush=()=>{group.forEach(v=>v.cols=ends.length);group=[];ends=[]};
-  for(const x of events){
-    const start=minutes(x.start),end=Math.max(start+20,minutes(x.finish));
-    if(start>=limit){flush();limit=0}
-    let col=ends.findIndex(t=>t<=start);if(col<0)col=ends.length;
-    ends[col]=end;limit=Math.max(limit,end);
-    let v={x,col,start,end};group.push(v);out.push(v);
-  }
-  flush();return out;
+// Subtract whole calendar months, clamping the anchor to shorter months.
+function spanText(x,s=today()){
+ let a=targetOf(x,s),b=s;
+ if(a>b)[a,b]=[b,a];
+ if(x.inclusive&&!(a===b&&x.mode!=='up'))b=add(b,1);
+ let da=local(a),db=local(b),n=(db.getFullYear()-da.getFullYear())*12+db.getMonth()-da.getMonth();
+ if(monthShift(a,n)>b)n--;
+ return `${Math.floor(n/12)} 年 ${n%12} 个月 ${delta(b,monthShift(a,n))} 天`;
 }
-function styleDefault(){return {bg:'#194c40',fg:'#ffffff',accent:'#d9f392',opacity:88,font:'sans',size:15,bold:false,radius:20,photo:false,hideDone:false}}
-const pageIds=['plan','timer','days'];
+function styleDefault(){return {bg:'#194c40',fg:'#ffffff',accent:'#d9f392',opacity:92,font:'sans',size:15,bold:false,radius:20,photo:false,hideDone:false,
+ layout:'list',align:'left',fill:'solid',second:'#428776',stroke:'#ffffff',border:0,tracking:0,zoom:100,panX:50,panY:50,light:100,blur:0,showTitle:true,filter:'all',order:[],omit:[]}}
 function initial(){
-  return {version:1,tasks:[],dates:[],timers:[['专注',1500],['短休息',300],['午睡',1200]].map(([name,seconds],color)=>({name,seconds,color,id:makeId()})),
-    prefs:{theme:0,order:[...pageIds],hidden:[],view:'day',pages:{},widgets:{plan:styleDefault(),days:{...styleDefault(),bg:'#30394b',accent:'#ffdb9d'}}}};
+ return {version:2,tasks:[],dates:[],history:[],trash:[],timers:[['专注',1500,'down'],['短休息',300,'down'],['循环专注',1500,'loop'],['自由计时',0,'up']].map(([name,seconds,kind],color)=>({name,seconds,kind,color,id:makeId(),rounds:4,rest:300})),
+ prefs:{theme:0,order:[...pageIds],hidden:[],view:'day',pages:{},columns:2,modules:[...sections],off:[],instances:{},looks:[],motion:true,
+ widgets:{plan:styleDefault(),days:{...styleDefault(),bg:'#30394b',accent:'#ffdb9d'}}}};
 }
-if(typeof module!=='undefined')module.exports={occurs,add,delta,weekDay,monthShift,dayText,itemsOn,packing,remaining,hm,clock,monday,minutes,initial};
+const timerLimit=x=>x.kind==='up'?Infinity:x.kind==='loop'?(x.seconds*x.rounds+x.rest*(x.rounds-1))*1000:(x.seconds+(x.bonus||0))*1000;
+function timerSnapshot(x,now=Date.now(),mono=-1,boot=-1){
+ let used=x.elapsed||0;
+ if(x.since)used+=Math.max(0,(boot>=0&&boot===x.boot&&mono>=x.mono)?mono-x.mono:now-x.since);
+ const total=timerLimit(x),done=used>=total||!!x.finished,running=!!x.since&&!done,up=x.kind==='up',loop=x.kind==='loop';
+ if(done)used=total;
+ const cycle=loop?(x.seconds+x.rest)*1000:total;
+ const round=loop?Math.min(x.rounds,1+Math.floor(used/cycle)):1;
+ const intra=used-(round-1)*cycle;
+ const rest=loop&&round<x.rounds&&intra>=x.seconds*1000;
+ const phaseEnd=up?Infinity:(round-1)*cycle+(rest?cycle:(x.seconds+(x.bonus||0))*1000);
+ const next=now+phaseEnd-used;
+ const phase=up?'正计时':loop?`${rest?'休息':'专注'} ${round}/${x.rounds}`:'倒计时';
+ const time=up?Math.floor(used/1000):Math.max(0,Math.ceil((phaseEnd-used)/1000));
+ const value=up?(time%60)/60:done?1:(rest?intra-x.seconds*1000:intra)/((rest?x.rest:x.seconds+(x.bonus||0))*1000);
+ const focus=loop?(round-1)*x.seconds*1000+Math.min(intra,x.seconds*1000):used;
+ return {running,used,done,up,rest,round,phase,time,next,value,focus,total};
+}
+function freeze(x,elapsed=0){x.since=0;x.elapsed=elapsed;x.mono=0;x.boot=-1}
+function endSession(state,x,done,now=Date.now(),mono=-1,boot=-1){
+ const s=timerSnapshot(x,now,mono,boot);
+ if(x.started && (s.used>=500||done)){
+  const over=done&&x.since?Math.max(0,(x.boot===boot&&boot>=0?mono-x.mono:now-x.since)+(x.elapsed||0)-s.total):0;
+  state.history.unshift({id:x.id,name:x.name,kind:x.kind,start:x.started,end:now-over,ms:s.used,focus:s.focus,done:!!done,round:s.round});
+ }
+ freeze(x);x.started=0;x.bonus=0;x.finished=!!done;
+}
+function migrate(d,now=Date.now()){
+ const defaults=initial(),p=d.prefs;
+ if(d.version!==2) {
+   if(!p.order.includes('home'))p.order.push('home');
+   for(const x of d.timers){
+    x.kind='down';
+    if(x.end>now||x.left){
+      const t=x.end?x.end-now:1000*x.left;
+      x.elapsed=Math.max(0,x.seconds*1000-t);x.started=now-x.elapsed;x.since=x.end?now:0;
+    }else if(x.end)x.finished=true;
+    delete x.left;delete x.end;
+   }
+   d.version=2;
+ }
+ d.history=d.history||[];
+ d.trash=(d.trash||[]).filter(t=>t.at>now-30*86400000);
+ d.prefs={...defaults.prefs,...p};
+ for(let k of ['days','plan']){
+   const a=p.widgets[k];p.widgets[k]={...styleDefault(),...a,pic:a.pic||(a.photo?k:'')};
+ }
+ return d;
+}
+if(typeof module!=='undefined')module.exports={initial,migrate,dayText,targetOf,spanText,timerSnapshot,endSession,occurs,delta,itemsOn,add,monthShift,freeze};
+

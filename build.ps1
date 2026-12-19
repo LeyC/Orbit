@@ -26,7 +26,7 @@ New-Item -ItemType Directory -Path "$build\assets" -Force | Out-Null
 $html = Get-Content -LiteralPath "$source\assets\index.html" -Raw -Encoding UTF8
 $css = Get-Content -LiteralPath "$source\assets\app.css" -Raw -Encoding UTF8
 $html = $html.Replace('<link rel="stylesheet" href="app.css">',"<style>$css</style>")
-foreach ($file in @("model.js","app.js")) {
+foreach ($file in @("model.js","app.js","agenda.js","clocks.js","studio.js","widgets.js","backup.js","init.js")) {
     $js = Get-Content -LiteralPath "$source\assets\$file" -Raw -Encoding UTF8
     $html = $html.Replace(('<script src="' + $file + '"></script>'),"<script>$js</script>")
 }
@@ -56,4 +56,3 @@ try {
 Invoke-CheckedTool "$Jdk\bin\java.exe" @('-jar',"$Tools\lib\apksigner.jar",'verify','--verbose',$Output)
 Invoke-CheckedTool "$Tools\zipalign.exe" @('-c','4',$Output)
 Write-Host "Built $Output"
-

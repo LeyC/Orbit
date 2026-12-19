@@ -30,8 +30,16 @@ final class CalendarRules {
         }
     }
     static String counterText(JSONObject item,LocalDate today) {
-        long n=ChronoUnit.DAYS.between(today,LocalDate.parse(item.optString("date")));
-        return n==0?"就是今天":(n>0?"还有 ":"up".equals(item.optString("mode"))?"已过 ":"已过去 ")+Math.abs(n)+" 天";
+        LocalDate goal=LocalDate.parse(item.optString("date"));
+        boolean up="up".equals(item.optString("mode"));
+        if(!up&&item.optBoolean("annual")&&goal.isBefore(today)){
+            LocalDate next=goal.withYear(today.getYear());
+            goal=next.isBefore(today)?goal.withYear(today.getYear()+1):next;
+        }
+        long n=ChronoUnit.DAYS.between(today,goal);
+        boolean inclusive=item.optBoolean("inclusive");
+        if(n==0&&!(inclusive&&up))return "就是今天";
+        return (n>0?"还有 ":up?(inclusive?"第 ":"已过 "):"已过去 ")+(Math.abs(n)+(inclusive?1:0))+" 天";
     }
     static JSONObject alarm(JSONObject item,String page,String date,long at,String body) throws JSONException {
         return new JSONObject().put("at",at).put("id",item.optString("id")).put("name",item.optString("name"))
@@ -101,4 +109,3 @@ final class CalendarRules {
         return queue;
     }
 }
-

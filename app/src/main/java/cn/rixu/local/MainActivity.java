@@ -22,6 +22,8 @@ public class MainActivity extends Activity {
     private FrameLayout frame;
     private String picking="";
     private boolean ready;
+    private String fileKind="",fileData="";
+    private final Backup.Staged pending=new Backup.Staged();
     private Uri destination;
     private String home="file:///android_asset/index.html";
 
@@ -63,7 +65,7 @@ public class MainActivity extends Activity {
     @Override protected void onNewIntent(Intent intent){super.onNewIntent(intent);setIntent(intent);destination=intent.getData();sync();}
     @Override protected void onResume(){super.onResume();web.onResume();Store.refresh(this,true);sync();}
     @Override protected void onPause(){web.onPause();super.onPause();}
-    @Override protected void onDestroy(){ready=false;frame.removeAllViews();web.destroy();super.onDestroy();}
+    @Override protected void onDestroy(){ready=false;pending.clear();frame.removeAllViews();web.destroy();super.onDestroy();}
     @Override public void onBackPressed(){
         if(ready)web.evaluateJavascript("window.goBack && goBack()",v->{if(!"true".equals(v))moveTaskToBack(true);});
         else super.onBackPressed();
@@ -110,6 +112,20 @@ public class MainActivity extends Activity {
         @JavascriptInterface public String load(){return Store.prefs(ctx).getString("data","");}
         @JavascriptInterface public int revision(){return Store.prefs(ctx).getInt("revision",0);}
         @JavascriptInterface public boolean save(String json,int rev){return Store.save(ctx,json,rev);}
+        @JavascriptInterface public boolean restore(String json,int rev){
+            synchronized(Store.class){
+                SharedPreferences p=Store.prefs(ctx);
+                if(p.getInt("revision",0)!=rev)return false;
+                if(!p.edit().putLong("undoAt",System.currentTimeMillis()).putString("undo",p.getString("data","")).commit())return false;
+                return Store.save(ctx,json,rev);
+            }
+        }
+        @JavascriptInterface public long undoAt(){
+            SharedPreferences p=Store.prefs(ctx);long t=p.getLong("undoAt",0);
+            if(t!=0&&t<System.currentTimeMillis()-604800000L){p.edit().remove("undoAt").remove("undo").apply();return 0;}
+            return t;
+        }
+        @JavascriptInterface public String previous(){return undoAt()>0?Store.prefs(ctx).getString("undo",""):"";}
         @JavascriptInterface public boolean exact(){return Store.exact(ctx);}
         @JavascriptInterface public boolean allowed(){return Store.allowed(ctx);}
         @JavascriptInterface public void check(){Store.refresh(ctx,true);}
@@ -129,32 +145,114 @@ public class MainActivity extends Activity {
                 info("请长按桌面空白处，在小组件中选择日序");
             });
         }
-        @JavascriptInterface public void choose(String kind){
-            if(!"plan".equals(kind)&&!"days".equals(kind))return;
+
+        @JavascriptInterface public long mono(){return SystemClock.elapsedRealtime();}
+        @JavascriptInterface public int boot(){return Live.boot(ctx);}
+        @JavascriptInterface public boolean night(){
+            return (getResources().getConfiguration().uiMode&android.content.res.Configuration.UI_MODE_NIGHT_MASK)==android.content.res.Configuration.UI_MODE_NIGHT_YES;
+        }
+        @JavascriptInterface public String widgetIds(String kind){
+            JSONArray a=new JSONArray();
+            for(int id:Widgets.ids(ctx,"plan".equals(kind)))a.put(id);
+            return a.toString();
+        }
+        @JavascriptInterface public void focusMode(boolean on){
             runOnUiThread(()->{
-                picking=kind;
-                try{startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("image/*").addCategory(Intent.CATEGORY_OPENABLE).putExtra(Intent.EXTRA_LOCAL_ONLY,true),22);}
-                catch(Exception e){info("此设备没有可用的图片选择器");}
+                if(on)getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+                else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+                if(Build.VERSION.SDK_INT>=30){
+                    WindowInsetsController ic=getWindow().getInsetsController();
+                    if(ic==null)return;
+                    ic.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+                    if(on)ic.hide(WindowInsets.Type.systemBars());else ic.show(WindowInsets.Type.systemBars());
+                }else{
+                    View v=getWindow().getDecorView();
+                    int f=View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY|View.SYSTEM_UI_FLAG_FULLSCREEN|View.SYSTEM_UI_FLAG_HIDE_NAVIGATION;
+                    v.setSystemUiVisibility(on?v.getSystemUiVisibility()|f:v.getSystemUiVisibility()&~f);
+                }
             });
         }
-        @JavascriptInterface public String photo(String kind){
-            if(!"plan".equals(kind)&&!"days".equals(kind))return "";
-            try(FileInputStream f=new FileInputStream(Widgets.picture(ctx,kind))){
-                ByteArrayOutputStream stream=new ByteArrayOutputStream();
-                byte[] b=new byte[8192];int n;
-                while((n=f.read(b))!=-1)stream.write(b,0,n);
-                return "data:image/jpeg;base64,"+Base64.encodeToString(stream.toByteArray(),Base64.NO_WRAP);
-            }catch(IOException e){return "";}
+        @JavascriptInterface public void test(){Live.test(ctx);}
+        @JavascriptInterface public String report(){return Live.report(ctx);}
+        @JavascriptInterface public String autoInfo(){
+            SharedPreferences p=Store.prefs(ctx);
+            return p.contains("tree")?p.getString("autoLog","已设置每日备份"):"";
         }
-        @JavascriptInterface public void removePhoto(String kind){
-            if("plan".equals(kind)||"days".equals(kind))Widgets.picture(ctx,kind).delete();
+        @JavascriptInterface public void stopAuto(){Backup.off(ctx);}
+        @JavascriptInterface public void choose(String key){
+            if(!Backup.legal(key)||Backup.file(ctx,key).exists())return;
+            runOnUiThread(()->{
+                picking=key;
+                openFile(new Intent(Intent.ACTION_OPEN_DOCUMENT).setType(Backup.font(key)?"*/*":"image/*").addCategory(Intent.CATEGORY_OPENABLE),22);
+            });
         }
+        @JavascriptInterface public String photo(String key){return Backup.url(ctx,key);}
+        @JavascriptInterface public void exportDoc(String kind,String body){
+            if(!"look".equals(kind)&&!"backup".equals(kind))return;
+            runOnUiThread(()->{
+                fileKind=kind;fileData=body;
+                openFile(new Intent(Intent.ACTION_CREATE_DOCUMENT).setType("application/json").addCategory(Intent.CATEGORY_OPENABLE)
+                    .putExtra(Intent.EXTRA_TITLE,"Rixu-"+kind+"-"+java.time.LocalDate.now()+".json"),23);
+            });
+        }
+        @JavascriptInterface public void importDoc(String kind){
+            if(!"look".equals(kind)&&!"backup".equals(kind))return;
+            runOnUiThread(()->{
+                fileKind=kind;
+                openFile(new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*").addCategory(Intent.CATEGORY_OPENABLE),24);
+            });
+        }
+        @JavascriptInterface public void autoDir(){
+            runOnUiThread(()->openFile(new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_WRITE_URI_PERMISSION|Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION),25));
+        }
+        @JavascriptInterface public String pendingImport(){return pending.meta;}
+        @JavascriptInterface public boolean acceptFiles(String map){return pending.apply(ctx,map);}
+        @JavascriptInterface public void discard(){pending.clear();}
+    }
+    private void openFile(Intent intent,int code){
+        try{startActivityForResult(intent.putExtra(Intent.EXTRA_LOCAL_ONLY,true),code);}
+        catch(Exception e){info("请先启用系统文件选择器");}
+    }
+    private void notifyWeb(String function){
+        runOnUiThread(()->{if(ready)web.evaluateJavascript(function,null);});
     }
     @Override protected void onActivityResult(int code,int result,Intent data){
         super.onActivityResult(code,result,data);
-        if(code!=22||result!=RESULT_OK||data==null||data.getData()==null||picking.isEmpty())return;
-        String key=picking;picking="";
+        if(result!=RESULT_OK||data==null||data.getData()==null)return;
         Uri uri=data.getData();
+        if(code==23||code==24||code==25){
+            String kind=fileKind,body=fileData;fileData="";
+            new Thread(()->{
+                try{
+                    if(code==23){
+                        Backup.write(this,uri,kind,body);
+                        runOnUiThread(()->info("已导出到所选位置"));
+                    }else if(code==24){
+                        pending.parse(this,uri,kind);
+                        notifyWeb("reviewImport()");
+                    }else{
+                        int flags=data.getFlags()&(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+                        getContentResolver().takePersistableUriPermission(uri,flags);
+                        Store.prefs(this).edit().putString("tree",uri.toString()).putString("autoLog","正在创建首次备份").commit();
+                        Backup.schedule(this);Backup.automatic(this);notifyWeb("refreshStorage()");
+                    }
+                }catch(Exception | OutOfMemoryError ex){runOnUiThread(()->info(code==24?"读取失败，请检查备份类型和文件大小":"写入失败，请检查目录权限和可用空间"));}
+            }).start();return;
+        }
+        if(code!=22||!Backup.legal(picking))return;
+        String key=picking;picking="";
+        if(Backup.font(key)){
+            new Thread(()->{
+                try{
+                    byte[] b=Backup.read(getContentResolver().openInputStream(uri),16*1024*1024);
+                    File temp=File.createTempFile("font-",null,getCacheDir());
+                    try(FileOutputStream out=new FileOutputStream(temp)){out.write(b);}
+                    Typeface.createFromFile(temp);
+                    if(!temp.renameTo(Backup.file(this,key)))throw new IOException();
+                    notifyWeb("photoReady('"+key+"')");
+                }catch(Exception e){runOnUiThread(()->info("请选择 16 MB 内有效的 TTF 或 OTF 字体"));}
+            }).start();return;
+        }
         new Thread(()->{
             try{
                 ContentResolver resolver=getContentResolver();
@@ -178,9 +276,10 @@ public class MainActivity extends Activity {
                 Bitmap resultBmp=Bitmap.createBitmap(src,0,0,src.getWidth(),src.getHeight(),mat,true);
                 File temp=new File(getCacheDir(),key+".jpg");
                 try(FileOutputStream f=new FileOutputStream(temp)){if(!resultBmp.compress(Bitmap.CompressFormat.JPEG,86,f))throw new IOException();}
-                if(!temp.renameTo(Widgets.picture(this,key)))throw new IOException();
+                if(!temp.renameTo(Backup.file(this,key)))throw new IOException();
                 runOnUiThread(()->{if(ready)web.evaluateJavascript("window.photoReady && photoReady('"+key+"')",null);});
-            }catch(Exception e){runOnUiThread(()->info("图片读取失败，请换一张本地照片"));}
+            }catch(Exception | OutOfMemoryError e){runOnUiThread(()->info("图片读取失败，请换一张本地照片"));}
         }).start();
     }
 }
+

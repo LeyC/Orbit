@@ -5,6 +5,13 @@ import android.content.*;
 public class Wake extends BroadcastReceiver {
     @Override public void onReceive(Context c,Intent intent){
         String a=intent.getAction();
+        if("cn.rixu.CONTROL".equals(a)){Store.control(c,intent.getStringExtra("id"),intent.getStringExtra("op"));return;}
+        if("cn.rixu.PROBE".equals(a)){Live.probe(c);return;}
+        if("cn.rixu.BACKUP".equals(a)){
+            PendingResult result=goAsync();
+            new Thread(()->{try{Backup.automatic(c);}finally{result.finish();}}).start();return;
+        }
+        if(Intent.ACTION_BOOT_COMPLETED.equals(a)||Intent.ACTION_MY_PACKAGE_REPLACED.equals(a))Backup.schedule(c);
         if("cn.rixu.CHECK".equals(a))Store.toggle(c,intent.getStringExtra("id"),intent.getStringExtra("day"));
         else if("cn.rixu.PAGE".equals(a))Widgets.turn(c,intent.getIntExtra("widget",-1),intent.getBooleanExtra("plan",true));
         else Store.refresh(c,!Intent.ACTION_TIMEZONE_CHANGED.equals(a));

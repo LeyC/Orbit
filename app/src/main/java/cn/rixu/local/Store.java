@@ -52,6 +52,20 @@ final class Store {
     static synchronized void refresh(Context c,boolean deliver){
         try{update(c,data(c),false,deliver);}catch(Exception e){Log.e("rixu","Refresh",e);}
     }
+    static synchronized void control(Context c,String id,String op){
+        try{
+            JSONObject d=data(c);JSONArray list=d.getJSONArray("timers");
+            long now=System.currentTimeMillis(),mono=android.os.SystemClock.elapsedRealtime();
+            int boot=Live.boot(c);
+            for(int i=0;i<list.length();i++){
+                JSONObject x=list.getJSONObject(i);
+                if(x.optString("id").equals(id)){
+                    if(new Session(x,now,mono,boot).control(d,x,op,mono,boot))update(c,d,true,true);
+                    break;
+                }
+            }
+        }catch(Exception e){Log.e("rixu","Timer",e);}
+    }
     static synchronized void toggle(Context c,String id,String day){
         if(!LocalDate.now().toString().equals(day)){Widgets.refreshAll(c);return;}
         try{
@@ -76,14 +90,30 @@ final class Store {
         JSONArray old=new JSONArray(p.getString("queue","[]"));
         ZoneId zone=ZoneId.systemDefault();
         JSONArray queue=CalendarRules.upcoming(db,now,zone);
+        long mono=android.os.SystemClock.elapsedRealtime();int boot=Live.boot(c);
+        if(Session.schedule(db,queue,now,mono,boot))changed=true;
         SharedPreferences.Editor edit=p.edit().putString("queue",queue.toString());
         if(changed)edit.putString("data",db.toString()).putInt("revision",p.getInt("revision",0)+1);
         if(!edit.commit())return false;
+        try{Live.render(c,db,now,mono,boot);}catch(Exception e){Log.w("rixu","Progress",e);}
         if(deliver)for(int i=0;i<old.length();i++){
             JSONObject a=old.optJSONObject(i);
             long late=now-a.optLong("at");
             if(late>=0&&late<86400000L){
-                try{show(c,a);}catch(RuntimeException ex){Log.w("rixu","Notification",ex);}
+                try{
+                    // An idle device can deliver an alarm after several loop boundaries.
+                    if("timer".equals(a.optString("page"))&&late>=1000){
+                        JSONArray clocks=db.optJSONArray("timers");
+                        if(clocks!=null)for(int k=0;k<clocks.length();k++){
+                            JSONObject x=clocks.getJSONObject(k);
+                            if(x.optString("id").equals(a.optString("id"))&&"loop".equals(x.optString("kind"))){
+                                if(x.optBoolean("finished"))a.put("body","全部循环已完成");
+                                else if(x.optLong("since")>0)a.put("body","当前 · "+new Session(x,now,mono,boot).label);
+                            }
+                        }
+                    }
+                    show(c,a);
+                }catch(RuntimeException ex){Log.w("rixu","Notification",ex);}
             }
         }
         long next=Long.MAX_VALUE;
