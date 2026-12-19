@@ -1,0 +1,222 @@
+[
+  {
+    "version": "1.0.0",
+    "code": 1,
+    "summary": "日序初版，整合日历、计时与计日",
+    "zip": "Rixu-source.zip",
+    "sha256": "6f214b50fe56d4e44895d85e7114feabd2423b8002323d5641fa82195cd193b7",
+    "apk": "Rixu-1.0.apk",
+    "apkSha256": "3c21b460a6db70021c27c4e5e681a145e726d47abf57a295c3198478a76d6102",
+    "count": 25
+  },
+  {
+    "version": "2.0.0",
+    "code": 2,
+    "summary": "新增首页，支持从旧版迁移数据",
+    "zip": "Rixu-2.0-source.zip",
+    "sha256": "b3d1bc86d57b26b211ac11cf48b2672205e681db6a17a3ffcdb9322052964cfb",
+    "apk": "Rixu-2.0.apk",
+    "apkSha256": "f3fa6ae66d75a3651f7007159a65395fb8f53846f67baf2619e92acccdfd2134",
+    "count": 36
+  },
+  {
+    "version": "3.0.0",
+    "code": 3,
+    "summary": "组合首页、桌面小组件与离线备份",
+    "zip": "Rixu-3.0-source.zip",
+    "sha256": "df4fd01d03a585898b7d9fed27f0cb098272074c1981742adc95edc2351b8f99",
+    "apk": "Rixu-3.0.apk",
+    "apkSha256": "80c4b77c2fff97293803200b29d4d64e01b4d5dd7247ee0c608eefc91611cf4d",
+    "count": 42
+  },
+  {
+    "version": "3.0.1",
+    "code": 4,
+    "summary": "修复弹窗显示和编辑器切换",
+    "zip": "Rixu-3.0.1-source.zip",
+    "sha256": "a814c78c5e998612fc65e4320e594d225547d7740470c3a68198778ecdb3e6bb",
+    "apk": "Rixu-3.0.1.apk",
+    "apkSha256": "11deb08ced0acbef955573eb8d515d5fc66c1e8adc8117e0ec438cd82782c558",
+    "count": 43
+  },
+  {
+    "version": "3.0.2",
+    "code": 5,
+    "summary": "支持滑动切页与日历日期切换",
+    "zip": "Rixu-3.0.2-source.zip",
+    "sha256": "a80d2c7a1ac042a1cbe8edf9b161e4ce9c26eeb699f3df3d41ae8ac924049ea6",
+    "apk": "Rixu-3.0.2.apk",
+    "apkSha256": "7fca19528b2205b75f0b6b9802667a5f4ca5e674b12450dc9d562b883b76d94a",
+    "count": 44
+  },
+  {
+    "version": "3.0.3",
+    "code": 6,
+    "summary": "减少桌面小组件编辑时的卡顿",
+    "zip": "Rixu-3.0.3-source.zip",
+    "sha256": "26df352348ba9748c7c4d71d0ab771b207268ad006efc3ac9c55431c72e49524",
+    "apk": "Rixu-3.0.3.apk",
+    "apkSha256": "9032be7cf46d36709af2f6501415988f1c2e03a6604932c202e3caa20aa5198a",
+    "count": 45
+  },
+  {
+    "version": "3.0.4",
+    "code": 7,
+    "summary": "日序更名为星回，沿用包名与备份格式",
+    "zip": "Xinghui-3.0.4-source.zip",
+    "sha256": "d668fc4eade0356c9b9c7d665d558250c6a5fc8e4f307c2c619e091599af99b0",
+    "apk": "Xinghui-3.0.4.apk",
+    "apkSha256": "d1cb4fb08f90cc846969e64276f70186243a55f1b77b91120865d4d0d7b75afc",
+    "count": 52
+  },
+  {
+    "version": "3.1.0",
+    "code": 8,
+    "summary": "新增日历、计时和计日搜索",
+    "zip": "Xinghui-3.1.0-source.zip",
+    "sha256": "0600c889a240089795bcc2c56f5a53bd67c24d05eaec8d648f7b58f127928c7b",
+    "apk": "Xinghui-3.1.0.apk",
+    "apkSha256": "7a29d4f1cf858affcfae0877d482d8aedc1c750f6fd9b44014bca5c57e4f06ea",
+    "count": 64
+  },
+  {
+    "version": "3.1.1",
+    "code": 9,
+    "summary": "下拉浏览古文与交互调整",
+    "zip": "Xinghui-3.1.1-source.zip",
+    "sha256": "cb8319390a798482764bce1a5cf0c371d80179f77b91caeb6df502a84361ded8",
+    "apk": "Xinghui-3.1.1.apk",
+    "apkSha256": "fe531263919c763fac6850b3a8f8f32ef3d531eabd0bdc32ef86941271706b4a",
+    "count": 66
+  },
+  {
+    "version": "3.2.0",
+    "code": 10,
+    "summary": "到点提醒与铃声",
+    "zip": "Xinghui-3.2.0-source.zip",
+    "sha256": "7250308d085d7551c75f2a3a2ed66499739da3e413283e5fa779571d548c195c",
+    "apk": "Xinghui-3.2.0.apk",
+    "apkSha256": "4d0792c2ea7d76f5c5105fb05e5f492f44d6fb05297edd547aebbb01bf721483",
+    "count": 75
+  },
+  {
+    "version": "3.3.0",
+    "code": 11,
+    "summary": "首页和日期选择器调整",
+    "zip": "Xinghui-3.3.0-source.zip",
+    "sha256": "cf146288cd2161a1dacd967ea4c992f5db6c606976755aeb252719adfa3a900a",
+    "apk": "Xinghui-3.3.0.apk",
+    "apkSha256": "9a9a354864f1980928dd7b27516e81b47774257af0df0f95649a1a9ef081e0c5",
+    "count": 77
+  },
+  {
+    "version": "3.3.1",
+    "code": 12,
+    "summary": "修复计时提醒",
+    "zip": "Xinghui-3.3.1-source.zip",
+    "sha256": "6f81d44cb4243eb1177b62f539234b198ae0adf40688974fcabe0bd6c2d8cc04",
+    "apk": "Xinghui-3.3.1.apk",
+    "apkSha256": "dec7f73625d72d12a9204eb791554e930ab1de1e10c20586853aa5faf5ef4fe7",
+    "count": 81
+  },
+  {
+    "version": "3.3.2",
+    "code": 13,
+    "summary": "计时与选择面板更新",
+    "zip": "Xinghui-3.3.2-source.zip",
+    "sha256": "e8013d1ee1dc020e4df78f038b69f204b02c3ab5db606713c53473cb89484064",
+    "apk": "Xinghui-3.3.2.apk",
+    "apkSha256": "315ad8db0da8f58655a614c0d1b1491f466f861042f51501a6dd9cd0b6adb227",
+    "count": 91
+  },
+  {
+    "version": "3.3.3",
+    "code": 14,
+    "summary": "稍后提醒与锁屏计时",
+    "zip": "Xinghui-3.3.3-source.zip",
+    "sha256": "e5ccc77786bf36b0376a9be1ce08929c3a8678680e93c81175ec494511430522",
+    "apk": "Xinghui-3.3.3.apk",
+    "apkSha256": "7db06f46477d1943bb48becc2b4029e4e5491c977987f40545386f3130c79b95",
+    "count": 95
+  },
+  {
+    "version": "3.4.0",
+    "code": 15,
+    "summary": "支持多个临时计时和自定义结束界面",
+    "zip": "Xinghui-3.4.0-source.zip",
+    "sha256": "9c3a4d0d01e19a55c6737690d6fd0ca8fb4c1d01eaffded692539958793cdf1a",
+    "apk": "Xinghui-3.4.0.apk",
+    "apkSha256": "08481014fbcf265e87ccc6f1555e0d43fe805651be08c2b419db3032ffe43729",
+    "count": 101
+  },
+  {
+    "version": "3.4.1",
+    "code": 16,
+    "summary": "修复临时计时提醒入口",
+    "zip": "Xinghui-3.4.1-source.zip",
+    "sha256": "d4c81277f21cf1611ff971b41845a2a57290fb44a005cd85a3cb55751a8fbb7d",
+    "apk": "Xinghui-3.4.1.apk",
+    "apkSha256": "be74f79ae675b7c493505804c9b8c52856769a8354e2fc4ebda9d7a9ddfa473b",
+    "count": 102
+  },
+  {
+    "version": "3.4.2",
+    "code": 17,
+    "summary": "改善弹窗和设置页流畅度",
+    "zip": "Xinghui-3.4.2-source.zip",
+    "sha256": "4513b0a64ed768408f96c9839cb686ed7a021a79c8bd53043154fe5ff6388e7d",
+    "apk": "Xinghui-3.4.2.apk",
+    "apkSha256": "a854b95d87d0842c4471e7e2577805ad876d102ec8a1bde9ab54e54fe1c7673a",
+    "count": 103
+  },
+  {
+    "version": "3.4.3",
+    "code": 18,
+    "summary": "弹窗关闭手势与计时结束提醒",
+    "zip": "Xinghui-3.4.3-source.zip",
+    "sha256": "053980b46a1aa7d5270755510ca7c3bcbe200b20786fae166d65e0deb4393398",
+    "apk": "Xinghui-3.4.3.apk",
+    "apkSha256": "1b6eb76c64703310a00a98581c1ae9c12a2a8992d1e6c285467efb671e004435",
+    "count": 111
+  },
+  {
+    "version": "3.5.0",
+    "code": 19,
+    "summary": "按日程日导航和扩展分类",
+    "zip": "Xinghui-3.5.0-source.zip",
+    "sha256": "0e5176f05b5ed3162dcc8968dda3ff826b3dc66f324b4aaf511efaa44d22a361",
+    "apk": "Xinghui-3.5.0.apk",
+    "apkSha256": "f6f504c8746d0285ab45e8252077faf2b5efb5207ade3ba571218a2d11cbb242",
+    "count": 112
+  },
+  {
+    "version": "3.5.1",
+    "code": 20,
+    "summary": "桌面预览示例日程与双语古文",
+    "zip": "Xinghui-3.5.1-source.zip",
+    "sha256": "e7c72ca90572c0db9545bbce45520c4f3f59b2a44e5462a2fb21a56d02c406f9",
+    "apk": "Xinghui-3.5.1.apk",
+    "apkSha256": "6d6d9e6454a808aa0ccc40006a4eb3f7a1ac2ca505bef9816c49a8f7cc9712e9",
+    "count": 113
+  },
+  {
+    "version": "3.6.0",
+    "code": 21,
+    "summary": "七种界面语言与窄屏显示",
+    "zip": "Xinghui-3.6.0-source.zip",
+    "sha256": "1c591374cd4f15a6c0b91a6a190524921e08732cbaa252d94a29f0166a31aee8",
+    "apk": "Xinghui-3.6.0.apk",
+    "apkSha256": "bb99ccf38732f0cda84242d6644d78369e87c9ab05a5207b349558d7c9fabf4a",
+    "count": 124
+  },
+  {
+    "version": "4.0.0",
+    "code": 22,
+    "summary": "Orbit 英文名称、日程编辑和提醒处理",
+    "zip": "Xinghui-4.0.0-source.zip",
+    "sha256": "a693d6f76237c781fc195acc11ffcf005ecf32ac202edfefb1c575d12b59599d",
+    "apk": "Xinghui-4.0.0.apk",
+    "apkSha256": "79e16fbf5494dbd0e5f1dc2b776072b75426b44c75df4c64257f17d79131d3f0",
+    "count": 127
+  }
+]
