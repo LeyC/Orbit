@@ -26,7 +26,7 @@ New-Item -ItemType Directory -Path "$build\assets" -Force | Out-Null
 $html = Get-Content -LiteralPath "$source\assets\index.html" -Raw -Encoding UTF8
 $css = Get-Content -LiteralPath "$source\assets\app.css" -Raw -Encoding UTF8
 $html = $html.Replace('<link rel="stylesheet" href="app.css">',"<style>$css</style>")
-foreach ($file in @("model.js","lang.js","smart.js","app.js","motion.js","actions.js","home.js","agenda.js","clocks.js","studio.js","widgets.js","backup.js","safety.js","init.js")) {
+foreach ($file in @("model.js","lang.js","smart.js","app.js","motion.js","actions.js","home.js","agenda.js","clocks.js","studio.js","widgets.js","backup.js","safety.js","tools.js","init.js")) {
     $js = Get-Content -LiteralPath "$source\assets\$file" -Raw -Encoding UTF8
     $html = $html.Replace(('<script src="' + $file + '"></script>'),"<script>$js</script>")
 }
@@ -36,7 +36,10 @@ $files = @(Get-ChildItem "$source\java","$build\gen" -Filter "*.java" -Recurse |
 Invoke-CheckedTool "$Jdk\bin\javac.exe" (@('-encoding','UTF-8','-source','8','-target','8','-bootclasspath',"$AndroidJar;$Tools\core-lambda-stubs.jar",'-d',"$build\classes")+$files)
 Invoke-CheckedTool "$Jdk\bin\jar.exe" @('cf',"$build\classes.jar",'-C',"$build\classes",'.')
 Invoke-CheckedTool "$Jdk\bin\java.exe" @('-cp',"$Tools\lib\d8.jar",'com.android.tools.r8.D8','--release','--min-api','26','--lib',$AndroidJar,'--output',"$build\dex","$build\classes.jar")
-Invoke-CheckedTool "$Jdk\bin\jar.exe" @('uf',"$build\base.apk",'-C',"$build\dex",'classes.dex')
+$apk = [System.IO.Compression.ZipFile]::Open("$build\base.apk",[System.IO.Compression.ZipArchiveMode]::Update)
+try {
+    [void][System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile($apk,"$build\dex\classes.dex",'classes.dex')
+} finally { $apk.Dispose() }
 Invoke-CheckedTool "$Tools\zipalign.exe" @('-f','4',"$build\base.apk","$build\aligned.apk")
 $key = Join-Path $SigningFolder "rixu.p12"
 $secret = Join-Path $SigningFolder "password.dpapi"

@@ -2,6 +2,7 @@
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const icons={
+ search:'M20.5 20.5 16 16M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 0 1 15 0Z',
  plan:'M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2ZM8 3v4m8-4v4M3 10h18M8 15h2m4 0h2',
  timer:'M9 2h6m-3 0v3m6 2 2-2M12 9v5l3 1M20 13a8 8 0 1 1-16 0 8 8 0 0 1 16 0',
  days:'M12 21 4.1 13.3C-1 8.2 5.4 1 10.5 5.1L12 6.6l1.5-1.5c5.1-4.1 11.5 3.1 6.4 8.2Z',
@@ -103,6 +104,7 @@ function goBack(){
 }
 document.addEventListener('keydown',e=>{if(e.key==='Escape')goBack()});
 function go(p){
+ cancelCardTap();
  if(rescue||failedWrite)return;
  if(isShown($('question')))dismissPrompt();
  if(pg!==p)groupFilter='';
@@ -129,10 +131,10 @@ function resumeApp(page='',day='',id=''){
  if(rescue){recoveryPage();return}
  syncClock();
  if(N&&rev!==N.revision()&&!read())return;
- if(page==='stop'){
+ if(page==='stop'||page==='edit'){
   const x=byID(db.timers,id);
   go('timer');
-  if(x&&x.started&&String(x.started)===day)finish(id);
+  if(x&&x.started&&String(x.started)===day){if(page==='edit')timerForm(id);else finish(id)}
   else toast(ui('本次计时已经结束',"This session has ended"));
  }else if(page&&pageIds.includes(page)){
   go(page);

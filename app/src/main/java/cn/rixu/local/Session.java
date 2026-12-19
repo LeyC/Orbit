@@ -48,7 +48,6 @@ final class Session {
         if(done||"STOP".equals(action))finish(data,x);
         else if("PAUSE".equals(action)&&running)x.put("since",0).put("elapsed",used).put("boot",-1);
         else if("RESUME".equals(action)&&!running)x.put("since",now).put("mono",mono).put("boot",boot);
-        else if("ADD".equals(action)&&!up&&!loop)x.put("bonus",x.optLong("bonus")+60);
         else return false;
         return true;
     }

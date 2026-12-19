@@ -114,6 +114,135 @@ abstract class Widgets extends AppWidgetProvider {
         });
         return items;
     }
+
+    // Draw on the same bitmap as the data. RemoteViews hit targets still
+    // correspond to a cell, regardless of the artwork or density.
+    static void decorate(Canvas cv,String skin,int w,int h,int header,int accent,int fg){
+        Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);
+        switch(skin){
+            case "timeline":
+                p.setStyle(Paint.Style.STROKE);p.setColor(alpha(accent,12));p.setStrokeWidth(1.4f);
+                for(int i=0;i<2;i++)cv.drawCircle(w*.77f,-h*.24f,64+12*i,p);
+                break;
+            case "orbit":
+                p.setColor(0x8cfdebbe);
+                for(int j=0;j<Math.max(4,w*h/3000);j++)cv.drawCircle((17+j*103)%w,(j*37+9)%h,j%4==0?1.5f:.8f,p);
+                p.setStyle(Paint.Style.STROKE);p.setColor(alpha(accent,26));cv.save();
+                cv.rotate(-25,w*.84f,h*.25f);
+                cv.drawOval(new RectF(w*.49f,-h*.36f,w*1.19f,h*.88f),p);cv.restore();break;
+            case "paper":
+                p.setColor(0x09845425);for(int x=0;x<w;x+=8)cv.drawLine(x,0,x,h,p);break;
+            case "hill":
+                p.setColor(0xc9ffb96d);cv.drawCircle(w*.86f,h*.38f,Math.min(16,w*.10f),p);
+                p.setColor(0x6572b29e);cv.save();cv.rotate(7,w*.25f,h*1.11f);
+                cv.drawOval(new RectF(-w*.25f,h*.75f,w*.75f,h*1.46f),p);cv.restore();
+                p.setColor(0x66326f66);cv.save();cv.rotate(-11,w*.81f,h*1.09f);
+                cv.drawOval(new RectF(w*.29f,h*.77f,w*1.35f,h*1.42f),p);cv.restore();break;
+            case "ticket":
+                if(header>0){
+                    p.setColor(alpha(fg,45));
+                    for(int i=14;i<w*.37f;i+=11){
+                        cv.drawRect(i,h-18,i+1,h-9,p);
+                        cv.drawRect(i+3,h-18,i+6,h-9,p);
+                        cv.drawRect(i+8,h-18,i+10,h-9,p);
+                    }
+                }
+                break;
+            case "matrix":
+                p.setColor(alpha(accent,10));cv.drawRect(0,0,w,header,p);break;
+        }
+    }
+    static float fit(TextPaint p,String t,float max,float preferred){
+        p.setTextSize(preferred);
+        return Math.min(preferred,Math.max(8f,preferred*max/Math.max(1,p.measureText(t))));
+    }
+    static void item(Canvas cv,TextPaint p,String skin,String align,float w,float h,boolean tiles,boolean single,
+            int n,String name,String value,boolean done,int fg,int accent,int size,boolean plan){
+        final float y=h*.5f;
+        int tint=done?alpha(fg,60):fg;
+        boolean air=skin.equals("air"),orbit=skin.equals("orbit"),paper=skin.equals("paper"),
+            ticket=skin.equals("ticket"),plum=skin.equals("capsule"),track=skin.equals("timeline"),matrix=skin.equals("matrix");
+        Paint pen=new Paint(Paint.ANTI_ALIAS_FLAG);pen.setColor(alpha(accent,30));
+        float left=Math.min(w*.08f,13f),right=w-left;
+        if(air){
+            p.setShadowLayer(3,0,1,0xb5102139);
+            if(tiles)cv.drawLine(w-1,8,w-1,h-8,pen);
+        }else if(orbit||plum){
+            float inset=plum?7:4;
+            RectF r=new RectF(inset,2,w-inset,h-2);
+            pen.setColor(plum?0xbcffffff:0x10ffffff);cv.drawRoundRect(r,14,14,pen);
+            if(orbit){pen.setStyle(Paint.Style.STROKE);pen.setColor(0x26ffffff);cv.drawRoundRect(r,14,14,pen);}
+            left+=4;right-=4;
+        }else if(paper||matrix){
+            if(matrix)pen.setPathEffect(new DashPathEffect(new float[]{3,3},0));
+            cv.drawLine(0,h-1,w,h-1,pen);
+            if(!tiles&&paper){
+                cv.drawLine(23,0,23,h,pen);pen.setColor(0x80b5a791);cv.drawCircle(12,y,4,pen);left=33;
+            }else if(!tiles){
+                line(cv,p,String.format(Locale.ROOT,"%02d",n+1),left,y,23,alpha(accent,70),11,"left");left+=25;
+            }
+        }else if(track&&!tiles){
+            cv.drawLine(16,0,16,h,pen);pen.setColor(alpha(accent,done?40:100));cv.drawCircle(16,y,3.5f,pen);left=31;
+        }
+        float usable=right-left;
+        if(single&&w>95){
+            String number=value,before="",after="";
+            if(!plan){
+                java.util.regex.Matcher digits=java.util.regex.Pattern.compile("[0-9]+").matcher(value);
+                if(digits.find()){
+                    number=digits.group();
+                    before=value.substring(0,digits.start()).trim();
+                    after=value.substring(digits.end()).trim();
+                }
+            }
+            boolean stub=ticket&&w>=200,hill=skin.equals("hill");
+            float fs=Math.min(size,h*.32f);
+            float fsBig=Math.min(h*.46f,fs*(stub?1.8f:2.2f)),base=y-(hill?h*.065f:0);
+            float valueY=base+(hill?-1:1)*fs*.74f;
+            float nameY=base+(hill?1:-1)*fsBig*.63f;
+            if(stub){
+                float split=w*.57f;
+                pen.setColor(alpha(accent,37));pen.setStrokeWidth(2);
+                for(int i=3;i<h-3;i+=9)cv.drawLine(split,i,split,i+4,pen);
+                p.setStrikeThruText(done);line(cv,p,name,left,y,split-left-9,tint,fs,align);p.setStrikeThruText(false);
+                left=split+5;right=w-5;usable=right-left;valueY=y;align="center";
+            }else{
+                p.setStrikeThruText(done);line(cv,p,name,left,nameY,usable,tint,fs,align);p.setStrikeThruText(false);
+            }
+            p.setTextSize(fsBig);float numWidth=p.measureText(number);
+            float unitSz=Math.min(14,fs*.85f);
+            p.setTextSize(unitSz);float pre=before.isEmpty()?0:4+p.measureText(before),post=after.isEmpty()?0:4+p.measureText(after);
+            float factor=Math.min(1f,usable/Math.max(1f,pre+numWidth+post));
+            float block=(pre+numWidth+post)*factor;
+            float start="right".equals(align)?right-block:"center".equals(align)?left+(usable-block)/2:left;
+            float subY=valueY+fsBig*factor*.13f;
+            line(cv,p,before,start,subY,pre*factor,accent,unitSz*factor,"left");
+            line(cv,p,number,start+pre*factor,valueY,numWidth*factor+1,accent,fsBig*factor,"left");
+            line(cv,p,after,start+(pre+numWidth)*factor,subY,post*factor,accent,unitSz*factor,"right");
+        }else if(tiles){
+            float fs=Math.min(size,Math.min(h/2.55f,w<95?13:26));
+            p.setStrikeThruText(done);
+            line(cv,p,name,left,y-(value.isEmpty()?0:fs*.66f),usable,tint,fs,align);
+            p.setStrikeThruText(false);
+            line(cv,p,value,left,y+fs*.66f,usable,accent,fit(p,value,usable,fs),align);
+        }else{
+            p.setTextSize(size-1);
+            float space=value.isEmpty()?0:Math.min(usable*.56f,p.measureText(value)+(track?15:4));
+            if(track&&space>0){
+                pen.setColor(alpha(accent,11));
+                cv.drawRoundRect(new RectF(right-space,y-size*.75f,right,y+size*.75f),7,7,pen);
+            }
+            float extra=plum&&space>0?15:6;
+            if(plum&&space>0){
+                pen.setColor(alpha(accent,28));pen.setStrokeWidth(2);cv.drawLine(left+space+5,y-8,left+space+5,y+8,pen);
+            }
+            p.setStrikeThruText(done);
+            line(cv,p,name,plum&&space>0?left+space+extra:left,y,usable-space-extra,tint,size,"left");
+            p.setStrikeThruText(false);
+            line(cv,p,value,plum?left:right-space,y,space,accent,fit(p,value,space-2,size-1),track?"center":plum?"left":"right");
+        }
+        p.clearShadowLayer();
+    }
     static void render(Context c,int id,boolean plan){
         try{
             AppWidgetManager manager=AppWidgetManager.getInstance(c);
@@ -149,10 +278,13 @@ abstract class Widgets extends AppWidgetProvider {
             LocalDate today=LocalDate.now();String day=today.toString();
             ArrayList<JSONObject> items=visible(db,s,plan,today);
             int header=s.optBoolean("showTitle",true)&&w>=160&&h>=100?36:0;
-            boolean grid="grid".equals(layout),horiz="horizontal".equals(layout);
+            String skin=s.optString("skin","plain");
+            boolean grid="grid".equals(layout),horiz="horizontal".equals(layout),single="single".equals(layout);
+            decorate(cv,skin,w,h,header,accent,fg);
             int cols=(horiz||grid)?Math.max(1,Math.min(grid?2:4,w/95)):1;
-            boolean tiles=grid||horiz||w<190||!"left".equals(align);
-            int rows=horiz?1:Math.max(1,(h-header)/Math.max(tiles?52:35,tiles?size*2+18:size+14));
+            boolean tiles=single||grid||horiz||w<190||!"left".equals(align);
+            int pitch=tiles?Math.max(52,size*2+18):"matrix".equals(skin)?Math.max(26,size+10):Math.max(35,size+14);
+            int rows=(horiz||single)?1:Math.max(1,(h-header)/pitch);
             int capacity=rows*cols,pages=Math.max(1,(items.size()+capacity-1)/capacity);
             int pos=Store.prefs(c).getInt("p"+id,0)%pages;
             String title=plan?Lang.text(c,"今日待办","Tasks"):Lang.text(c,"我的计日","My dates"),date=today.getMonthValue()+" / "+today.getDayOfMonth();
@@ -169,7 +301,7 @@ abstract class Widgets extends AppWidgetProvider {
             v.setContentDescription(R.id.title,title);v.setContentDescription(R.id.page,Lang.text(c,"下一页","Next page"));v.setContentDescription(R.id.next,Lang.text(c,"下一页","Next page"));
             if(header>0){
                 paint.setFakeBoldText(true);
-                line(cv,paint,title+(w>220&&(custom.length()<6||w>320)?"   "+date:""),13,20,w-75,fg,14,"left");
+                line(cv,paint,("ticket".equals(skin)?"▥  ":"")+title+(w>220&&(custom.length()<6||w>320)?"   "+date:""),13,20,w-75,fg,14,"left");
                 paint.setFakeBoldText(false);
                 line(cv,paint,pageText,w-64,20,51,accent,13,"right");
             }else if(pages>1)line(cv,paint,"›",w-23,h/2f,20,accent,19,"center");
@@ -185,24 +317,11 @@ abstract class Widgets extends AppWidgetProvider {
                         JSONObject x=items.get(idx);
                         boolean done=plan&&CalendarRules.contains(x.optJSONArray("done"),day);
                         String name=(plan?(done?"✓  ":"○  "):"")+x.optString("name"),value=plan?x.optString("start"):Lang.detail(c,CalendarRules.counterText(x,today));
-                        float pad=Math.min(cw*.08f,13),left=col*cw+pad,y=header+rh*(r+.5f);
-                        float usable=cw-2*pad-(col==cols-1&&header==0&&pages>1?16:0);
-                        int tint=done?alpha(fg,60):fg;
-                        if(tiles){
-                            float fontSize=Math.min(size,rh/2.5f);
-                            paint.setStrikeThruText(done);
-                            line(cv,paint,name,left,y-(value.isEmpty()?0:fontSize*.65f),usable,tint,fontSize,align);
-                            paint.setStrikeThruText(false);
-                            float sub=Math.min(fontSize,Math.max(8,usable/Math.max(1,value.length())*1.1f));
-                            line(cv,paint,value,left,y+fontSize*.65f,usable,accent,sub,align);
-                        }else{
-                            paint.setTextSize(size-1);
-                            float right=value.isEmpty()?0:Math.min(usable*.61f,paint.measureText(value)+3);
-                            paint.setStrikeThruText(done);
-                            line(cv,paint,name,left,y,usable-right-7,tint,size,"left");
-                            paint.setStrikeThruText(false);
-                            line(cv,paint,value,left+usable-right,y,right,accent,size-1,"right");
-                        }
+                        float width=cw-(col==cols-1&&header==0&&pages>1?Math.min(20,cw*.26f):0);
+                        if(single&&plan&&value.isEmpty())value=Lang.text(c,"待办","Task");
+                        cv.save();cv.translate(col*cw,header+rh*r);cv.clipRect(0,0,width,rh);
+                        item(cv,paint,skin,align,width,rh,tiles,single,idx,name,value,done,fg,accent,size,plan);
+                        cv.restore();
                         cell.setOnClickPendingIntent(R.id.tap,plan?action(c,"CHECK",id,x.optString("id"),day,true):open);
                         cell.setContentDescription(R.id.tap,name+" "+value);
                     }else cell.setOnClickPendingIntent(R.id.tap,open);

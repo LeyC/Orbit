@@ -5,7 +5,7 @@ import android.content.*;
 public class Wake extends BroadcastReceiver {
     @Override public void onReceive(Context c,Intent intent){
         String a=intent.getAction();
-        if("cn.rixu.CONTROL".equals(a)){Store.control(c,intent.getStringExtra("id"),intent.getStringExtra("op"));return;}
+        if("cn.rixu.CONTROL".equals(a)){Store.control(c,intent.getStringExtra("id"),intent.getStringExtra("op"),intent.getLongExtra("started",-1));return;}
         if("cn.rixu.PROBE".equals(a)){Live.probe(c);return;}
         if("cn.rixu.BACKUP".equals(a)){
             PendingResult result=goAsync();

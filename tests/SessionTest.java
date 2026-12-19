@@ -37,7 +37,13 @@ public class SessionTest {
     check(!state(x,8000).running);
     check(state(x,8000).control(db,x,"RESUME",10000,7));
     check(state(x,8150).used==1700);
-    check(state(x,9000).control(db,x,"ADD",11000,7));
+    check(!state(x,9000).control(db,x,"ADD",11000,7));
+    // An in-progress edit may shorten or lengthen the current session.
+    x.put("bonus",-2);
+    check(state(x,9000).total==8000);
+    check(state(x,9000).used==2550);
+    check(state(x,9000).next()==114450);
+    x.put("bonus",60);
     check(state(x,9500).total==70000);
     check(state(x,9500).control(db,x,"STOP",11500,7));
     check(x.optInt("bonus")==0&&x.optLong("started")==0);

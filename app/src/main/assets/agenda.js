@@ -56,7 +56,7 @@ function cal(){
  const first=selected.slice(0,8)+'01',month=view==='month',start=monday(month?first:selected),n=month?Math.ceil((weekDay(first)+lastDay(local(first).getFullYear(),local(first).getMonth()))/7)*7:7;
  return `<div class="calendar ${view}" id="calendar">
  <div class="calhead"><button class="datejump" onclick="jump()"><b>${ui("日历","Calendar")}</b><span>${selected.slice(0,4)}</span>${icon('down',16)}</button><div class="row">
- ${btn('filter',ui('分类与顺延',"Categories and rescheduling"),'groupMenu()',groupFilter?'ib solid':'ib light',20)}<button class="todayBtn" onclick="select(today())">${ui("今天","Today")}</button>${btn('plus',ui('添加安排',"Add event"),`taskForm()`,'ib solid',23)}</div></div>
+ ${searchButton('plan')}${btn('filter',ui('分类与顺延',"Categories and rescheduling"),'groupMenu()',groupFilter?'ib solid':'ib light',20)}<button class="todayBtn" onclick="select(today())">${ui("今天","Today")}</button>${btn('plus',ui('添加安排',"Add event"),`taskForm()`,'ib solid',23)}</div></div>
  <div class="segments wide">${[['day',ui('日',"Day")],['week',ui('周',"Week")],['month',ui('月',"Month")]].map(([v,n])=>`<button class="${view===v?'chosen':''}" onclick="setView('${v}')">${n}</button>`).join('')}</div>
  </div>${periodNav()}<div class="calendarStrip ${view}">${view==='week'?'':`<div class="daysgrid">${month?weekdays().map(t=>`<small>${t}</small>`).join(''):''}${range(n).map(i=>calCell(add(start,i),month)).join('')}</div>`}</div>`;
 }

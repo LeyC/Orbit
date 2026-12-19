@@ -288,7 +288,7 @@ function enableSort(root,sel,scrollBox,onDrop,hold=false){
  }
  function start(){
   if(!drag||!drag.item.isConnected){reset();return}
-  sorting=true;drag.active=true;
+  cancelCardTap();sorting=true;drag.active=true;
   drag.item.classList.add('moving');drag.ghost=document.createElement('div');
   drag.ghost.className='floatingSort';
   drag.ghost.textContent=drag.item.dataset.title;

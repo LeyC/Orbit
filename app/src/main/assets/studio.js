@@ -80,18 +80,14 @@ const palettes=(current,action,follow=false)=>`<div class="themes">${(follow?[-1
  return `<button onclick="${action}(${i})" class="${i===current?'picked':''}"><span style="background:${t[1]};color:${t[3]}"><i style="background:${t[3]}"></i><i style="background:${t[4]}"></i></span>${i===-1?ui('跟随',"Default"):t[0]}</button>`}).join('')}</div>`;
 function setPreference(k,v){pref()[k]=v;if(!save())return;draw()}
 function themeChange(i){if(i===8)customForm();else setPreference('theme',i)}
-function customForm(){
- const p=pref();
- showSheet('custom',ui('自选配色',"Custom colors"),`<div class="two colors">${field(ui('背景色',"Background"),input('canvas',p.canvas||'#f5f6f1','color'))}${field(ui('主题色',"Accent"),input('primary',p.primary||'#1d5947','color'))}</div><p class="tip">${ui("请选择明暗差异明显的两种颜色。","Choose two colors with strong contrast.")}</p>`,`<button class="primary" onclick="pref().canvas=val('canvas');pref().primary=val('primary');setPreference('theme',8);closeSheet()">${ui("应用","Apply")}</button>`);
-}
 function settings(){
- return `${pageHead(ui('设置',"Settings"),ui('星回 · 离线版 3.0.4',"Xinghui · Offline 3.0.4"),langButton())}
+ return `${pageHead(ui('设置',"Settings"),ui('星回 · 离线版 3.1.0',"Xinghui · Offline 3.1.0"),langButton())}
  <section class="card rows">${navLine('home',ui('首页布局',"Home layout"),'homeForm()')}${navLine('book',ui('日程分类',"Categories"),'categoryManager()')}${navLine('widget',ui('桌面小组件',"Home screen widgets"),'widgetMenu()')}${navLine('palette',ui('主题与字体',"Theme & font"),'appearance()')}${navLine('sort',ui('页面外观与顺序',"Page styles & order"),'navigationForm()')}</section>
  <h3 class="cap">${ui("本地数据","Local data")}</h3><section class="card rows">${navLine('archive',ui('备份与恢复',"Backup & restore"),'storageForm()',N&&N.autoInfo()?ui('自动备份已开启',"Auto backup on"):'')}${navLine('trash',ui('回收站',"Trash"),'trashForm()',countLabel(db.trash.length,'项','item'))}${navLine('history',ui('计时历史',"Timer history"),'historyForm()',countLabel(db.history.length,'条','record'))}</section>
- <h3 class="cap">${ui("提醒自检","Reminder check")}</h3><section class="card rows"><div id="permissions">${permissionRows()}</div>${N?navLine('bell',ui('发送 10 秒测试提醒',"Send test in 10 seconds"),'probe()'):''}</section><p class="tip" id="report">${N?esc(N.report()):ui('电脑预览使用独立的示例数据，可在此导出测试备份。',"Preview data is stored separately. You can export a test backup here.")}</p>
+ <h3 class="cap">${ui("提醒自检","Reminder check")}</h3><section class="card rows"><div id="permissions">${permissionRows()}</div>${N?navLine('bell',ui('发送 5 秒测试提醒',"Send test in 5 seconds"),'probe()'):''}</section><p class="tip" id="report">${N?esc(N.report()):ui('电脑预览使用独立的示例数据，可在此导出测试备份。',"Preview data is stored separately. You can export a test backup here.")}</p>
  <p class="tip footnote">${ui("数据保存在本机。卸载或清除应用数据前，请先备份。","Data stays on this device. Back up before uninstalling or clearing app data.")}</p>`;
 }
-function probe(){if(!N.allowed()){N.authorize('notify');return}N.test();$('report').textContent=N.report();toast(ui('10 秒后发送，可以锁屏测试',"10 seconds until test. Lock the screen to check."));setTimeout(()=>{if($('report'))$('report').textContent=N.report()},11500)}
+function probe(){if(!N.allowed()){N.authorize('notify');return}N.test();$('report').textContent=N.report();toast(ui('5 秒后发送，可以锁屏测试',"5 seconds until test. Lock the screen to check."));setTimeout(()=>{if($('report'))$('report').textContent=N.report()},6500)}
 function navigationForm(){
  showSheet('nav',ui('页面外观与顺序',"Page styles & order"),`<p class="tip">${ui("首个可见页面作为启动页。隐藏页面会保留数据和提醒。","The first visible page opens at startup. Hiding a page keeps its data and reminders.")}</p><div id="pageList"></div>${navLine('settings',ui('设置页外观',"Settings appearance"),"pageStyle('settings')")}`,`<button class="primary" onclick="closeSheet()">${ui("完成","Done")}</button>`);
  refreshNavigation();

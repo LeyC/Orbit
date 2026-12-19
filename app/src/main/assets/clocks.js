@@ -8,33 +8,54 @@ const face=(s)=>clock(s.time);
 const faceNote=(x,s)=>s.done?ui('已完成',"Completed"):x.started?(s.running?'':ui('已暂停 · ',"Paused · "))+s.phase:x.kind==='loop'?`${x.rounds} ${ui("轮 · 休","rounds · rest")} ${durationText(x.rest)}`:modeNames[x.kind];
 function timers(){
  const two=pref().columns===2;
- return `${pageHead(ui('计时',"Timers"),`${db.timers.filter(x=>snap(x).running).length} ${ui("个进行中","active")} · ${db.timers.length} / 20`,btn('sort',ui('计时器排序',"Reorder timers"),'timerOrderSheet()','ib light')+btn('history',ui('计时历史',"Timer history"),'historyForm()','ib light')+btn(two?'lines':'grid',two?ui('每行一个',"One column"):ui('每行两个',"Two columns"),'changeLayout()','ib light')+plus('timerForm()'))}
+ return `${pageHead(ui('计时',"Timers"),`${db.timers.filter(x=>snap(x).running).length} ${ui("个进行中","active")} · ${db.timers.length} / 20`,searchButton('timer')+btn('sort',ui('计时器排序',"Reorder timers"),'timerOrderSheet()','ib light')+btn('history',ui('计时历史',"Timer history"),'historyForm()','ib light')+btn(two?'lines':'grid',two?ui('每行一个',"One column"):ui('每行两个',"Two columns"),'changeLayout()','ib light')+plus('timerForm()'))}
  <div class="timers ${two?'pairs':''}">${db.timers.map(timerTile).join('')}</div>
  ${db.timers.length<20?`<button class="addmore" onclick="timerForm()">${icon('plus')}${ui("添加计时器","Add timer")}</button>`:''}
- <p class="tip">${ui("双击卡片进入专注，长按拖动排序。结束后 8 秒内可撤销。","Double-tap a timer for focus mode. Hold and drag to reorder. Undo a stop within 8 seconds.")}</p>`;
+ <p class="tip">${ui("单击卡片编辑，双击进入专注，长按拖动排序。结束后 8 秒内可撤销。","Tap to edit, double-tap for focus mode. Hold and drag to reorder. Undo a stop within 8 seconds.")}</p>`;
 }
 function changeLayout(){pref().columns=pref().columns===2?1:2;if(!save())return;draw(true)}
 function timerTile(x){
  const k=x.id;
- return `<section class="card tile" data-title="${esc(x.name)}" data-id="${k}" style="${ink(x.color)}" onclick="tapTile(event,'${k}')">
- <div class="row"><i class="dot"></i><h3>${esc(x.name)}</h3>${btn('edit',ui('编辑',"Edit ")+esc(x.name),`timerForm('${k}')`,'ib subtle',16)}</div>
+ return `<section class="card tile" data-title="${esc(x.name)}" data-id="${k}" style="${ink(x.color)}" tabindex="0" onkeydown="if(event.target===this&&event.key==='Enter')timerForm('${k}')" onclick="tapTile(event,'${k}')">
+ <div class="row"><i class="dot"></i><h3>${esc(x.name)}</h3></div>
  <div class="digits" data-watch="${k}"></div><div class="timerNote" data-stage="${k}"></div>
  <div class="meter"><i data-meter="${k}"></i></div><div class="row controls between">
  ${btn('stop',ui('停止并记录',"Stop and log"),`finish('${k}')`,'ib subtle',17)}<button class="play" data-play="${k}" onclick="run('${k}')"></button>
  ${btn('expand',ui('全屏专注',"Focus mode"),`enterFocus('${k}')`,'ib subtle',17)}</div></section>`;
 }
 let lastTap={};
+function cancelCardTap(){clearTimeout(lastTap.job);lastTap={}}
 function tapTile(e,k){
- if(e.target.closest('button')){lastTap={};return}
- const now=Date.now();
- if(lastTap.k===k&&now-lastTap.at<440){lastTap={};enterFocus(k)}
- else lastTap={k,at:now};
+ if(e.target.closest('button')){cancelCardTap();return}
+ if(lastTap.k===k){cancelCardTap();enterFocus(k);return}
+ cancelCardTap();
+ lastTap={k,job:setTimeout(()=>{
+  lastTap={};
+  if(pg==='timer'&&!modalKind&&!focusId&&!sorting&&!failedWrite&&!rescue&&!isShown($('question'))&&byID(db.timers,k))timerForm(k)
+ },310)}
+}
+function changeRemaining(id){
+ const x=byID(db.timers,id);
+ if(!x||!x.started||snap(x).done||x.kind!=='down')return toast(ui('本次计时已经结束','This session has ended'));
+ const n=snap(x).time,start=x.started;
+ askFirst(ui('修改本次剩余时间','Adjust time left'),`<div class="three">${[Math.floor(n/3600),Math.floor(n/60)%60,n%60].map((v,i)=>field([ui('时','hr'),ui('分','min'),ui('秒','sec')][i],input('left'+i,pad(v),'number',`min="0" max="${i?59:99}" inputmode="numeric" onfocus="this.select()"`))).join('')}</div><p>${ui('从确认时起计算。保留本次已用时间和原有预设。','Takes effect on confirmation. Keeps elapsed time and your preset.')}</p>`,ui('确认修改','Apply'),()=>{
+  const a=byID(db.timers,id),values=[0,1,2].map(i=>val('left'+i));
+  if(!a||a.started!==start||a.kind!=='down'||snap(a).done){toast(ui('本次计时已经结束','This session has ended'));return}
+  const remain=+values[0]*3600+values[1]*60+(+values[2]);
+  if(!remain||values.some((v,i)=>!/^\d+$/.test(v)||+v>(i?59:99))){toast(ui('请输入 1 秒到 99 时 59 分 59 秒的时长','Choose 1 second to 99:59:59'));return false}
+  // Keep the elapsed work and the original preset. One-time adjustments
+  // are signed seconds and are reset when this session stops.
+  a.bonus=Math.floor(snap(a).used/1000)+remain-a.seconds;
+  if(!save())return false;
+  closeSheet();draw();toast(ui('已更新本次剩余时间','Time left updated'))
+ })
 }
 function timerForm(id=''){
  if(!id&&db.timers.length>=20)return toast(ui('最多保存 20 个计时器',"You can save up to 20 timers"));
  const x=byID(db.timers,id)||{kind:'down',seconds:600,color:db.timers.length%6};
  const n=x.seconds||600;
  showSheet('timer',id?ui('编辑计时器',"Edit timer"):ui('新建计时器',"New timer"),`${titleInput(x,ui('例如，晨间阅读',"e.g. Morning reading"))}${colorPicker(x.color)}
+ ${x.started&&x.kind==='down'?`<button class="line remaining" onclick="changeRemaining('${id}')"><b>${ui('修改本次剩余时间','Adjust time left')}</b><strong data-watch="${id}">${face(snap(x))}</strong>${icon('right',16)}</button><h3 class="cap">${ui('计时器预设','Timer preset')}</h3>`:''}
  ${field(ui('计时方式',"Mode"),dropdown('kind',[['down',ui('倒计时',"Countdown")],['up',ui('正计时',"Stopwatch")],['loop',ui('循环计时',"Intervals")]],x.kind,'switchTimer()'))}
  <div id="spanFields"><div class="three">${[Math.floor(n/3600),Math.floor(n/60)%60,n%60].map((v,i)=>field([ui('时',"hr"),ui('分',"min"),ui('秒',"sec")][i],input('n'+i,pad(v),'number',`min="0" max="${i===0?99:59}" inputmode="numeric" onfocus="this.select()"`))).join('')}</div>
  <div class="row quick">${[1,5,10,15,25,45].map(n=>`<button onclick="quick(${n})">${n} ${ui("分","min")}</button>`).join('')}</div></div>
@@ -83,7 +104,7 @@ function arrowTimer(i,d){sortTimers(i,i+d,true)}
 function bindTimerOrder(){enableSort(main.querySelector('.timers'),'.tile',main,sortTimers,true)}
 function sortTimers(from,to,panel=false){
  const y=panel?$('inside').scrollTop:0;
- reposition(db.timers,from,to);lastTap={};
+ reposition(db.timers,from,to);cancelCardTap();
  if(!save())return;
  draw();
  if(panel){timerOrderSheet();$('inside').scrollTop=y}
@@ -153,15 +174,85 @@ function historyForm(filter='',id=''){
  showSheet('history',ui('计时历史',"Timer history"),`<div class="two">
  ${field(ui('结束日期',"End date"),dropdown('logDate',[['',ui('全部日期',"All dates")],...[...new Set(all.map(byDay))].map(s=>[s,s===today()?ui('今天',"Today"):s])],filter,`historyForm(this.value,val('logId'))`))}
  ${field(ui('按计时器查看',"Timer"),dropdown('logId',[['',ui('全部计时器',"All timers")],...ids],id,`historyForm(val('logDate'),this.value)`))}</div>
- <div class="historyBrief"><small>${filter?labelDay(filter):ui('累计计时',"Total time")} · ${countLabel(data.length,"次","session")}</small><h2>${durationText(sum(data,'ms'))}</h2><p>${ui("扣除循环休息后","Excluding breaks")} ${durationText(sum(data,'focus'))}</p></div><div id="logRows"></div>
+ <div class="historyBrief"><small>${filter?labelDay(filter):ui('累计计时',"Total time")} · ${countLabel(data.length,"次","session")}</small><h2>${durationText(sum(data,'ms'))}</h2><p>${ui("扣除循环休息后","Excluding breaks")} ${durationText(sum(data,'focus'))}</p></div><div class="row between logTools" ${data.length?'':'hidden'}><small>${ui('左滑单条记录可删除','Swipe left to delete')}</small><button id="selectLog" class="mini">${ui('多选','Select')}</button></div><div id="logRows"></div>
  ${data.length?'':`<p class="tip">${all.length?ui('这一天没有符合条件的记录。',"No matching sessions this day."):ui('计时结束或点停止后，记录会出现在这里。',"Finished and stopped sessions appear here.")}</p>`}<button class="link" id="logMore">${ui("更多记录","Show more")}</button>`);
- let i=0;
+// Timer IDs are shared by a timer's entire history. Match individual
+ // sessions when a native clock finishes while this sheet is open.
+ const key=x=>JSON.stringify([x.id,x.start,x.end,x.ms,x.name,x.kind,x.round,x.done]);
+ const chosen=new Set();
+ const rows=$('logRows'),bar=modal.querySelector('.sheetfoot');
+ let multi=false,opened=null,i=0;
+ const reset=()=>{if(opened)opened.style.transform='';opened=null};
+ function tools(){
+  $('selectLog').textContent=multi?ui('取消','Cancel'):ui('多选','Select');
+  rows.classList.toggle('multi',multi);
+  modal.querySelector('.logTools small').textContent=multi?ui('已选择 ','Selected ')+chosen.size+' / '+data.length:ui('左滑单条记录可删除','Swipe left to delete');
+  bar.hidden=!multi;
+  if(multi){
+   bar.innerHTML=`<button class="secondary" id="allLogs">${chosen.size===data.length?ui('取消全选','Clear all'):ui('全选本组','Select all')}</button><button id="deleteLogs" class="primary red" ${chosen.size?'':'disabled'}>${ui('删除','Delete')} · ${chosen.size}</button>`;
+   $('allLogs').onclick=()=>{if(chosen.size===data.length)chosen.clear();else data.forEach((_,j)=>chosen.add(j));tools()};
+   $('deleteLogs').onclick=()=>remove([...chosen]);
+  }
+  for(const node of rows.children)node.querySelector('.logFront').setAttribute('aria-pressed',chosen.has(+node.dataset.row))
+ }
+ function remove(indices){
+  if(!indices.length)return;
+  const message=ui('只删除选中的历史，计时器预设会保留。删除后无法撤销。','Timer presets will be kept. This cannot be undone.');
+  askFirst(english?`Delete ${indices.length} ${indices.length===1?'session':'sessions'}?`:`删除 ${indices.length} 条计时记录？`,`<p>${message}</p>`,ui('确认删除','Delete'),()=>{
+   const keys=new Map();
+   for(const j of indices){const k=key(data[j]);keys.set(k,1+(keys.get(k)||0))}
+   const next=db.history.filter(x=>{const k=key(x),left=keys.get(k)||0;if(left)keys.set(k,left-1);return !left});
+   if(db.history.length-next.length!==indices.length){
+    historyForm();toast(ui('记录已更新，请重新选择','History changed. Select again.'));return
+   }
+   db.history=next;if(!save())return false;
+   reversible=null;
+   draw();
+   historyForm(next.some(x=>byDay(x)===filter)?filter:'',next.some(x=>x.id===id)?id:'');
+   toast(ui('已删除所选记录','Sessions deleted'))
+  })
+ }
+ $('selectLog').onclick=()=>{reset();multi=!multi;chosen.clear();tools()};
+ function bind(node,j){
+  const front=node.querySelector('.logFront');
+  node.querySelector('.logDelete').onclick=()=>remove([j]);
+  let drag=null,block=0;
+  front.onclick=()=>{
+   if(Date.now()<block)return;
+   if(multi){if(chosen.has(j))chosen.delete(j);else chosen.add(j);tools();return}
+   const was=opened===front;reset();
+   if(!was){opened=front;front.style.transform='translateX(-82px)'}
+  };
+  front.onpointerdown=e=>{
+   if(multi||!e.isPrimary||e.button!==0)return;
+   if(opened!==front)reset();
+   drag={x:e.clientX,y:e.clientY,start:opened?-82:0};front.setPointerCapture(e.pointerId)
+  };
+  front.onpointermove=e=>{
+   if(!drag)return;
+   let dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+   if(!drag.active&&Math.abs(dy)>8&&Math.abs(dy)>Math.abs(dx)){drag=null;return}
+   if(!drag.active&&Math.abs(dx)<9)return;
+   drag.active=true;drag.left=Math.max(-82,Math.min(0,drag.start+dx));
+   front.style.transition='none';front.style.transform=`translateX(${drag.left}px)`
+  };
+  front.onpointerup=front.onpointercancel=e=>{
+   if(drag&&drag.active){
+    block=Date.now()+265;
+    front.style.transition='';
+    opened=e.type!=='pointercancel'&&drag.left<-32?front:null;
+    front.style.transform=opened?'translateX(-82px)':'';
+   }
+   drag=null
+  }
+ }
  $('logMore').onclick=()=>{
   for(const x of data.slice(i,i+40)){
    let d=new Date(x.end),sub=x.kind==='loop'?`${english?"Round":ui("第","Day")} ${x.round} ${ui("轮 · 专注","· Focus")} ${durationText(Math.round(x.focus/1000))}`:modeNames[x.kind];
-   $('logRows').insertAdjacentHTML('beforeend',`<div class="line log"><b>${esc(x.name)}<small>${iso(d)}　${pad(d.getHours())}:${pad(d.getMinutes())}</small><small>${sub}</small></b><div>${clock(Math.round(x.ms/1000))}<small>${x.done?ui('完成',"Done"):ui('手动结束',"Stopped manually")}</small></div></div>`);
+   $('logRows').insertAdjacentHTML('beforeend',`<div class="logWrap" data-row="${rows.children.length}"><button class="logDelete">${ui('删除','Delete')}</button><button class="line log logFront" aria-pressed="false"><i>${icon('check',15)}</i><b>${esc(x.name)}<small>${iso(d)}　${pad(d.getHours())}:${pad(d.getMinutes())}</small><small>${sub}</small></b><div>${clock(Math.round(x.ms/1000))}<small>${x.done?ui('完成',"Done"):ui('手动结束',"Stopped manually")}</small></div></button></div>`);
+   bind(rows.lastElementChild,rows.children.length-1);
   }
-  i+=40;$('logMore').hidden=i>=data.length;
+  i+=40;tools();$('logMore').hidden=i>=data.length;
  };
  $('logMore').click();
 }
@@ -208,7 +299,7 @@ function tick(){
  if(redraw&&!sorting)draw();else paintClocks();
 }
 function dates(){
- return `${pageHead(ui('计日',"Dates"),`${db.dates.length} ${ui("个重要日子","saved dates")}`,(db.dates.length>1?`<button class="mini" onclick="sortDays=!sortDays;draw()">${sortDays?ui('完成',"Done"):icon('sort',18)+ui('排序',"Reorder")}</button>`:'')+plus('dayForm()'))}
+ return `${pageHead(ui('计日',"Dates"),`${db.dates.length} ${ui("个重要日子","saved dates")}`,searchButton('days')+(db.dates.length>1?`<button class="mini" onclick="sortDays=!sortDays;draw()">${sortDays?ui('完成',"Done"):icon('sort',18)+ui('排序',"Reorder")}</button>`:'')+plus('dayForm()'))}
  ${!db.dates.length?`<div class="welcome tall"><h2>${ui("记录一个日子","Remember a date")}</h2><p>${ui("从纪念日到下一次旅行","From anniversaries to trips")}</p><button class="mini action" onclick="dayForm()">${icon('plus',16)}${ui("添加计日","Add date")}</button>${art()}</div>`:''}
  <div class="dategrid">${db.dates.map((x,i)=>{
  let [word,n]=dayText(x),goal=targetOf(x);

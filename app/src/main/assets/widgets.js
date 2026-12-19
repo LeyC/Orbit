@@ -1,11 +1,18 @@
 
-const templates=labels(()=>([
- [ui('松林',"Pine"),{...styleDefault()}],[ui('极简',"Minimal"),{bg:'#ffffff',fg:'#1e362f',accent:'#135342',opacity:0,showTitle:false,bold:true,align:'center',size:19}],
- [ui('杂志',"Journal"),{bg:'#533627',fg:'#fff7ed',accent:'#ffcba2',font:'serif',bold:true,opacity:58,layout:'horizontal',align:'center',border:1,stroke:'#fff2e2'}],
- [ui('手账',"Notebook"),{bg:'#fff6dc',fg:'#463b32',accent:'#994d38',stroke:'#c39b60',border:2,radius:10,tracking:5,opacity:97}],
- [ui('磨砂',"Frost"),{fill:'gradient',bg:'#e4fbff',second:'#cfd3ff',fg:'#142948',accent:'#154f80',border:1,stroke:'#f0fbff',radius:26,opacity:65,blur:10}],
- [ui('极夜',"Midnight"),{bg:'#000000',fg:'#ffffff',accent:'#d0f6ae',opacity:100,bold:true}]
-]));
+const templates=labels(()=>[
+ [ui('霁蓝时序','Blue hour'),startStyle('plan')],
+ [ui('透明浮字','Air'),{skin:'air',bg:'#26344b',fg:'#ffffff',accent:'#fcf5c2',opacity:0,showTitle:false,bold:true,align:'center',size:18,layout:'horizontal'}],
+ [ui('星轨','Orbit'),{skin:'orbit',fill:'gradient',bg:'#111935',second:'#363d76',fg:'#f4f4ff',accent:'#ffe0a2',opacity:100,radius:24,layout:'grid',align:'center',bold:true,size:15}],
+ [ui('纸上手账','Notebook'),{skin:'paper',bg:'#fff7e4',fg:'#4c3a30',accent:'#a14028',font:'serif',tracking:3,radius:10,opacity:100,size:15}],
+ [ui('远行票根','Boarding pass'),{skin:'ticket',bg:'#ffead3',fg:'#642a14',accent:'#ab3d16',opacity:100,radius:16,font:'monospace',layout:'single',size:17,bold:true}],
+ [ui('紫藤清单','Lilac'),{skin:'capsule',bg:'#ede6ff',fg:'#322550',accent:'#6742bb',radius:24,opacity:98,size:15,fill:'gradient',second:'#e4edff'}],
+ [ui('山间日出','Sunrise'),startStyle('days')],
+ [ui('夜间看板','Terminal'),{skin:'matrix',bg:'#101b1e',fg:'#e0f9f4',accent:'#a1f6b8',opacity:100,radius:14,font:'monospace',size:14}]
+]);
+const artKinds=['plain','timeline','air','orbit','paper','ticket','capsule','hill','matrix'];
+function gallery(k,s){
+ return `<div class="presets designs">${templates.map(([name,o],i)=>`<button onclick="template(${i})" aria-pressed="${s.skin===o.skin}"><div class="designMini">${widgetHTML(k,{...styleDefault(),...o},3,false,'',true)}</div><em>${name}${s.skin===o.skin?icon('check',15):''}</em></button>`).join('')}</div>`
+}
 let wKind='plan',wId='',wTab='skin',draft,widgetSize=2;
 const dimensions=[[1,1],[2,1],[2,2],[4,2],[4,4]];
 const kindLabel=k=>k==='plan'?ui('今日待办',"Tasks today"):ui('我的计日',"My dates");
@@ -44,7 +51,7 @@ function widgetIds(k){
  return N?JSON.parse(N.widgetIds(k)):(k==='plan'?[101,102]:[201,202]);
 }
 function widgetStyle(k,id){
- const a=pref().instances[id];return copy(id&&a&&a.kind===k?a:pref().widgets[k]);
+ const a=pref().instances[id];return {...styleDefault(),...copy(id&&a&&a.kind===k?a:pref().widgets[k])};
 }
 function widgetList(k,s,editing=false){
  const day=today(),a=k==='plan'?onDay(day):db.dates.slice();
@@ -75,34 +82,46 @@ function pageTurn(which){
  pageTurns[which]++;
  if(which==='sample')sample();else if(window.refreshPreview)window.refreshPreview()
 }
-function widgetHTML(k,s,dim=3,interactive=false,instance=''){
- const custom=widgetName(instance);
- const [w,h]=dimensions[dim],small=w===1,header=s.showTitle&&w>2&&h>1,plan=k==='plan';
- const day=today();
- let arr=widgetList(k,s);
- let example=false;
- if(!arr.length&&!interactive){example=true;arr=(plan?[[ui('晨间阅读',"Reading"),'08:00'],[ui('散步',"Walk"),'18:30']]:[[ui('旅行',"Trip"),ui('还有 12 天',"In 12 days")],[ui('阅读',"Reading"),ui('已过 23 天',"23 days ago")]]).map(([name,txt])=>({name,txt}))}
+function widgetHTML(k,s,dim=3,interactive=false,instance='',mini=false){
+ const custom=widgetName(instance),day=today(),plan=k==='plan';
+ const [w,h]=dimensions[dim],small=w===1,header=s.showTitle&&w>2&&h>1;
+ const single=s.layout==='single',skin=s.skin||'plain';
+ let arr=mini?[]:widgetList(k,s),example=false;
+ if(!arr.length&&!interactive){
+  example=true;
+  arr=(plan?[[ui('晨间阅读','Reading'),'08:00'],[ui('周会','Check-in'),'10:30'],[ui('散步','Walk'),'18:30'],[ui('读书','Study'),'19:00']]:[[ui('去海边','Beach trip'),ui('还有 12 天','In 12 days')],[ui('开始阅读','Reading'),ui('已过 23 天','23 days ago')],[ui('生日','Birthday'),ui('还有 56 天','In 56 days')],[ui('旅行','Trip'),ui('还有 72 天','In 72 days')]]).map(([name,txt])=>({name,txt}))
+ }
  const tile=w<4||s.layout!=='list'||s.align!=='left';
  const cols=s.layout==='grid'?Math.min(2,w):s.layout==='horizontal'?Math.min(3,w):1;
- const lines=s.layout==='horizontal'?1:Math.max(1,Math.floor((h*74-(header?36:0))/(tile?Math.max(52,s.size*2+18):Math.max(35,s.size+14))));
+ const lines=single||s.layout==='horizontal'?1:Math.max(1,Math.floor((h*74-(header?36:0))/(tile?Math.max(52,s.size*2+18):skin==='matrix'?Math.max(26,s.size+10):Math.max(35,s.size+14))));
  const cap=cols*lines;
- const which=interactive?k:'sample',pages=Math.max(1,Math.ceil(arr.length/cap)),pos=pageTurns[which]%pages;
- // Format only the cells on the visible page, especially for annual dates.
+ const which=interactive?k:'sample',pages=Math.max(1,Math.ceil(arr.length/cap)),pos=mini?0:pageTurns[which]%pages;
  const shown=arr.slice(pos*cap,pos*cap+cap);
  const cells=example?shown:shown.map(x=>{
   const d=plan&&complete(x,day),[word,n]=plan?['',0]:dayText(x,day);
-  return {id:x.id,name:(plan?(d?'✓  ':'○  '):'')+x.name,txt:plan?x.start:word+(n?' '+n+' '+dayUnit(n,word):''),done:d}
+  return {id:x.id,name:x.name,txt:plan?x.start:word+(n?' '+n+' '+dayUnit(n,word):''),done:d}
  });
- const pageBtn=pages>1?`<span style="color:${s.accent}" class="pageTurn" onclick="event.stopPropagation();pageTurn('${which}')">${pos+1} / ${pages} ›</span>`:`<span style="color:${s.accent}">↗</span>`;
+ const pageBtn=pages>1?`<span class="pageTurn" style="color:${s.accent}" onclick="event.stopPropagation();pageTurn('${which}')">${pos+1} / ${pages} ›</span>`:`<span style="color:${s.accent}">↗</span>`;
  const type=s.font==='custom'?useFont(s.fontKey):s.font==='sans'?'system-ui':s.font;
  const tint=s.bg+alphaHex(s.opacity),color=s.fill==='gradient'?`linear-gradient(135deg,${tint},${s.second+alphaHex(s.opacity)})`:tint;
  const pic=s.pic&&getPicture(s.pic);
- return `<div class="widgetBox" style="width:${w*25}%;height:${h*74}px;color:${s.fg};font-size:${s.size}px;font-family:${type};font-weight:${s.bold?700:400};letter-spacing:${s.tracking/100}em;border-radius:${s.radius}px;box-shadow:inset 0 0 0 ${s.border}px ${s.stroke}">
+ const cell=(x,index)=>{
+  const hero=single&&!small,stub=hero&&skin==='ticket'&&w===4;
+  let value=x.txt||(plan&&hero?ui('待办','Task'):'');
+  const num=hero?value.match(plan?/\d\d:\d\d/:/\d+/):null;
+  const tag=num?`<small>${esc(value.slice(0,num.index).trim())}</small><strong>${num[0]}</strong><small>${esc(value.slice(num.index+num[0].length).trim())}</small>`:esc(value);
+  const prefix=plan?(x.done?'✓  ':'○  '):'';
+  const label=skin==='matrix'&&!tile?`<i>${pad(pos*cap+index+1)}</i>`:'';
+  return `<div class="widgetCell ${tile?'stacked':''} ${hero?'heroCell':''} ${stub?'stub':''} ${x.done?'isDone':''}" ${interactive&&plan?`onclick="toggle('${x.id}',today())"`:''}>
+  ${label}<span class="cellName">${esc(prefix+x.name)}</span><span class="cellValue">${tag}</span></div>`
+ };
+ return `<div class="widgetBox skin-${skin} ${small?'tiny':''} ${header?'hasTitle':''} ${h===1?'shallow':''}" style="width:${w*25}%;height:${h*74}px;color:${s.fg};--wc:${s.accent};--wg:${s.fg};--wash:${s.accent}18;--mute:${s.accent}44;font-size:${s.size}px;font-family:${type};font-weight:${s.bold?700:400};letter-spacing:${s.tracking/100}em;border-radius:${s.radius}px;box-shadow:inset 0 0 0 ${s.border}px ${s.stroke}">
  ${pic?`<div class="wallPhoto" style="background-image:url(${pic});background-position:${s.panX}% ${s.panY}%;filter:brightness(${s.light}%) blur(${s.blur}px);transform:scale(${s.zoom/100});transform-origin:${s.panX}% ${s.panY}%"></div>`:''}
  <div class="wallPhoto" style="background:${color}"></div>
- ${header?`<div class="row between widgetCaption"><b>${esc(custom||kindLabel(k))}　${custom.length>=6?'':example?ui('示例',"Sample"):short(day)}</b>${pageBtn}</div>`:''}
+ <div class="ornament"><i></i></div>
+ ${header?`<div class="row between widgetCaption"><b>${esc(custom||kindLabel(k))}　${custom.length>=6?'':example&&!mini?ui('示例','Sample'):short(day)}</b>${pageBtn}</div>`:pages>1?`<span class="edgeTurn" onclick="event.stopPropagation();pageTurn('${which}')">›</span>`:''}
  <div class="widgetGrid" style="grid-template-columns:repeat(${cols},minmax(0,1fr));grid-template-rows:repeat(${lines},minmax(0,1fr));text-align:${s.align}">
- ${cells.map(x=>`<div class="widgetCell ${tile?'stacked':''}" ${interactive&&plan?`onclick="toggle('${x.id}',today())"`:''}><span style="${x.done?'text-decoration:line-through;opacity:.6':''}">${esc(x.name)}</span><span style="color:${s.accent}">${esc(x.txt)}</span></div>`).join('')||`<span>${plan?ui('暂无待办',"No tasks"):ui('添加计日',"Add date")}</span>`}</div></div>`;
+ ${cells.map(cell).join('')||`<span class="wEmpty">${plan?ui('暂无待办','No tasks'):ui('添加计日','Add date')}</span>`}</div></div>`
 }
 const widgetTabs=labels(()=>([['skin',ui('样式',"Style")],['picture',ui('背景',"Image")],['type',ui('文字',"Text")],['items',ui('内容',"Items")]]));
 let widgetOffsets={};
@@ -170,21 +189,23 @@ function useDefault(){
 }
 function pinWidget(){if(!commitWidget())return;if(N)N.pin(wKind);else toast(ui('电脑端可切换模拟组件，安装版可添加到桌面',"Use the Android app to add a widget"))}
 function template(i){
- const s=draft;
+ const s=draft;pageTurns.sample=0;
  draft={...styleDefault(),...templates[i][1],pic:s.pic||'',filter:s.filter,order:s.order,omit:s.omit,hideDone:s.hideDone};
+ if(s.pic){draft.opacity=Math.min(55,draft.opacity,s.opacity);for(const f of ['zoom','panX','panY','light','blur'])draft[f]=s[f]}
+ if(s.fontKey)draft.fontKey=s.fontKey;
  saveWidgetPanel()
 }
 function slider(k,label,min,max,unit='',step=1){
  return rangeInput(k,label,draft[k],min,max,step,unit,`liveStyle('${k}',+this.value,false)`);
 }
-function wc(k,n){return field(n,input(k,draft[k],'color',`oninput="liveStyle('${k}',this.value,false)"`))}
+function wc(k,n){return colorField(k,n,draft[k])}
 function ws(k,n,choices){return field(n,dropdown(k,choices,draft[k],`liveStyle('${k}',this.value)`))}
-document.addEventListener('change',e=>{if(modalKind==='widget'&&['color','range'].includes(e.target.type))commitWidget()});
+document.addEventListener('change',e=>{if(modalKind==='widget'&&e.target.type==='range'&&e.target.closest('#widgetControls'))commitWidget()});
 function widgetPanel(){
  let s=draft,k=wKind;
- if(wTab==='skin')return `<p class="tip">${ui("即时保存。尺寸仅用于预览，实际大小请在桌面长按组件拖动调整。","Changes save automatically. To resize a real widget, long-press it on the home screen.")}</p>
- <div class="presets">${templates.map(([n,o],i)=>`<button onclick="template(${i})"><i style="background:${o.bg};color:${o.fg}">Aa</i>${n}</button>`).join('')}</div>
- <div class="two">${ws('layout',ui('排版',"Layout"),[['list',ui('纵向列表',"List")],['grid',ui('双列网格',"Grid")],['horizontal',ui('横向',"Horizontal")]])}${ws('align',ui('文字对齐',"Text alignment"),[['left',ui('左对齐',"Left")],['center',ui('居中',"Center")],['right',ui('右对齐',"Right")]])}</div>
+ if(wTab==='skin')return `<p class="tip">${ui("点选样式即保存。长按桌面小组件可调整大小。","Styles save on tap. Hold a widget on the home screen to resize it.")}</p>
+ ${gallery(k,s)}
+ <div class="two">${ws('layout',ui('排版',"Layout"),[['list',ui('纵向列表',"List")],['grid',ui('双列网格',"Grid")],['horizontal',ui('横向',"Horizontal")],['single',ui('单项大字','Spotlight')]])}${ws('align',ui('文字对齐',"Text alignment"),[['left',ui('左对齐',"Left")],['center',ui('居中',"Center")],['right',ui('右对齐',"Right")]])}</div>
  ${switcher('showTitle',ui('显示标题',"Show title"),s.showTitle,`liveStyle('showTitle',this.checked)`)}
  ${slider('radius',ui('圆角',"Corners"),0,40)}${slider('border',ui('边框粗细',"Border width"),0,7)}
  <div class="colors">${wc('stroke',ui('边框颜色',"Border color"))}</div>`;

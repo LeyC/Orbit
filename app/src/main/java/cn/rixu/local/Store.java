@@ -61,14 +61,14 @@ final class Store {
         if(Safety.blocked())return;
         try{update(c,data(c),false,deliver);}catch(Exception e){Log.e("rixu","Refresh",e);}
     }
-    static synchronized void control(Context c,String id,String op){
+    static synchronized void control(Context c,String id,String op,long started){
         try{
             JSONObject d=data(c);JSONArray list=d.getJSONArray("timers");
             long now=System.currentTimeMillis(),mono=android.os.SystemClock.elapsedRealtime();
             int boot=Live.boot(c);
             for(int i=0;i<list.length();i++){
                 JSONObject x=list.getJSONObject(i);
-                if(x.optString("id").equals(id)){
+                if(x.optString("id").equals(id)&&x.optLong("started")==started&&("PAUSE".equals(op)||"RESUME".equals(op))){
                     if(new Session(x,now,mono,boot).control(d,x,op,mono,boot))update(c,d,true,true);
                     break;
                 }

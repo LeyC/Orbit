@@ -113,7 +113,8 @@ function safeStyle(obj){
  for(let k of ['bg','fg','accent','second','stroke'])if(obj[k])out[k]=hexSafe(obj[k]);
  for(let k of ['showTitle','hideDone','bold'])if(k in obj)out[k]=!!obj[k];
  for(const [k,a,b] of [['opacity',0,100],['size',11,26],['radius',0,40],['tracking',-3,18],['border',0,7],['zoom',100,300],['panX',0,100],['panY',0,100],['blur',0,20],['light',20,160]])out[k]=integer(obj[k],a,b,out[k]);
- out.layout=choice(obj.layout,['list','horizontal','grid'],'list');out.align=choice(obj.align,['left','center','right'],'left');
+ if(obj.skin)out.skin=choice(obj.skin,artKinds);
+ out.layout=choice(obj.layout,['list','horizontal','grid','single'],'list');out.align=choice(obj.align,['left','center','right'],'left');
  out.font=choice(obj.font,['sans','serif','monospace','custom'],'sans');out.fill=choice(obj.fill,['solid','gradient'],'solid');
  out.filter=choice(obj.filter,['all','timed','loose','up','down',...range(6).map(i=>'c'+i)],'all');
  for(let k of ['order','omit'])out[k]=distinct(array(obj[k]||[],token));
@@ -146,7 +147,7 @@ function safeItem(x,list,at){
  }
  if(list==='dates')return {...base,mode:choice(x.mode,['up','down']),date:dateSafe(x.date),annual:!!x.annual,inclusive:!!x.inclusive,alert:x.alert?timeSafe(x.alert):'',alertDate:x.alert?dateSafe(x.alertDate):'',...safeRule(x)};
  const t={...base,kind:choice(x.kind,['up','down','loop']),seconds:integer(x.seconds,0,359999),rounds:integer(x.rounds,2,99,4),rest:integer(x.rest,0,59999,300),
-  bonus:integer(x.bonus,0,1e8,0),finished:!!x.finished,started:integer(x.started,0,9e14,0)};
+  bonus:integer(x.bonus,x.kind==='down'?1-x.seconds:0,1e8,0),finished:!!x.finished,started:integer(x.started,0,9e14,0)};
  ensure(t.seconds>0||t.kind==='up');
  let elapsed=integer(x.elapsed,0,9e14,0);
  if(x.since)elapsed+=Math.max(0,at-integer(x.since,1,9e14));
@@ -178,6 +179,7 @@ function cleanDB(d,at){
   return {list,at:integer(r.at,0,9e14),x:safeItem(r.x,list,at),s:r.s?dateSafe(r.s):''}
  }).filter(t=>t.at>Date.now()-2592000000);
  Object.assign(o.prefs,cleanLook(p));
+ if(p.recentColors)o.prefs.recentColors=array(p.recentColors,hexSafe).slice(0,8);
 
  o.prefs.order=distinct(array(p.order,v=>choice(v,pageIds)));
  ensure(o.prefs.order.length===pageIds.length);

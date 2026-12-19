@@ -65,10 +65,14 @@ function spanText(x,s=today()){
 }
 function styleDefault(){return {bg:'#194c40',fg:'#ffffff',accent:'#d9f392',opacity:92,font:'sans',size:15,bold:false,radius:20,photo:false,hideDone:false,
  layout:'list',align:'left',fill:'solid',second:'#428776',stroke:'#ffffff',border:0,tracking:0,zoom:100,panX:50,panY:50,light:100,blur:0,showTitle:true,filter:'all',order:[],omit:[]}}
+function startStyle(k){
+ return k==='plan'?{skin:'timeline',fill:'gradient',bg:'#f4f9ff',second:'#deedff',fg:'#192f57',accent:'#2856b6',opacity:100,radius:22,size:15}
+ :{skin:'hill',bg:'#e1f2e6',second:'#ffefd0',fill:'gradient',fg:'#153d37',accent:'#115649',layout:'single',align:'center',size:17,opacity:100,radius:24,bold:true};
+}
 function initial(){
  return {version:3,tasks:[],dates:[],history:[],trash:[],timers:[[ui('专注',"Focus"),1500,'down'],[ui('短休息',"Short break"),300,'down'],[ui('循环专注',"Focus cycles"),1500,'loop'],[ui('自由计时',"Free timer"),0,'up']].map(([name,seconds,kind],color)=>({name,seconds,kind,color,id:makeId(),rounds:4,rest:300})),
  prefs:{theme:0,order:[...pageIds],hidden:[],view:'day',pages:{},columns:2,modules:['progress','focus','featured','running','next','agenda','quick','counter'],off:['counter'],sizes:{focus:1,featured:1},profiles:[],partNames:{},layoutName:ui('日常',"Daily"),groups:groupDefaults(),widgetNames:{},instances:{},looks:[],motion:true,
- widgets:{plan:styleDefault(),days:{...styleDefault(),bg:'#30394b',accent:'#ffdb9d'}}}};
+ widgets:{plan:{...styleDefault(),...startStyle('plan')},days:{...styleDefault(),...startStyle('days')}}}};
 }
 const timerLimit=x=>x.kind==='up'?Infinity:x.kind==='loop'?(x.seconds*x.rounds+x.rest*(x.rounds-1))*1000:(x.seconds+(x.bonus||0))*1000;
 function timerSnapshot(x,now=Date.now(),mono=-1,boot=-1){

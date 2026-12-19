@@ -9,9 +9,36 @@ import java.util.*;
 
 final class Live {
     static int boot(Context c){return Settings.Global.getInt(c.getContentResolver(),Settings.Global.BOOT_COUNT,-1);}
-    static PendingIntent control(Context c,String op,String id){
-        Intent i=new Intent(c,Wake.class).setAction("cn.rixu.CONTROL").setData(Uri.parse("rixu://time/"+op+"/"+id)).putExtra("op",op).putExtra("id",id);
+    static PendingIntent control(Context c,String op,String id,long started){
+        Intent i=new Intent(c,Wake.class).setAction("cn.rixu.CONTROL").setData(Uri.parse("rixu://time/"+op+"/"+id+"/"+started)).putExtra("started",started).putExtra("op",op).putExtra("id",id);
         return PendingIntent.getBroadcast(c,0,i,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
+    }
+    static android.widget.RemoteViews face(Context c, boolean big, String title, String id,
+            Session s, long started, long base) {
+        android.widget.RemoteViews v=new android.widget.RemoteViews(c.getPackageName(),big?R.layout.timer_big:R.layout.timer_small);
+        String pause=s.running?Lang.text(c,"暂停","Pause"):Lang.text(c,"继续","Resume");
+        String edit=Lang.text(c,"修改","Edit"),stop=Lang.text(c,"结束","Stop");
+        String state=s.running?Lang.detail(c,s.label):Lang.text(c,"已暂停","Paused");
+        v.setTextViewText(R.id.liveName,(!s.running?state+" · ":"")+title+(s.running&&(big||s.loop)?" · "+state:""));
+        v.setViewVisibility(R.id.liveTime,s.running?0:8);
+        v.setViewVisibility(R.id.liveHold,s.running?8:0);
+        v.setChronometerCountDown(R.id.liveTime,!s.up);
+        v.setChronometer(R.id.liveTime,base,null,s.running);
+        v.setTextViewText(R.id.liveHold,s.display());
+        v.setImageViewResource(R.id.liveToggleIcon,s.running?R.drawable.notif_pause:R.drawable.notif_play);
+        int[] ids={R.id.liveToggle,R.id.liveEdit,R.id.liveEnd};
+        String[] labels={pause,edit,stop};
+        for(int i=0;i<ids.length;i++)v.setContentDescription(ids[i],labels[i]);
+        if(big){
+            v.setTextViewText(R.id.liveToggleText,pause);
+            v.setTextViewText(R.id.liveEditText,edit);
+            v.setTextViewText(R.id.liveEndText,stop);
+        }
+        v.setOnClickPendingIntent(R.id.liveFace,Store.open(c,"timer","",id));
+        v.setOnClickPendingIntent(R.id.liveToggle,control(c,s.running?"PAUSE":"RESUME",id,started));
+        v.setOnClickPendingIntent(R.id.liveEdit,Store.open(c,"edit",Long.toString(started),id));
+        v.setOnClickPendingIntent(R.id.liveEnd,Store.open(c,"stop",Long.toString(started),id));
+        return v;
     }
     static void render(Context c,JSONObject data,long now,long mono,int boot) throws JSONException{
         NotificationManager nm=c.getSystemService(NotificationManager.class);
@@ -34,7 +61,7 @@ final class Live {
                 long anchor=s.up?now-s.used:s.next();
                 String description=s.running?Lang.detail(c,s.label):Lang.text(c,"已暂停 · ","Paused · ")+s.display();
                 Notification prior=onScreen.get(id);
-                if(prior!=null&&prior.extras.getLong("rixuRun",-1)==x.optLong("started")&&title.equals(prior.extras.getString(Notification.EXTRA_TITLE))
+                if(prior!=null&&prior.extras.getInt("layoutVer")==310&&prior.extras.getBoolean("english")==Lang.en(c)&&prior.extras.getLong("rixuRun",-1)==x.optLong("started")&&title.equals(prior.extras.getString(Notification.EXTRA_TITLE))
                         &&description.equals(prior.extras.getString(Notification.EXTRA_TEXT))
                         &&(!s.running||Math.abs(prior.when-anchor)<250)){
                     keep.add(id);continue;
@@ -43,10 +70,12 @@ final class Live {
                     .setOngoing(true).setOnlyAlertOnce(true).setColor(0xff217159).setContentTitle(title)
                     .setVisibility(Notification.VISIBILITY_PRIVATE).setCategory(Notification.CATEGORY_STOPWATCH)
                     .setContentIntent(Store.open(c,"timer","",id)).setContentText(description)
-                    .setShowWhen(s.running).setWhen(anchor).setUsesChronometer(s.running).setChronometerCountDown(!s.up)
-                    .addAction(R.drawable.notify,s.running?Lang.text(c,"暂停","Pause"):Lang.text(c,"继续","Resume"),control(c,s.running?"PAUSE":"RESUME",id));
-                if(!s.up&&!s.loop)b.addAction(R.drawable.notify,Lang.text(c,"加 1 分钟","+1 min"),control(c,"ADD",id));
-                b.addAction(R.drawable.notify,Lang.text(c,"结束…","Stop…"),Store.open(c,"stop",Long.toString(x.optLong("started")),id));
+                    .setShowWhen(false).setWhen(anchor)
+                    .setStyle(new Notification.DecoratedCustomViewStyle())
+                    .setCustomContentView(face(c,false,title,id,s,x.optLong("started"),mono+anchor-now))
+                    .setCustomBigContentView(face(c,true,title,id,s,x.optLong("started"),mono+anchor-now));
+                b.getExtras().putInt("layoutVer",310);
+                b.getExtras().putBoolean("english",Lang.en(c));
                 b.getExtras().putLong("rixuRun",x.optLong("started"));nm.notify(id,2,b.build());keep.add(id);
             }
         }
@@ -57,7 +86,7 @@ final class Live {
         return PendingIntent.getBroadcast(c,10,new Intent(c,Wake.class).setAction("cn.rixu.PROBE"),PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT);
     }
     static void test(Context c){
-        long at=System.currentTimeMillis()+10000;
+        long at=System.currentTimeMillis()+5000;
         Store.prefs(c).edit().putLong("testAt",at).putLong("testSent",0).apply();
         AlarmManager am=c.getSystemService(AlarmManager.class);
         if(Store.exact(c))try{am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,at,testIntent(c));return;}catch(SecurityException ignored){}
