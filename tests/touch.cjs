@@ -1,7 +1,7 @@
 
 const {chromium}=require('playwright'),{pathToFileURL}=require('node:url'),path=require('path'),assert=require('node:assert/strict'),fs=require('node:fs');
 const url=pathToFileURL(process.env.TEST_INDEX||path.join(__dirname,'../app/src/main/assets/index.html')).href;
-const preview=pathToFileURL(process.env.PREVIEW||path.resolve('Rixu-3.0.1-preview.html')).href;
+const preview=pathToFileURL(process.env.PREVIEW||path.resolve('Rixu-3.0.2-preview.html')).href;
 (async()=>{
  const browser=await chromium.launch({executablePath:process.env.CHROME,headless:true,args:['--disable-background-networking','--disable-component-update']});
  let n=0,logs=[];
@@ -27,9 +27,9 @@ const preview=pathToFileURL(process.env.PREVIEW||path.resolve('Rixu-3.0.1-previe
   for(let i=1;i<=9;i++){await touch('Move',x1+(x2-x1)*i/9,y1+(y2-y1)*i/9);await wait(18)}
   await wait(70);await touch('End');await wait(380);
  }
- await drag(235,344,75,347);await ok(`!modalKind&&selected===add(today(),1)`);
- await drag(65,378,335,381);await ok(`!modalKind&&selected===today()`);
- await touch('Start',175,343);await wait(660);await touch('End');await wait(340);
+ await drag(235,369,75,370);await ok(`!modalKind&&pg==='timer'&&selected===today()`);
+ await drag(65,378,335,381);await ok(`!modalKind&&pg==='plan'&&selected===today()`);
+ await touch('Start',175,371);await wait(660);await touch('End');await wait(340);
  await ok(`modalKind==='taskActions'`);
  await e(`go('timer');window.first=db.timers[0].id`);await wait(350);
  await drag(105,173,280,402,510);
@@ -37,6 +37,60 @@ const preview=pathToFileURL(process.env.PREVIEW||path.resolve('Rixu-3.0.1-previe
  await e(`go('home');homeForm()`);await wait(320);
  await drag(36,246,74,364);
  await ok(`pref().modules[2]==='progress'`);
+
+ // A separate Android-size view exercises the exact HTML shipped in the APK.
+ page=await newPage();await page.goto(url);
+ const c=await page.context().newCDPSession(page);
+ const tx=(type,x,y)=>c.send('Input.dispatchTouchEvent',{type:'touch'+type,touchPoints:['End','Cancel'].includes(type)?[]:[{x,y,id:1,radiusX:2,radiusY:2,force:.5}]});
+ const stroke=async (x,y,X,Y,stop='End')=>{
+  await tx('Start',x,y);
+  for(let i=1;i<=7;i++){await tx('Move',x+(X-x)*i/7,y+(Y-y)*i/7);await wait(14)}
+  await tx(stop);await wait(300)
+ };
+ const left=async(y=501)=>stroke(321,y,81,y+2);
+ const right=async(y=504)=>stroke(61,y,315,y+3);
+ await right();await ok(`pg==='home'&&!pageSlide`);
+ const railY=await e("document.querySelector('.shortcuts').getBoundingClientRect().top+18");
+ await left(railY);await ok("pg==='home'&&document.querySelector('.shortcuts').scrollLeft>0");
+ await left(308);await ok(`pg==='plan'&&selected===today()`);
+ await left(215);await ok(`pg==='timer'&&selected===today()`);
+ await left();await ok(`pg==='days'`);
+ await left(793);await ok(`pg==='settings'`);
+ await left();await ok(`pg==='settings'&&!pageSlide`);
+ await tap('main .rows .line');await wait(325);await right(301);
+ await ok(`pg==='settings'&&modalKind==='home'`);
+ await e('goBack()');await wait(230);await ok(`modal.hidden`);
+ await right(795);await ok(`pg==='days'`);
+ await e(`pref().hidden=['home'];pref().order=['days','plan','home','timer'];save();draw()`);
+ await left();await ok(`pg==='plan'&&nav.children.length===4`);
+ await e(`select('2024-02-28')`);await tap('[aria-label="下一天"]');await ok(`selected==='2024-02-29'`);
+ await tap('[aria-label="下一天"]');await ok(`selected==='2024-03-01'`);
+ await tap('[aria-label="上一天"]');await ok(`selected==='2024-02-29'`);
+ await tap('.periodTitle');await wait(300);await tap('.dateShortcuts .mini:first-child');await wait(230);await ok(`selected==='2024-02-22'&&!modalKind`);
+ await stroke(140,410,165,414);await ok(`pg==='plan'&&selected==='2024-02-22'&&!pageSlide`);
+ await stroke(330,230,45,230,'Cancel');await ok(`pg==='plan'&&selected==='2024-02-22'&&!pageSlide&&main.style.transform===''`);
+ await right(224);await ok(`pg==='days'&&selected==='2024-02-22'`);
+ await left();await ok(`pg==='plan'&&selected==='2024-02-22'`);
+ await e(`for(let i=0;i<40;i++)db.tasks.push({name:'测试'+i,id:makeId(),date:selected,start:'',finish:'',done:[],skip:[],repeat:'daily',color:0,lead:-1});draw()`);
+ await stroke(200,685,207,250);
+ await ok(`pg==='plan'&&main.scrollTop>120&&selected==='2024-02-22'&&!modalKind`);
+ await e('main.scrollTop=470');await wait(120);
+ await ok(`Math.abs(main.querySelector('.periodNav').getBoundingClientRect().top-main.getBoundingClientRect().top)<1`);
+ await tap('.periodStep:last-child');await wait(240);await ok(`pg==='plan'&&selected==='2024-02-23'&&Math.abs(main.querySelector('.periodNav').getBoundingClientRect().top-main.getBoundingClientRect().top)<1`);
+ await e(`main.scrollTop=0;setView('week')`);await wait(220);await left(210);await ok(`pg==='timer'&&selected==='2024-02-23'&&view==='week'`);
+ await right();await e(`setView('month')`);await wait(240);await right(360);await ok(`pg==='days'&&selected==='2024-02-23'&&view==='month'`);
+ await e(`go('settings');pref().motion=false;save();draw();homeForm()`);
+ await ok(`!canMove()&&modalKind==='home'&&document.getAnimations().length===0`);
+ await e(`closeSheet();go('plan')`);await ok(`modal.hidden&&!pageSlide&&pg==='plan'`);
+ await left();await ok(`pg==='timer'&&!pageSlide`);
+ await e(`pref().motion=true;save();draw()`);
+ await page.emulateMedia({reducedMotion:'reduce'});await wait(100);
+ await e(`go('plan');homeForm()`);await ok(`!canMove()&&!pageSlide&&document.getAnimations().length===0`);
+ await e(`closeSheet()`);await page.emulateMedia({reducedMotion:'no-preference'});await wait(100);
+ await e(`go('settings');homeForm();closeSheet();categoryManager();closeSheet();homeForm();editGroup();decide(false);editGroup()`);
+ await wait(450);await ok(`!$('question').hidden&&!!$('groupName')&&modalKind==='home'&&!!$('blocks')`);
+ await e(`decide(false);closeSheet();go('plan');go('timer');go('home');go('days');go('settings')`);await wait(450);
+ await ok(`!pageSlide&&moving.size===0&&!modalKind&&modal.hidden&&$('question').hidden&&pg==='settings'&&document.querySelectorAll('.pageSlide').length===0`);
  assert.deepEqual(logs,[]);console.log('Passed',n,'new checks');
  await browser.close();
 })().catch(e=>{console.error(e);process.exit(1)})

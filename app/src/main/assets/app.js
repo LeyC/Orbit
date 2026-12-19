@@ -90,7 +90,9 @@ function showSheet(kind,title,body,footer=''){
  // Mount the dialog once. Swap form content (including its listeners) synchronously.
  const inside=document.createElement('div');
  inside.id='inside';inside.innerHTML=body;
+ const previous=modalKind;
  let sheet=modal.firstElementChild;
+ const fromHeight=previous&&previous!==kind&&sheet?sheet.getBoundingClientRect().height:0;
  if(!sheet){
   sheet=document.createElement('section');sheet.className='sheet';
   sheet.setAttribute('role','dialog');sheet.setAttribute('aria-modal','true');
@@ -103,14 +105,16 @@ function showSheet(kind,title,body,footer=''){
  old.replaceWith(inside);
  bar.innerHTML=footer;bar.hidden=!footer;
  if(!sheet.parentNode)modal.appendChild(sheet);
- modalKind=kind;modal.hidden=false;
+ modalKind=kind;
+ if(!previous)openLayer(modal);
+ else if(previous!==kind)swapSheet(sheet,fromHeight,inside);
  if(scroll)inside.scrollTop=scroll;
 }
-function closeSheet(){if(modalKind==='restore'){staged=null;if(N)N.discard()}modal.hidden=true;modal.innerHTML='';modalKind=''}
+function closeSheet(){if(modalKind==='restore'){staged=null;if(N)N.discard()}modalKind='';closeLayer(modal)}
 modal.onclick=e=>{if(e.target===modal)closeSheet()};
 
 function goBack(){
- if(!$('question').hidden){decide(false);return true}
+ if(isShown($('question'))){decide(false);return true}
  if(modalKind){closeSheet();return true}
  if(focusId){exitFocus();return true}
  if(pg==='plan'&&byTime){byTime=false;draw(true);return true}
@@ -120,20 +124,22 @@ function goBack(){
 }
 document.addEventListener('keydown',e=>{if(e.key==='Escape')goBack()});
 function go(p){
- if(!$('question').hidden)dismissPrompt();
+ if(isShown($('question')))dismissPrompt();
  if(pg!==p)groupFilter='';
  closeSheet();if(focusId)exitFocus();
- if(pg===p&&p==='plan')selected=today();
+ if(pg===p&&p==='plan'){select(today());return}
  byTime=false;pg=p;sortDays=false;draw(true);
 }
 function draw(top=false){
- let y=top?0:main.scrollTop;
+ const y=top?0:main.scrollTop;
+ const slide=painted===pg?null:prepareSlide(painted,pg);
  applyTheme();
- $('nav').innerHTML=[...active(),'settings'].map(p=>`<button class="${pg===p?'current':''}" onclick="go('${p}')"><span>${icon((pref().nav||{})[p]||p,22)}</span>${names[p]}</button>`).join('');
- main.innerHTML=`<div class="wrap ${pref().motion&&painted&&painted!==pg?'enter':''}">${({home:homeView,plan:planner,timer:timers,days:dates,settings:settings})[pg]()}</div>`;
+ nav.innerHTML=visiblePages().map(p=>`<button class="${pg===p?'current':''}" ${pg===p?'aria-current="page"':''} onclick="go('${p}')"><span>${pg===p?'<i class="navMarker"></i>':''}${icon((pref().nav||{})[p]||p,22)}</span>${names[p]}</button>`).join('');
+ main.innerHTML=`<div class="wrap">${pageContent(pg)}</div>`;
  painted=pg;main.scrollTop=y;paintClocks();
  if(pg==='plan')bindDrag();
  if(pg==='timer')bindTimerOrder();
+ finishSlide(slide);
  if(!N&&window.refreshPreview)window.refreshPreview();
 }
 function resumeApp(page='',day='',id=''){

@@ -53,25 +53,27 @@ function palette(index){
  return themes[index]||themes[0];
 }
 const alphaHex=n=>Math.round(n*255/100).toString(16).padStart(2,'0');
-function applyTheme(){
- let p=pref(),cfg=p.pages[pg]||{},night=N?N.night():matchMedia('(prefers-color-scheme:dark)').matches;
+function applyTheme(page=pg,root=document.documentElement,wall=$('wall')){
+ let p=pref(),cfg=p.pages[page]||{},night=N?N.night():matchMedia('(prefers-color-scheme:dark)').matches;
  let t=palette(cfg.theme==null?(p.autoTheme&&night?3:p.theme):cfg.theme);
- dark=lum(t[1])<125;compact=cfg.compact;
- const root=document.documentElement;
+ const isDark=lum(t[1])<125;
+ if(root===document.documentElement){dark=isDark;compact=cfg.compact}
  ['bg','paper','primary','lime','text','muted','line','soft'].forEach((name,i)=>root.style.setProperty('--'+name,t[i+1]));
- root.classList.toggle('dark',dark);root.classList.toggle('compact',!!compact);
+ if(root===document.documentElement){root.classList.toggle('noMotion',!p.motion);if(!p.motion)endMoves()}
+ root.classList.toggle('dark',isDark);root.classList.toggle('compact',!!compact);
  const css=(n,v)=>root.style.setProperty('--'+n,v);
  css('scale',(cfg.scale||100)/100);css('radius',(cfg.radius==null?22:cfg.radius)+'px');
  css('on',lum(t[3])>155?'#142c26':'#ffffff');
  css('surface',t[2]+alphaHex(cfg.alpha==null?100:cfg.alpha));css('blur',(cfg.blur||0)+'px');
  css('type',p.fontKey?useFont(p.fontKey):'system-ui');
  const pic=getPicture(cfg.pic);
- if($('wall').dataset.picture!==(cfg.pic||'')||$('wall').dataset.base!==t[1]+cfg.shade){
+ if(wall.dataset.picture!==(cfg.pic||'')||wall.dataset.base!==t[1]+cfg.shade){
    const dim=t[1]+alphaHex(cfg.shade==null?48:cfg.shade);
-   $('wall').style.background=pic?`linear-gradient(${dim},${dim}),url(${pic}) center/cover`:t[1];
-   $('wall').dataset.picture=cfg.pic||'';$('wall').dataset.base=t[1]+cfg.shade;
+   wall.style.background=pic?`linear-gradient(${dim},${dim}),url(${pic}) center/cover`:t[1];
+   wall.dataset.picture=cfg.pic||'';wall.dataset.base=t[1]+cfg.shade;
  }
- if(N)N.theme(t[1],dark);
+ if(N&&root===document.documentElement)N.theme(t[1],dark);
+ return isDark;
 }
 const palettes=(current,action,follow=false)=>`<div class="themes">${(follow?[-1,0,1,2,3,4,5,6,7,8]:range(9)).map(i=>{
  let t=palette(i===-1?pref().theme:i);
@@ -83,7 +85,7 @@ function customForm(){
  showSheet('custom','自选配色',`<div class="two colors">${field('背景色',input('canvas',p.canvas||'#f5f6f1','color'))}${field('主题色',input('primary',p.primary||'#1d5947','color'))}</div><p class="tip">请选择明暗差异明显的两种颜色。</p>`,`<button class="primary" onclick="pref().canvas=val('canvas');pref().primary=val('primary');setPreference('theme',8);closeSheet()">应用</button>`);
 }
 function settings(){
- return `${pageHead('设置','日序 · 离线版 3.0.1',btn('archive','备份与恢复','storageForm()','ib light'))}
+ return `${pageHead('设置','日序 · 离线版 3.0.2',btn('archive','备份与恢复','storageForm()','ib light'))}
  <section class="card rows">${navLine('home','首页布局','homeForm()')}${navLine('book','日程分类','categoryManager()')}${navLine('widget','桌面小组件','widgetMenu()')}${navLine('palette','主题与字体','appearance()')}${navLine('sort','页面外观与顺序','navigationForm()')}</section>
  <h3 class="cap">本地数据</h3><section class="card rows">${navLine('archive','备份与恢复','storageForm()',N&&N.autoInfo()?'自动备份已开启':'')}${navLine('trash','回收站','trashForm()',db.trash.length+' 项')}${navLine('history','计时历史','historyForm()',db.history.length+' 条')}</section>
  <h3 class="cap">提醒自检</h3><section class="card rows"><div id="permissions">${permissionRows()}</div>${N?navLine('bell','发送 10 秒测试提醒','probe()'):''}</section><p class="tip" id="report">${N?esc(N.report()):'电脑预览使用独立的示例数据，可在此导出测试备份。'}</p>
@@ -100,7 +102,7 @@ function refreshNavigation(){
 function sortNav(i,n){movePage(i,n);refreshNavigation()}
 function appearance(){
  let p=pref();
- showSheet('look','主题与字体',`${palettes(p.theme,'applyPalette')}${switcher('night','夜间跟随系统深色',p.autoTheme,"setPreference('autoTheme',this.checked)")}${switcher('motion','页面切换动画',p.motion,"setPreference('motion',this.checked)")}
+ showSheet('look','主题与字体',`${palettes(p.theme,'applyPalette')}${switcher('night','夜间跟随系统深色',p.autoTheme,"setPreference('autoTheme',this.checked)")}${switcher('motion','界面过渡动画',p.motion,"setPreference('motion',this.checked)")}
  ${navLine('edit',p.fontKey?'更换本地字体':'导入本地字体','pickType()','TTF / OTF')}${p.fontKey?`<button class="link" onclick="setPreference('fontKey','');appearance()">恢复系统字体</button>`:''}
  <h3 class="cap">我的主题</h3>${navLine('save','保存当前主题','keepLook()')}
  ${p.looks.map((x,i)=>`<div class="line"><button onclick="loadLook(${i})">${esc(x.name)}</button><b></b>${btn('trash','移除预设',`pref().looks.splice(${i},1);save();appearance()`,'ib subtle',18)}</div>`).join('')}

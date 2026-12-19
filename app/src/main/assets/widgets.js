@@ -99,19 +99,21 @@ function widgetForm(k,id=''){
  ${wId?btn('edit','命名小组件','nameWidget()','ib light',17):''}${dropdown('dim',dimensions.map(([w,h],i)=>[i,w+' × '+h]),widgetSize,`widgetSize=+this.value;sample()`)}</div>
  <div id="sample"></div>
  <div class="segments wide" role="tablist" aria-label="小组件外观" onkeydown="widgetKey(event)">${widgetTabs.map(([key,n])=>`<button type="button" role="tab" id="tab-${key}" aria-controls="widgetControls" aria-selected="${wTab===key}" tabindex="${wTab===key?0:-1}" data-tab="${key}" onclick="selectWidgetTab('${key}')" class="${wTab===key?'chosen':''}">${n}</button>`).join('')}</div></div>
- <div class="tabbody" id="widgetControls" role="tabpanel" aria-labelledby="tab-${wTab}">${widgetPanel()}</div>`,`${wId?`<button class="secondary" onclick="useDefault()">跟随默认</button>`:`<button class="secondary" onclick="pinWidget()">${icon('plus',17)}添加到桌面</button>`}<button class="primary" onclick="commitWidget();closeSheet()">完成</button>`);
+ <div class="tabbody" id="widgetControls" role="tabpanel" aria-labelledby="tab-${wTab}"><div class="panelMask"><div class="panelContent">${widgetPanel()}</div></div></div>`,`${wId?`<button class="secondary" onclick="useDefault()">跟随默认</button>`:`<button class="secondary" onclick="pinWidget()">${icon('plus',17)}添加到桌面</button>`}<button class="primary" onclick="commitWidget();closeSheet()">完成</button>`);
  sample();
 }
 // A tab change updates only the controls. The preview and its image stay mounted.
 function selectWidgetTab(next){
  if(modalKind!=='widget'||wTab===next)return;
  widgetOffsets[wTab]=$('widgetControls').scrollTop;
+ const dir=Math.sign(widgetTabs.findIndex(([k])=>k===next)-widgetTabs.findIndex(([k])=>k===wTab));
  wTab=next;
  for(const b of modal.querySelectorAll('[role=tab]')){
   const picked=b.dataset.tab===next;
   b.classList.toggle('chosen',picked);b.setAttribute('aria-selected',String(picked));b.tabIndex=picked?0:-1;
  }
  refreshWidgetPanel(widgetOffsets[next]||0);
+ arrive($('widgetControls').querySelector('.panelContent'),dir*10,0,150);
 }
 function widgetKey(e){
  const i=widgetTabs.findIndex(([k])=>k===wTab),n=widgetTabs.length;
@@ -123,7 +125,7 @@ function refreshWidgetPanel(top){
  const panel=$('widgetControls');if(!panel)return;
  const y=top==null?panel.scrollTop:top;
  panel.setAttribute('aria-labelledby','tab-'+wTab);
- panel.innerHTML=widgetPanel();panel.scrollTop=y;
+ panel.querySelector('.panelContent').innerHTML=widgetPanel();panel.scrollTop=y;
 }
 function saveWidgetPanel(){
  if(!commitWidget())return;

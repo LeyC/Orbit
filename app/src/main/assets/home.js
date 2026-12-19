@@ -69,7 +69,7 @@ function homeView(){
  <div class="row">${btn('settings','编辑首页','homeForm()','ib light')}${plan?plus("taskForm('',false,today())"):''}</div></header>
  <div class="homeBoard">${body||`<div class="welcome tall"><h2>首页暂时没有内容</h2><button class="mini action" onclick="homeForm()">编辑首页</button>${art()}</div>`}</div>`;
 }
-function todayPlan(){go('plan');view='day';select(today())}
+function todayPlan(){view='day';selected=today();byTime=false;go('plan')}
 function checkList(key,id,yes){
  let a=pref()[key]||[];
  pref()[key]=yes?a.filter(i=>i!==id):[...new Set([...a,id])];if(key!=='hidden')resetLayoutLabel();save();draw()

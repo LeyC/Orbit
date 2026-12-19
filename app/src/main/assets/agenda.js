@@ -1,10 +1,29 @@
 const onDay=s=>itemsOn(db.tasks,s);
 const dots=arr=>`<span class="dots">${arr.slice(0,3).map(x=>`<i style="background:${swatches[x.color][2]}"></i>`).join('')}</span>`;
-function select(s){selected=s;expanded=false;draw(true)}
+
+function select(s){
+ if(!validDate(s))return toast('日期超出可选范围');
+ const old=selected,dir=Math.sign(delta(s,old));
+ const pinned=main.querySelector('.periodNav');
+ const scrolled=pinned&&main.scrollTop>0&&pinned.getBoundingClientRect().top<=main.getBoundingClientRect().top+.5;
+ selected=s;expanded=false;draw(true);
+ if(scrolled){
+  const row=main.querySelector('.periodNav');
+  if(row)main.scrollTop=row.getBoundingClientRect().top-main.getBoundingClientRect().top;
+ }
+ if(dir)showPeriodChange(dir,view==='month'?old.slice(0,7)!==s.slice(0,7):monday(s)!==monday(old));
+}
 function shift(n){select(view==='month'?monthShift(selected,n):add(selected,n*(view==='week'?7:1)))}
-function setView(k){view=k;byTime=false;showDone=false;pref().view=k;save();draw(true)}
+function setView(k){
+ const order=['day','week','month'],dir=Math.sign(order.indexOf(k)-order.indexOf(view));
+ if(!dir&&!byTime)return;
+ view=k;byTime=false;showDone=false;pref().view=k;save();draw(true);
+ showPeriodChange(dir,true)
+}
 function jump(){
- showSheet('jump','前往日期',`<input id="target" type="date" value="${selected}" min="1900-01-01" max="9999-12-31">`,`<button class="primary" onclick="if(validDate($('target').value)){select($('target').value);closeSheet()}else toast('请选择有效日期')">确定</button>`);
+ showSheet('jump','前往日期',`<input id="target" type="date" value="${selected}" min="1900-01-01" max="9999-12-31">
+ <div class="dateShortcuts">${[[-7,'上周同一天'],[0,'今天'],[7,'下周同一天']].map(([n,label])=>`<button class="mini" onclick="select(${n?'add(selected,'+n+')':'today()'});closeSheet()">${label}</button>`).join('')}</div>`,
+ `<button class="primary" onclick="if(validDate($('target').value)){select($('target').value);closeSheet()}else toast('请选择有效日期')">确定</button>`);
 }
 function calCell(s,month){
  let a=visibleTasks(s).filter(x=>!complete(x,s));
@@ -19,17 +38,27 @@ function toggle(id,s){
 }
 function meta(x){return `${x.repeat!=='none'?icon('repeat',14):''}${x.lead>=0?icon('bell',14):''}`}
 
+
 function periodTitle(){
- let m=selected.slice(0,7),a=monday(selected),b=add(a,6);
- return view==='week'?`${short(a)} – ${short(b)}`:`${+m.slice(5)} 月`;
+ const a=monday(selected),b=add(a,6);
+ if(view==='week')return `${short(a)} – ${short(b)}`;
+ if(view==='month')return selected.slice(0,4)+' 年 '+Number(selected.slice(5,7))+' 月';
+ return md(selected);
+}
+function periodNav(){
+ const unit=view==='day'?'一天':view==='week'?'一周':'个月';
+ return `<div class="periodNav" role="group" aria-label="切换日期">
+ <button class="periodStep" onclick="shift(-1)" aria-label="上${unit}">${icon('left',19)}上${unit}</button>
+ <button class="periodTitle" onclick="jump()" aria-label="前往日期"><span aria-live="polite">${periodTitle()}</span>${icon('down',14)}</button>
+ <button class="periodStep" onclick="shift(1)" aria-label="下${unit}">下${unit}${icon('right',19)}</button></div>`;
 }
 function cal(){
  const first=selected.slice(0,8)+'01',month=view==='month',start=monday(month?first:selected),n=month?Math.ceil((weekDay(first)+lastDay(local(first).getFullYear(),local(first).getMonth()))/7)*7:7;
  return `<div class="calendar ${view}" id="calendar">
- <div class="calhead"><button class="datejump" onclick="jump()"><b>${+selected.slice(5,7)} 月</b><span>${selected.slice(0,4)}</span>${icon('down',16)}</button><div class="row">
+ <div class="calhead"><button class="datejump" onclick="jump()"><b>日历</b><span>${selected.slice(0,4)}</span>${icon('down',16)}</button><div class="row">
  ${btn('filter','分类与顺延','groupMenu()',groupFilter?'ib solid':'ib light',20)}<button class="todayBtn" onclick="select(today())">今天</button>${btn('plus','添加安排',`taskForm()`,'ib solid',23)}</div></div>
  <div class="segments wide">${[['day','日'],['week','周'],['month','月']].map(([v,n])=>`<button class="${view===v?'chosen':''}" onclick="setView('${v}')">${n}</button>`).join('')}</div>
- ${view==='week'?'':`<div class="daysgrid">${month?[...dayNames].map(t=>`<small>${t}</small>`).join(''):''}${range(n).map(i=>calCell(add(start,i),month)).join('')}</div>`}</div>`;
+ </div>${periodNav()}<div class="calendarStrip ${view}">${view==='week'?'':`<div class="daysgrid">${month?[...dayNames].map(t=>`<small>${t}</small>`).join(''):''}${range(n).map(i=>calCell(add(start,i),month)).join('')}</div>`}</div>`;
 }
 const weekdayLabel=s=>'周'+dayNames[weekDay(s)];
 const dayLabel=s=>`${labelDay(s)} <span>${weekdayLabel(s)}</span>`;
@@ -59,7 +88,7 @@ function daily(s){
  ${finished.length?`<button class="finished" onclick="showDone=!showDone;draw()">${icon('check',17)}已完成 · ${finished.length}${icon(showDone?'up':'down',15)}</button>${showDone?`<div class="card ledger">${finished.map(x=>rowItem(x,s)).join('')}</div>`:''}`:''}`:emptyDay(s)}`;
 }
 function openAxis(on){
- if(on)view='day';byTime=on;expanded=false;draw(true);
+ if(on)view='day';byTime=on;expanded=false;draw(true);showPeriodChange(0);
  if(on&&selected===today()&&!onDay(selected).some(x=>!x.start)&&$('nowLine')&&!$('nowLine').hidden){
   main.scrollTop=Math.max(0,$('nowLine').getBoundingClientRect().top-main.getBoundingClientRect().top-280);
  }
@@ -72,11 +101,7 @@ function weekly(){
  }).join('');
 }
 function planner(){
- const step=view==='week'?'周':view==='month'?'月':'周';
- return `<div class="planTop">${cal()}<div class="monthNav">
- ${btn('left','上一'+step,view==='day'?"select(add(selected,-7))":"shift(-1)",'ib',16)}
- <button onclick="jump()">${view==='week'?periodTitle():view==='day'?short(monday(selected))+' – '+short(add(monday(selected),6)):selected.slice(0,4)+' 年 '+periodTitle()}</button>
- ${btn('right','下一'+step,view==='day'?"select(add(selected,7))":"shift(1)",'ib',16)}</div></div>
+ return `${cal()}
  ${groupFilter?`<button class="mini filterState" onclick="chooseGroup('')">${filterTitle()} ${icon('close',14)}</button>`:''}<div class="diary">${view==='week'?weekly():daily(selected)}</div>`;
 }
 function paintLine(){

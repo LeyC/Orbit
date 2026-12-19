@@ -1,7 +1,7 @@
 
 const {chromium}=require('playwright'),{pathToFileURL}=require('node:url'),path=require('path'),assert=require('node:assert/strict'),fs=require('node:fs');
 const url=pathToFileURL(process.env.TEST_INDEX||path.join(__dirname,'../app/src/main/assets/index.html')).href;
-const preview=pathToFileURL(process.env.PREVIEW||path.resolve('Rixu-3.0.1-preview.html')).href;
+const preview=pathToFileURL(process.env.PREVIEW||path.resolve('Rixu-3.0.2-preview.html')).href;
 (async()=>{
  const browser=await chromium.launch({executablePath:process.env.CHROME,headless:true,args:['--disable-background-networking','--disable-component-update']});
  let n=0,logs=[];
@@ -53,9 +53,9 @@ const preview=pathToFileURL(process.env.PREVIEW||path.resolve('Rixu-3.0.1-previe
  await ok(`db.tasks.length===1&&db.tasks[0].color===1&&db.tasks[0].group==='work'&&selected===add(today(),1)`);
  await click('[aria-label="添加安排"]');await fill('#name','下午三点半练琴30分钟 #学习');await click('.sheetfoot .primary');
  await ok(`val('name')==='练琴'&&val('finish')==='16:00'&&$('nearby').innerText.includes('开组会')`);
- await click('.sheetfoot .primary');await ok(`!$('question').hidden&&db.tasks.length===1&&$('question').innerText.includes('开组会')`);
+ await click('.sheetfoot .primary');await ok(`isShown($('question'))&&db.tasks.length===1&&$('question').innerText.includes('开组会')`);
  await click('#no');await ok(`modalKind==='task'&&val('start')==='15:30'`);await click('.sheetfoot .primary');await click('#yes');
- await ok(`db.tasks.length===2&&!modalKind&&$('question').hidden`);
+ await ok(`db.tasks.length===2&&!modalKind&&!isShown($('question'))`);
  await click('[aria-label="分类与顺延"]');await click('.groupChoice:nth-child(2)');await ok(`visibleTasks(selected).length===1&&groupFilter==='work'`);
  await click('.filterState');await ok(`visibleTasks(selected).length===2`);
  await click('[aria-label="分类与顺延"]');await text('管理分类');await click('.sheetfoot .primary');
@@ -71,16 +71,23 @@ const preview=pathToFileURL(process.env.PREVIEW||path.resolve('Rixu-3.0.1-previe
   const b=await page.locator(selector).first().boundingBox();assert.ok(b,selector);return [b.x+b.width/2,b.y+b.height/2]
  };
  const hold=async (source,target='',delay=540)=>{
+  await page.evaluate(()=>Promise.allSettled(document.getAnimations().map(a=>a.finished)));
   const [x,y]=await pos(source),end=target?await pos(target):[];
   await page.mouse.move(x,y);await page.mouse.down();await wait(delay);
   if(target){await page.mouse.move(...end,{steps:12});await wait(90)}
   await page.mouse.up();await wait(470)
  };
- await swipe(260,345,58,350);await ok(`!modalKind&&selected===add(today(),2)`);
- await swipe(64,390,310,395);await ok(`!modalKind&&selected===add(today(),1)`);
- await swipe(300,166,60,164);await ok(`!modalKind&&selected===add(today(),8)`);
- await e(`setView('week')`);await swipe(300,280,66,278);await ok(`selected===add(today(),15)`);
- await e(`select('2026-01-31');setView('month')`);await swipe(310,276,40,283);await ok(`selected==='2026-02-28'`);
+
+ await swipe(260,345,58,350);await ok(`!modalKind&&pg==='timer'&&selected===add(today(),1)`);
+ await swipe(64,390,310,395);await ok(`!modalKind&&pg==='plan'&&selected===add(today(),1)`);
+ await swipe(300,222,60,224);await ok(`pg==='timer'&&selected===add(today(),1)`);
+ await swipe(55,250,350,250);await ok(`pg==='plan'&&selected===add(today(),1)`);
+ await click('[aria-label="下一天"]');await ok(`selected===add(today(),2)`);
+ await click('[aria-label="上一天"]');await ok(`selected===add(today(),1)`);
+ await e(`setView('week')`);await click('[aria-label="下一周"]');await ok(`selected===add(today(),8)`);
+ await click('[aria-label="上一周"]');await ok(`selected===add(today(),1)`);
+ await e(`select('2026-01-31');setView('month')`);await click('[aria-label="下个月"]');await ok(`selected==='2026-02-28'`);
+ await click('[aria-label="上个月"]');await ok(`selected==='2026-01-28'`);
  await e(`setView('day');select(add(today(),1))`);await hold('.entryName');
  await ok(`modalKind==='taskActions'`);await text('顺延一天');
  await ok(`db.tasks[0].date===add(today(),2)&&db.tasks[0].lead===15&&db.tasks[0].group==='work'&&db.tasks[1].date===add(today(),1)`);
@@ -102,10 +109,10 @@ const preview=pathToFileURL(process.env.PREVIEW||path.resolve('Rixu-3.0.1-previe
  await page.reload();await e(`go('timer')`);await ok(`db.timers[1].name==='专注'`);
  await click('.tile:nth-child(2) .play');await wait(750);
  await click('.tile:nth-child(2) [aria-label="停止并记录"]');
- await ok(`!$('question').hidden&&snap(db.timers[1]).running&&db.history.length===0`);await click('#no');
+ await ok(`isShown($('question'))&&snap(db.timers[1]).running&&db.history.length===0`);await click('#no');
  await ok(`snap(db.timers[1]).running&&db.history.length===0`);
- await e(`resumeApp('stop','100',db.timers[1].id)`);await ok(`$('question').hidden&&snap(db.timers[1]).running`);
- await e(`resumeApp('stop',String(db.timers[1].started),db.timers[1].id)`);await ok(`!$('question').hidden`);
+ await e(`resumeApp('stop','100',db.timers[1].id)`);await ok(`!isShown($('question'))&&snap(db.timers[1]).running`);
+ await e(`resumeApp('stop',String(db.timers[1].started),db.timers[1].id)`);await ok(`isShown($('question'))`);
  await click('#yes');await ok(`!db.timers[1].started&&db.history.length===1`);
  await click('#toast button');await ok(`snap(db.timers[1]).running&&snap(db.timers[1]).used>750&&db.history.length===0`);
  await click('.tile:nth-child(2) .play');await click('.tile:nth-child(2) [aria-label="停止并记录"]');await click('#yes');await click('#toast button');

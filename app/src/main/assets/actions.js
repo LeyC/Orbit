@@ -10,7 +10,7 @@ function askFirst(title,body,label,onYes,cancel='取消',onNo=null){
  questionYes=onYes;questionNo=onNo;
  const root=$('question');
  root.innerHTML=`<div class="prompt" role="dialog" aria-modal="true"><h2>${esc(title)}</h2><div class="promptBody">${body}</div><div class="row"><button class="secondary" id="no" onclick="decide(false)">${esc(cancel)}</button><button class="primary" id="yes" onclick="decide(true)">${esc(label)}</button></div></div>`;
- root.hidden=false;
+ openLayer(root);
  if(document.activeElement)document.activeElement.blur();
 }
 function decide(yes){
@@ -19,7 +19,7 @@ function decide(yes){
  dismissPrompt()
 }
 function dismissPrompt(){
- $('question').hidden=true;$('question').innerHTML='';questionYes=questionNo=null
+ questionYes=questionNo=null;closeLayer($('question'))
 }
 $('question').onclick=e=>{if(e.target===$('question'))decide(false)};
 function groupBy(k){return pref().groups.find(g=>g.id===k)}
@@ -34,7 +34,7 @@ function groupMenu(){
  showSheet('filters','日历选项',`<div class="groupChoices">${[{id:'',name:'全部分类',icon:'grid',color:0},...pref().groups,{id:'none',name:'未分类',icon:'lines',color:5}].map(g=>`<button class="groupChoice ${groupFilter===g.id?'picked':''}" style="${ink(g.color)}" onclick="chooseGroup('${g.id}')">${icon(g.icon,17)}<span>${esc(g.name)}</span>${groupFilter===g.id?icon('check',15):''}</button>`).join('')}</div>
  ${navLine('palette','管理分类',`categoryManager()`)}
  ${navLine('forward','顺延未完成事项',`rollForm('${selected}')`,short(selected))}
- <p class="tip">左右滑动切换日期，长按事项可复制、移动或顺延。电脑上也可以点右键。</p>`);
+ <p class="tip">用日期两侧的按钮翻页，点中间的日期直接跳转。左右滑动切换底部页面，长按事项或点鼠标右键可复制、移动或顺延。</p>`);
 }
 function chooseGroup(id){groupFilter=id;closeSheet();draw(true)}
 function categoryManager(){
@@ -173,16 +173,28 @@ function transfer(ids,source,target,mode,patch={}){
  },mode==='copy'?'仍然复制':mode==='drag'?'保留重叠':'仍然移动')
 }
 
-// Only classify a swipe after it clearly travels horizontally. Drag handles keep their own capture.
-let gesture=null;
-function clearGesture(){if(gesture)clearTimeout(gesture.hold);gesture=null}
-main.addEventListener('pointerdown',e=>{
- if(!e.isPrimary||e.button!==0||modalKind||focusId||!['plan','home'].includes(pg)||e.target.closest('.grip,.resize,.check,[data-reorder],input,select'))return;
- clearGesture();
- const el=e.target.closest('[data-when]'),g={x:e.clientX,y:e.clientY,p:e.pointerId,el,weekStrip:!!e.target.closest('.daysgrid')};
- gesture=g;
+
+// A horizontal gesture follows the actual visible bottom bar. Vertical scrolling,
+// reorder handles, timer holds and horizontal rails keep their own gestures.
+let gesture=null,quickTap=null;
+function clearGesture(snapBack=true){
+ if(gesture){
+  clearTimeout(gesture.hold);
+  if(gesture.tracking&&snapBack)rebound();
+ }
+ gesture=null
+}
+shell.addEventListener('pointerdown',e=>{
+ clearGesture();quickTap=null;
+ if(!e.isPrimary||e.button!==0||modalKind||focusId||sorting||isShown($('question')))return;
+ if(e.target.closest('.grip,.resize,[data-reorder],input,select,textarea,[contenteditable]'))return;
+ const rail=e.target.closest('.dateRail,.shortcuts');
+ if(rail&&rail.scrollWidth>rail.clientWidth+2)return;
+ const el=e.target.closest('.check')?null:e.target.closest('[data-when]');
+ const tap=e.pointerType==='touch'?e.target.closest('#nav button,.periodNav button,.calhead button,.calendar .segments button,.daysgrid .cell,main .rows button.line'):null;
+ const g=gesture={x:e.clientX,y:e.clientY,at:e.timeStamp,p:e.pointerId,el,from:pg,tap};
  if(el)g.hold=setTimeout(()=>{
-  if(gesture!==g||!g.el.isConnected)return;
+  if(gesture!==g||!el.isConnected||modalKind||g.tracking||sorting)return;
   taskActions(el.dataset.id,el.dataset.when);
   blockClick=Date.now()+450;g.opened=true
  },490)
@@ -192,26 +204,58 @@ main.addEventListener('contextmenu',e=>{
  e.preventDefault();clearGesture();blockClick=Date.now()+180;
  if(!modalKind)taskActions(el.dataset.id,el.dataset.when)
 });
-main.addEventListener('pointermove',e=>{
- if(!gesture||gesture.p!==e.pointerId)return;
- const x=Math.abs(e.clientX-gesture.x),y=Math.abs(e.clientY-gesture.y);
- if(x>8||y>8)clearTimeout(gesture.hold);
- if(y>18&&y>x)clearGesture();
+shell.addEventListener('pointermove',e=>{
+ const g=gesture;
+ if(!g||g.p!==e.pointerId||g.opened)return;
+ if(sorting||modalKind||focusId||g.from!==pg||isShown($('question'))){clearGesture();return}
+ const dx=e.clientX-g.x,dy=e.clientY-g.y,x=Math.abs(dx),y=Math.abs(dy);
+ if(x>7||y>7){clearTimeout(g.hold);g.tap=null}
+ if(!g.tracking){
+  if(y>10&&y>=x){clearGesture();return}
+  if(x<12||x<1.45*y)return;
+  g.tracking=true;
+  if(shell.hasPointerCapture&&!shell.hasPointerCapture(g.p))try{shell.setPointerCapture(g.p)}catch(_){}
+ }
+ if(e.cancelable)e.preventDefault();
+ const order=visiblePages(),dir=dx<=0?1:-1;
+ g.to=order[order.indexOf(pg)+dir];
+ trackSlide(g.to,dir,dx)
 });
-main.addEventListener('pointercancel',clearGesture);
-main.addEventListener('pointerup',e=>{
- const g=gesture;clearGesture();
+// Once a horizontal drag is ours, stop native kinetic scrolling from swallowing
+// the next tap. Native vertical scrolling and nested horizontal rails still run.
+shell.addEventListener('touchmove',e=>{
+ if(gesture&&gesture.tracking&&e.cancelable)e.preventDefault()
+},{passive:false});
+shell.addEventListener('pointercancel',()=>{quickTap=null;clearGesture()});
+shell.addEventListener('touchend',e=>{
+ const b=quickTap;quickTap=null;
+ if(!b||!b.isConnected||!e.cancelable||e.touches.length||e.defaultPrevented)return;
+ const t=e.changedTouches[0];
+ if(!t||!b.contains(document.elementFromPoint(t.clientX,t.clientY)))return;
+ // Consume the matching native click exactly once on a stationary control.
+ e.preventDefault();blockClick=0;b.click()
+},{passive:false});
+shell.addEventListener('lostpointercapture',e=>{if(e.target===shell&&gesture&&gesture.p===e.pointerId)clearGesture()});
+shell.addEventListener('pointerup',e=>{
+ const g=gesture;
  if(!g||g.p!==e.pointerId)return;
- if(g.opened){blockClick=Date.now()+220;return}
- const dx=e.clientX-g.x,dy=e.clientY-g.y;
- if(pg!=='plan'||Math.abs(dx)<52||Math.abs(dx)<1.65*Math.abs(dy)||modalKind)return;
- e.preventDefault();blockClick=Date.now()+240;
- const n=dx<0?1:-1;
- if(g.weekStrip&&view==='day')select(add(selected,n*7));else shift(n);
- if(pref().motion&&main.firstChild.animate&&!matchMedia('(prefers-reduced-motion: reduce)').matches)main.firstChild.animate([{transform:`translateX(${n*15}px)`},{transform:'none'}],{duration:160})
+ clearGesture(false);
+ if(g.opened){blockClick=Date.now()+180;return}
+ if(!g.tracking){
+  if(g.tap&&pg===g.from&&e.timeStamp-g.at<520&&!modalKind&&!focusId&&!isShown($('question'))&&Math.hypot(e.clientX-g.x,e.clientY-g.y)<8)quickTap=g.tap;
+  return
+ }
+ e.preventDefault();blockClick=Date.now()+135;
+ const dx=e.clientX-g.x,dy=e.clientY-g.y,x=Math.abs(dx);
+ const threshold=Math.max(48,Math.min(main.clientWidth*.19,96));
+ const flick=x>=38&&x/Math.max(1,e.timeStamp-g.at)>.5;
+ const order=visiblePages(),to=order[order.indexOf(pg)+(dx<0?1:-1)];
+ if(to&&g.to===to&&pg===g.from&&!sorting&&!modalKind&&!isShown($('question'))&&!focusId&&x>Math.abs(dy)*1.2&&(x>=threshold||flick))go(to);
+ else rebound();
 });
+window.addEventListener('blur',()=>clearGesture());
 document.addEventListener('keydown',e=>{
- if(modalKind||focusId||!$('question').hidden||pg!=='plan'||!['ArrowLeft','ArrowRight'].includes(e.key))return;
+ if(modalKind||focusId||isShown($('question'))||pg!=='plan'||!['ArrowLeft','ArrowRight'].includes(e.key))return;
  e.preventDefault();shift(e.key==='ArrowRight'?1:-1)
 });
 let sorting=false;

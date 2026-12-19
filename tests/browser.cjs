@@ -1,7 +1,7 @@
 
 const {chromium}=require('playwright'),{pathToFileURL}=require('node:url'),path=require('path'),assert=require('node:assert/strict'),fs=require('node:fs');
 const url=pathToFileURL(process.env.TEST_INDEX||path.join(__dirname,'../app/src/main/assets/index.html')).href;
-const preview=pathToFileURL(process.env.PREVIEW||path.resolve('Rixu-3.0.1-preview.html')).href;
+const preview=pathToFileURL(process.env.PREVIEW||path.resolve('Rixu-3.0.2-preview.html')).href;
 (async()=>{
  const browser=await chromium.launch({executablePath:process.env.CHROME,headless:true,args:['--disable-background-networking','--disable-component-update']});
  let n=0,logs=[];
@@ -92,6 +92,8 @@ const preview=pathToFileURL(process.env.PREVIEW||path.resolve('Rixu-3.0.1-previe
  await check(`snap(db.timers[0]).time<=60&&snap(db.timers[1]).time===51&&pref().widgets.plan.pic==='plan'&&db.dates[0].name==='纪念'`);
  await page.reload();await check(`pref().order.length===4&&db.tasks[0].name==='旧任务'&&view==='week'`);
  await e(`go('plan');setView('day');openAxis(true)`);await check('byTime&&!!document.querySelector(".grip")');
+ // Measure the draggable minute grid after the page slide has settled.
+ await page.evaluate(()=>Promise.allSettled(document.getAnimations().map(a=>a.finished)));
  const drag=async(selector,y)=>{
   let b=await page.locator(selector).first().boundingBox();
   await page.mouse.move(b.x+b.width/2,b.y+b.height/2);await page.mouse.down();await page.mouse.move(180,y,{steps:13});await page.waitForTimeout(80);await page.mouse.up();await page.waitForTimeout(340);

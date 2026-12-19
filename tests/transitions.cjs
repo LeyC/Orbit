@@ -3,7 +3,7 @@
 const assert=require('node:assert/strict'),{chromium}=require('playwright');
 const {pathToFileURL}=require('node:url'),path=require('node:path');
 const app=pathToFileURL(process.env.TEST_INDEX||path.join(__dirname,'../app/src/main/assets/index.html')).href;
-const demo=pathToFileURL(process.env.PREVIEW||path.resolve('Rixu-3.0.1-preview.html')).href;
+const demo=pathToFileURL(process.env.PREVIEW||path.resolve('Rixu-3.0.2-preview.html')).href;
 async function test(browser,file,isDemo){
  const p=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
  p.setDefaultTimeout(5000);
@@ -13,7 +13,7 @@ async function test(browser,file,isDemo){
  await p.goto(file);await e(`go('settings')`);
  await p.evaluate(()=>{
   const $one=q=>document.querySelector(q);
-  window.trackFrames=async (fn,ms=210)=>{
+  window.trackFrames=async (fn,ms=360)=>{
    fn();
    const el=$one('#modal .sheet'),samples=[];
    const started=performance.now();
@@ -21,7 +21,9 @@ async function test(browser,file,isDemo){
     const s=getComputedStyle(el),rect=el.getBoundingClientRect();
     samples.push([!el.isConnected,!!$one('#modal').hidden,s.opacity,s.transform,s.animationName,rect.top,rect.height]);
     await new Promise(done=>requestAnimationFrame(done));
-   }while(performance.now()-started<ms);
+   }while(performance.now()-started<ms||(el.getAnimations().length&&performance.now()-started<2400));
+   const s=getComputedStyle(el),rect=el.getBoundingClientRect();
+   samples.push([!el.isConnected,!!$one('#modal').hidden,s.opacity,s.transform,s.animationName,rect.top,rect.height]);
    return samples;
   };
   const selectors=['#modal .sheet','.sheethead','#inside','.sampleHead','.toolpicker','#sample','#sample .widgetBox','.sampleHead .segments','.sheetfoot','#widgetControls'];
@@ -40,8 +42,14 @@ async function test(browser,file,isDemo){
  });
  for(const name of ['首页布局','日程分类','桌面小组件','主题与字体','页面外观与顺序','备份与恢复','回收站','计时历史']){
   const frames=await p.evaluate(t=>trackFrames(()=>[...document.querySelectorAll('main .line')].find(b=>b.querySelector('b')?.textContent===t).click()),name);
-  assert.deepEqual(frames[0].slice(0,5),[false,false,'1','none','none'],name);
-  for(const x of frames)assert.deepEqual(x,frames[0],name);
+  // The sheet slides in once and stays opaque. No remount, reverse or height jump.
+  const settled=frames[frames.length-1];
+  for(const [i,x] of frames.entries()){
+   assert.deepEqual(x.slice(0,3),[false,false,'1'],name);assert.ok(Math.abs(x[6]-settled[6])<.01,name);
+   if(i)assert.ok(x[5]<=frames[i-1][5]+.5,name);
+  }
+  assert.ok(frames[0][5]>settled[5]+20,name);
+  assert.equal(settled[3],'none',name);
   if(name==='首页布局'){
    await e(`window.panelRef=document.querySelector('.sheet')`);
    await tap('#blocks .widthChoice');await tap('#blocks [aria-label="下移"]');
@@ -49,7 +57,7 @@ async function test(browser,file,isDemo){
    await tap('#blocks .editPart');await assertUI(`getComputedStyle(document.querySelector('.prompt')).animationName==='none'`);
    await tap('#no');
   }
-  await tap('.sheethead [aria-label="关闭"]');
+  await tap('.sheethead [aria-label="关闭"]');await p.locator('#modal').waitFor({state:'hidden'});
  }
  // Fill both lists to test panel scrolling in addition to short, empty tabs.
  await e(`for(let i=0;i<28;i++){
@@ -90,7 +98,7 @@ async function test(browser,file,isDemo){
   await assertUI(`head===modal.querySelector('.sampleHead')&&wTab==='items'&&widgetName(wId)==='测试${kind}'`);
   await tab('skin');await tap('.presets button:nth-child(2)');
   await assertUI(`head===modal.querySelector('.sampleHead')&&draft.opacity===0&&draft.pic`);
-  await tap('.sheetfoot .primary');await assertUI(`modal.hidden&&pref().instances.${id}.opacity===0&&pref().instances.${id}.pic`);
+  await tap('.sheetfoot .primary');await p.locator('#modal').waitFor({state:'hidden'});await assertUI(`modal.hidden&&pref().instances.${id}.opacity===0&&pref().instances.${id}.pic`);
   await p.setViewportSize({width:390,height:844});
  }
  await p.reload();await assertUI(`pref().instances.w101.pic&&pref().instances.w201.pic&&pref().widgetNames.w101==='测试plan'&&pref().widgetNames.w201==='测试days'`);

@@ -128,18 +128,18 @@ function enterFocus(id){
  const x=byID(db.timers,id);if(!x)return;
  if(!snap(x).running)run(id);
  focusId=id;
- $('focus').hidden=false;
  $('focus').innerHTML=`<section style="${ink(x.color)}"><div class="focusTop">${btn('close','退出全屏','exitFocus()','ib',25)}<h2>${esc(x.name)}</h2><span></span></div>
  <div class="face"><div data-stage="${id}"></div><strong data-watch="${id}"></strong>
  <div class="meter"><i data-meter="${id}"></i></div></div>
  <div class="row focusBtns">${btn('stop','停止并记录',`finish('${id}')`)}<button class="play" data-play="${id}" onclick="run('${id}')"></button>${btn('expand','收起并继续','exitFocus()')}</div></section>`;
+ openLayer($('focus'));
  if(N)N.focusMode(true);
  else if(!document.fullscreenElement&&document.documentElement.requestFullscreen)document.documentElement.requestFullscreen().catch(()=>{});
  paintClocks();
 }
 document.addEventListener('fullscreenchange',()=>{if(!N&&!document.fullscreenElement&&focusId)exitFocus()});
 function exitFocus(){
- focusId='';$('focus').hidden=true;$('focus').innerHTML='';
+ focusId='';closeLayer($('focus'));
  if(N)N.focusMode(false);
  else if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});
 }
