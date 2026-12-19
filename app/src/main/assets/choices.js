@@ -91,13 +91,14 @@ function renderChoices(el){
   const key=o.value;
   const group=tone?isAudioKey(key)?ui('我的音频','My audio'):systemTone(key)?ui('手机系统','System'):ui('星回铃声','Xinghui tones'):'';
   if(group!==section){section=group;html+=`<h3 class="choiceGroup">${group}</h3>`}
-  const graphic=mode?({up:'clock',down:'timer',loop:'reset'})[key]:el.id==='category'?groupBy(key)?.icon:'';
-  const hint=mode?({down:ui('设定时长，到点提醒','Alert at the end'),up:ui('从零开始累计时间','Count up from zero'),loop:ui('按轮次交替专注和休息','Alternate focus and breaks')})[key]:'';
+  const layout=el.id==='fin_layout'?finishLayouts.find(row=>row[0]===key):null;
+  const graphic=el.id==='fin_mark'?key:layout?'view'+key[0].toUpperCase()+key.slice(1):mode?({up:'clock',down:'timer',loop:'reset'})[key]:el.id==='category'?groupBy(key)?.icon:'';
+  const hint=layout?ui(layout[3],layout[4]):mode?({down:ui('设定时长，到点提醒','Alert at the end'),up:ui('从零开始累计时间','Count up from zero'),loop:ui('按轮次交替专注和休息','Alternate focus and breaks')})[key]:'';
   const note=tone?`<small data-length="${esc(key)}">${esc(toneLength(key))}</small>`:hint?`<small>${esc(hint)}</small>`:'';
   html+=`<div class="choiceItem${o.selected?' pickedChoice':''}">
    ${tone?`<button type="button" class="tonePlay" data-listen="${esc(key)}" aria-label="${ui('试听','Play')} ${esc(o.textContent)}" ${!N&&systemTone(key)?'disabled':''}>${icon('play',17)}</button>`:''}
    <button class="choiceRow" type="button" data-option="${i}" role="radio" aria-checked="${o.selected}" ${o.disabled?'disabled':''}>
-   ${graphic?`<i>${icon(graphic,21)}</i>`:''}<span>${esc(o.textContent)}${note}</span>
+   ${el.id==='fin_effect'?`<i class="effectChoice ${canMove()?'demoMotion':''}" data-effect="${key}"><b class="arrivalOrb">${icon(arrivalDraft.mark==='none'?'star':arrivalDraft.mark,15)}</b></i>`:graphic?`<i>${icon(graphic,21)}</i>`:''}<span>${esc(o.textContent)}${note}</span>
    <i class="choiceMark">${o.selected?icon('check',16):''}</i></button></div>`
  }
  return html+`<p class="nothingFound tip" hidden>${ui('未找到匹配项','No matches')}</p>`

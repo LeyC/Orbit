@@ -1,4 +1,38 @@
 'use strict';
+// Lists, saved presets and imported backups use the same stable IDs.
+const finishLayouts=[
+ ['halo','居中','Centered','名称居中，时间在下','Title above time'],
+ ['poster','海报','Poster','左对齐，突出时间','Left aligned, time first'],
+ ['panel','卡片','Card','圆角底卡包围内容','One rounded card'],
+ ['dial','星盘','Dial','双环表盘围绕时间','Clock inside twin rings'],
+ ['duet','并列','Side by side','图标与标题左右并排','Symbol beside title'],
+ ['ticket','票根','Ticket','页眉与虚线分隔操作区','Ticket with a perforated edge'],
+ ['horizon','天际','Horizon','沿天际线靠右排布','Right aligned on the horizon']
+];
+const finishMarks=[
+ ['bell','铃铛','Bell'],['star','星星','Star'],['moon','弯月','Moon'],['sun','太阳','Sun'],
+ ['planet','行星','Planet'],['hourglass','沙漏','Hourglass'],['leaf','新叶','Leaf']
+];
+const finishEffects=[
+ ['wave','水波','Ripple'],['breath','呼吸','Breathe'],['orbit','星轨','Orbit'],['float','悬浮','Float'],
+ ['swing','摇摆','Swing'],['bounce','轻跃','Bounce'],['flip','翻转','Flip']
+];
+Object.assign(icons,{
+ moon:'M20.4 14.4A9 9 0 0 1 9.6 3.6a8.6 8.6 0 1 0 10.8 10.8ZM17 3v5m-2.5-2.5h5',
+ planet:'M5.2 9a7.5 7.5 0 0 1 14.2 4M18.8 15A7.5 7.5 0 0 1 4.6 11M4.6 11C-6 20 9 16 16 12S24 5 17 6',
+ hourglass:'M5 3h14M5 21h14M7 3v3c0 3 5 5 5 6s-5 3-5 6v3m10 0v-3c0-3-5-5-5-6s5-3 5-6V3M8 7h8m-6 11h4',
+ viewHalo:'M7 14h10m-8 4h6M15 7a3 3 0 1 1-6 0 3 3 0 1 1 6 0Z',
+ viewPoster:'M4 5h5M4 10h16m-16 4h10m-10 4h7',
+ viewPanel:'M5 3h14q2 0 2 2v14q0 2-2 2H5q-2 0-2-2V5q0-2 2-2ZM8 9h8m-6 5h4',
+ viewDial:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0ZM8 12h8M12 3v2m0 14v2',
+ viewDuet:'M9 9a3 3 0 1 1-6 0 3 3 0 1 1 6 0Zm4-2h7m-7 4h4M4 18h16',
+ viewTicket:'M3 4h18v6a2 2 0 0 0 0 4v6H3v-6a2 2 0 0 0 0-4ZM8 12h1m2.5 0h1m2.5 0h1',
+ viewHorizon:'M3 13h18M7 13a5 5 0 0 1 10 0M11 18h9'
+});
+const finishKeys={
+ layout:finishLayouts.map(row=>row[0]),mark:[...finishMarks.map(row=>row[0]),'none'],
+ effect:[...finishEffects.map(row=>row[0]),'still'],digits:['zero','now','off'],font:['sans','serif','mono','local']
+};
 const finishStyles=[
  ['星海','Starlight','halo','bell','wave','zero','sans','#0e2143','#234f87','#f4f9ff','#a8f0e7',28],
  ['云笺','Ivory','poster','none','still','now','serif','#f8f3e5','#eee3cb','#393129','#845124',9],
@@ -13,7 +47,7 @@ function finishPreset(i){
 }
 function safeArrival(a){
  const o=finishPreset(integer(a.preset,0,finishStyles.length-1,0));
- for(const [key,values] of Object.entries({layout:['halo','poster','panel'],mark:['star','bell','none'],effect:['wave','breath','still'],digits:['zero','now','off'],font:['sans','serif','mono','local']}))o[key]=choice(a[key],values,o[key]);
+ for(const [key,values] of Object.entries(finishKeys))o[key]=choice(a[key],values,o[key]);
  for(const k of ['bg','second','fg','accent'])if(a[k]!=null)o[k]=hexSafe(a[k]);
  for(const [k,min,max] of [['shade',0,95],['size',80,130],['radius',4,28],['delay',1,60]])o[k]=integer(a[k],min,max,o[k]);
  o.message=string(a.message||'',48);o.dismiss=string(a.dismiss||'',16);
@@ -43,8 +77,18 @@ function styleFinish(node,a){
  for(const [k,v] of Object.entries({finishText:a.fg,finishAccent:a.accent,onFinish:on,finishRadius:a.radius+'px',finishSize:a.size/100,finishFont:family,finishBg:a.bg}))node.style.setProperty('--'+k,v);
 }
 function finishHeading(a,title,detail,brand){
+ const name=a.brand?`<span class="arrivalBrand">${brand}</span>`:'';
+ const mark=a.mark==='none'?'':`<div class="arrivalOrb">${icon(a.mark,36)}</div>`;
+ const clock=clockMarkup(a);
  const text=`<div class="arrivalCopy">${title}<span>${esc(a.message||detail)}</span></div>`;
- return `${a.mark==='none'?'':`<div class="arrivalOrb">${icon(a.mark,36)}</div>`}${a.brand?`<span class="arrivalBrand">${brand}</span>`:''}${a.layout==='poster'?clockMarkup(a)+text:text+clockMarkup(a)}`
+ switch(a.layout){
+  case 'poster':return mark+name+clock+text;
+  case 'dial':return (mark||name||clock?`<div class="finishDial">${mark}${name}${clock}</div>`:'')+text;
+  case 'duet':return `<div class="finishDuo">${mark}<div>${name}${text}</div></div>${clock}`;
+  case 'ticket':return `<div class="ticketHead">${name}${mark}</div>${clock}${text}<div class="ticketEdge"></div>`;
+  case 'horizon':return `${name}${clock}<div class="skyline">${mark}</div>${text}`;
+  default:return mark+name+text+clock
+ }
 }
 function previewFinish(inside=$('inside')){
  const box=inside?.querySelector('#finishDemo');if(!box)return;
@@ -84,7 +128,28 @@ function arrivalStudio(page='style'){
  if(box.deferMedia)afterSheetMotion(box,()=>{box.deferMedia=false;previewFinish()});
  if(page==='quick')syncAlertForm()
 }
-function tweakFinish(k,v){arrivalDraft[k]=v;previewFinish()}
+function finishControl(k,label,values,off){
+ const enabled=arrivalDraft[k]!==off;
+ const s=dropdown('fin_'+k,values.map(([id,z,e])=>[id,ui(z,e)]),arrivalDraft[k],`tweakFinish('${k}',this.value)`);
+ return `<div class="finishControl">${switcher('show_'+k,label,enabled,`toggleFinish('${k}','${off}')`)}
+ ${s.replace('<select ',`<select aria-label="${label}" ${enabled?'':'disabled'} `)}</div>`
+}
+function toggleFinish(k,off){
+ const select=$('fin_'+k);
+ select.disabled=!$('show_'+k).checked;
+ tweakFinish(k,select.disabled?off:select.value)
+}
+function tweakFinish(k,v){
+ arrivalDraft[k]=v;previewFinish();
+ if(!['layout','mark','effect'].includes(k))return;
+ const sample=$('finishDemo'),a=arrivalDraft;
+ if(!sample)return;
+ sample.classList.remove('demoMotion');
+ // Only play a short sample after a deliberate change, never during entry.
+ if(a.mark!=='none'&&a.effect!=='still'&&canMove()){
+  requestAnimationFrame(()=>{if(sample.isConnected&&arrivalTab==='style')sample.classList.add('demoMotion')})
+ }
+}
 function applyFinishPreset(i){
  const a=arrivalDraft;
  Object.assign(a,finishPreset(i),{message:a.message,dismiss:a.dismiss,delay:a.delay,step:a.step,brand:a.brand,fontKey:a.fontKey});
@@ -143,9 +208,9 @@ function finishTab(tab,reset=true,inside=$('inside')){
  const edit=(k,label,max,hint)=>field(label,input('fin_'+k,a[k],'text',`maxlength="${max}" placeholder="${hint}" oninput="tweakFinish('${k}',this.value)"`));
  if(tab==='style')root.innerHTML=`<div class="finishThemes">${finishStyles.map(([z,e,layout,mark,,,font,bg,second,fg,accent,radius],i)=>`<button onclick="applyFinishPreset(${i})" aria-pressed="${i===a.preset}" style="--tileFg:${fg};--tileBg:${bg};--tileAccent:${accent};--tileEnd:${second}"><i class="finishSwatch ${layout}">${mark==='none'?'':icon(mark,14)}<em style="font-family:${font==='mono'?'monospace':font==='serif'?'serif':'system-ui'}">12:30</em><b style="border-radius:${radius/4}px"></b></i><span>${ui(z,e)}${i===a.preset?icon('check',15):''}</span></button>`).join('')}</div>
  ${finishLibrary()}
- <div class="two">${pick('layout',ui('排版','Layout'),[['halo','居中','Centered'],['poster','海报','Poster'],['panel','卡片','Card']])}${pick('mark',ui('图标','Symbol'),[['bell','铃铛','Bell'],['star','星星','Star'],['none','隐藏','Hide']])}</div>
- ${pick('effect',ui('动画','Animation'),[['wave','水波','Ripple'],['breath','呼吸','Breathe'],['still','静止','Still']])}
- <p class="tip">${ui('应用于所有计时器的全屏提醒。切换样式会替换背景和字体，保留文字与延迟设置。','Applies to all full-screen alerts. Presets replace the background and font but keep text and snooze settings.')}</p>`;
+ ${pick('layout',ui('排版','Layout'),finishLayouts)}
+ <div class="two finishOptions">${finishControl('mark',ui('图标','Symbol'),finishMarks,'none')}${finishControl('effect',ui('动画','Animation'),finishEffects,'still')}</div>
+ <p class="tip">${ui('图标和动画可单独关闭。开启图标后可预览动效。切换样式会替换背景和字体，保留文字与延迟设置。','Turn on the symbol to see its animation. Presets replace the background and font but keep text and snooze settings.')}</p>`;
  if(tab==='paint')root.innerHTML=`${navLine('plus',a.pic?ui('更换背景图片','Change photo'):ui('选择本地图片','Choose photo'),'finishMedia(false)')}
  ${a.pic?`<button class="link" onclick="arrivalDraft.pic='';finishTab('paint',false)">${ui('移除图片','Remove photo')}</button>${slider('shade',ui('图片遮罩','Tint opacity'),0,95,'%')}`:''}
  <div class="two colors">${palette('bg',a.pic?ui('遮罩色','Tint'):ui('底色','Base'))}${!a.pic?palette('second',ui('渐变色','Gradient')):''}${palette('fg',ui('文字','Text'))}${palette('accent',ui('按钮与图标','Accent'))}</div>

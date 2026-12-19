@@ -10,7 +10,7 @@ final class ArrivalStyle {
     private final JSONObject style;
     final int bg,second,fg,accent,onAccent,delay,step,radius;
     final float size;
-    final String mark,effect,digits,message,dismiss;
+    final String layout,mark,effect,digits,message,dismiss;
     final boolean poster,card,brand;
     final Typeface font;
     ArrivalStyle(Context c){
@@ -23,11 +23,22 @@ final class ArrivalStyle {
         onAccent=Color.luminance(accent)>.20?0xff101820:Color.WHITE;
         delay=number("delay",5,1,60);step=number("step",1,1,10);
         radius=number("radius",28,4,28);size=number("size",100,80,130)/100f;
-        String layout=raw.optString("layout");
+        layout=raw.optString("layout","halo");
         poster="poster".equals(layout);card="panel".equals(layout);brand=raw.optBoolean("brand",true);
         mark=raw.optString("mark","bell");effect=raw.optString("effect","wave");
         digits=raw.optString("digits","zero");message=raw.optString("message");dismiss=raw.optString("dismiss");
         font=loadFont(c);
+    }
+    int symbol(){
+        switch(mark){
+            case "star":return R.drawable.alarm_star;
+            case "moon":return R.drawable.alarm_moon;
+            case "sun":return R.drawable.alarm_sun;
+            case "planet":return R.drawable.alarm_planet;
+            case "hourglass":return R.drawable.alarm_hourglass;
+            case "leaf":return R.drawable.alarm_leaf;
+            default:return R.drawable.alarm_bell;
+        }
     }
     private int color(String k,int d){
         String v=style.optString(k);

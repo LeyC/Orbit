@@ -125,15 +125,15 @@ function checkList(key,id,yes){
 }
 function reorder(which,index,step){move(pref()[which],index,step);if(!save())return;draw()}
 function homeForm(keep=false){
- const y=keep&&$('inside')?$('inside').scrollTop:0,p=pref();
+ const p=pref();
  showSheet('home',ui('编辑首页',"Edit home"),`<div class="row between homeEditHead"><button class="mini" onclick="layouts()">${icon('grid',16)}${ui("切换布局","Choose layout")}</button><button class="link" onclick="keepProfile()">${icon('save',16)}${ui("保存为方案","Save layout")}</button></div>
  <p class="tip">${ui("拖动把手排序，点卡片名称改名，点宽度切换尺寸。相邻的半宽卡片并排显示，落单时自动铺满一行。","Drag to reorder, tap a name to rename, or change its width. Two half-width cards fit on one row.")}</p>
  <div id="blocks">${p.modules.map((k,i)=>`<div class="line orderItem" data-title="${partName(k)}"><span data-reorder>${icon('drag',18)}</span><b><button class="editPart" aria-label="${ui("命名","Rename")}${sectionNames[k]}" onclick="namePart('${k}')"><span>${partName(k)}</span>${icon('edit',12)}</button></b><button class="widthChoice ${(p.sizes[k]||2)===1?'little':''}" onclick="rotateSize('${k}')">${widths[p.sizes[k]||2]}</button>${arrows(i,sections.length,'movePart')}${switcher('sec'+i,'',!p.off.includes(k),`checkList('off','${k}',this.checked)`)}</div>`).join('')}</div>
  ${field(ui('指定计日',"Pinned date"),dropdown('feature',[['',ui('计日列表第一项',"First in list")],...db.dates.map(x=>[x.id,esc(x.name)])],p.featured||'',`pref().featured=this.value;resetLayoutLabel();if(!save())return;draw()`))}
  <h3 class="cap">${ui("显示在快捷计时中","Show in quick timers")}</h3>${db.timers.map(x=>switcher('quick'+x.id,esc(x.name),!(p.quickOff||[]).includes(x.id),`checkList('quickOff','${x.id}',this.checked)`)).join('')}`,
- `<button class="primary" onclick="closeSheet()">${ui("完成","Done")}</button>`);
- $('inside').scrollTop=y;
- enableSort($('blocks'),'.orderItem',$('inside'),(from,to)=>movePart(from,to-from));
+ `<button class="primary" onclick="closeSheet()">${ui("完成","Done")}</button>`,inside=>{
+  enableSort(inside.querySelector('#blocks'),'.orderItem',inside,(from,to)=>movePart(from,to-from))
+ });
 }
 function movePart(i,step){
  reposition(pref().modules,i,i+step);resetLayoutLabel();if(!save())return;draw();homeForm(true)

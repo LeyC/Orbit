@@ -33,46 +33,109 @@ final class AlarmPanel {
     private TextView label(String text,int size,int color){
         TextView t=new TextView(c);
         t.setText(text);t.setTextSize(size);t.setTextColor(color);t.setTypeface(look.font);
-        t.setGravity(look.poster?Gravity.START:Gravity.CENTER);
+        t.setGravity(align());
         t.setPadding(0,dp(6),0,dp(6));
         return t;
     }
-    private View pulse(){
-        FrameLayout box=new FrameLayout(c);
-        View[] rings={new View(c),new View(c)};
-        for(View ring:rings){
-            GradientDrawable halo=new GradientDrawable();halo.setShape(GradientDrawable.OVAL);
-            halo.setStroke(dp(2),look.accent);halo.setColor(Color.TRANSPARENT);ring.setBackground(halo);ring.setAlpha(0f);
-            box.addView(ring,new FrameLayout.LayoutParams(dp(76),dp(76),Gravity.CENTER));
-        }
-        ImageView mark=new ImageView(c);mark.setImageResource("star".equals(look.mark)?R.drawable.alarm_star:R.drawable.alarm_bell);
-        mark.setColorFilter(look.onAccent);mark.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
-        GradientDrawable disk=new GradientDrawable();disk.setShape(GradientDrawable.OVAL);
-        disk.setColor(look.accent);mark.setBackground(disk);
-        box.addView(mark,new FrameLayout.LayoutParams(dp(76),dp(76),Gravity.CENTER));
-        if(!"still".equals(look.effect)&&android.animation.ValueAnimator.areAnimatorsEnabled()&&Store.prefs(c).getBoolean("alarmMotion",true)){
-            android.animation.ValueAnimator a=android.animation.ValueAnimator.ofFloat(0f,1f);
-            a.setDuration(2400);a.setRepeatCount(android.animation.ValueAnimator.INFINITE);
-            a.setInterpolator(new android.view.animation.LinearInterpolator());
-            a.addUpdateListener(v->{
-                float phase=(float)v.getAnimatedValue();
-                if("breath".equals(look.effect)){
-                    float z=(float)(1.06-.06*Math.cos(phase*2*Math.PI));
-                    mark.setScaleX(z);mark.setScaleY(z);return;
+    private void badge(LinearLayout parent,int diameter,int area){
+        if(!"none".equals(look.mark))parent.addView(new AlarmBadge(c,look,diameter),dp(area),dp(area));
+    }
+    private View rule(){
+        View v=new View(c);v.setBackgroundColor(look.accent);return v;
+    }
+    private View ticketEdge(){
+        return new View(c){
+            final Paint ink=new Paint(Paint.ANTI_ALIAS_FLAG);
+            @Override protected void onDraw(Canvas canvas){
+                float y=getHeight()*.5f;
+                ink.setColor(look.accent);ink.setAlpha(190);ink.setStrokeWidth(dp(2));
+                for(int x=dp(5);x<getWidth()-dp(8);x+=dp(9))canvas.drawLine(x,y,x+dp(5),y,ink);
+                canvas.drawCircle(dp(4),y,dp(4),ink);
+                canvas.drawCircle(getWidth()-dp(4),y,dp(4),ink);
+            }
+        };
+    }
+    private LinearLayout dial(){
+        LinearLayout dial=new LinearLayout(c){
+            final Paint ring=new Paint(Paint.ANTI_ALIAS_FLAG);
+            @Override protected void onDraw(Canvas canvas){
+                float x=getWidth()*.5f,y=getHeight()*.5f,r=Math.min(x,y)-dp(6);
+                ring.setStyle(Paint.Style.STROKE);ring.setStrokeWidth(dp(1));ring.setColor(look.fg);
+                ring.setAlpha(72);canvas.drawCircle(x,y,r*.90f,ring);
+                ring.setColor(look.accent);canvas.drawCircle(x,y,r,ring);
+                canvas.save();canvas.translate(x,y-r);canvas.rotate(45);
+                ring.setStyle(Paint.Style.FILL);canvas.drawRect(-dp(4),-dp(4),dp(4),dp(4),ring);
+                canvas.restore();
+            }
+        };
+        dial.setWillNotDraw(false);dial.setOrientation(LinearLayout.VERTICAL);
+        dial.setGravity(Gravity.CENTER);
+        return dial;
+    }
+    private void heading(LinearLayout body,int width,TextView clock){
+        TextView brand=label(Lang.text(c,"星回","Xinghui"),16,look.fg);
+        brand.setAlpha(.82f);brand.setVisibility(look.brand?View.VISIBLE:View.GONE);
+        boolean visible=!"off".equals(look.digits),symbol=!"none".equals(look.mark);
+        switch(look.layout){
+            case "dial":{
+                if(visible||symbol||look.brand){
+                    int edge=Math.min(dp(258),width);
+                    LinearLayout face=dial();
+                    int margin=Math.round(edge*.108f);
+                    face.setPadding(margin,0,margin,0);
+                    badge(face,edge<dp(226)?44:56,edge<dp(226)?70:88);
+                    face.addView(brand,-1,-2);
+                    if(visible){
+                        clock.setPadding(0,0,0,0);
+                        clock.setAutoSizeTextTypeUniformWithConfiguration(12,Math.round(30*look.size),1,android.util.TypedValue.COMPLEX_UNIT_SP);
+                        face.addView(clock,-1,-2);
+                    }
+                    body.addView(face,edge,edge);
+                    body.addView(new View(c),1,dp(12));
                 }
-                for(int i=0;i<rings.length;i++){
-                    float t=(phase+.5f*i)%1f;
-                    rings[i].setScaleX(1+.82f*t);rings[i].setScaleY(1+.82f*t);
-                    rings[i].setAlpha(.65f*(1-t));
-                }
-                mark.setRotation((float)(6*Math.sin(phase*2*Math.PI)));
-            });
-            box.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener(){
-                public void onViewAttachedToWindow(View v){a.start();}
-                public void onViewDetachedFromWindow(View v){a.cancel();}
-            });
+                body.addView(title,-1,-2);body.addView(detail,-1,-2);break;
+            }
+            case "duet":{
+                LinearLayout row=new LinearLayout(c);row.setGravity(Gravity.CENTER_VERTICAL);
+                badge(row,62,96);
+                LinearLayout caption=new LinearLayout(c);caption.setOrientation(LinearLayout.VERTICAL);
+                caption.addView(brand,-1,-2);caption.addView(title,-1,-2);caption.addView(detail,-1,-2);
+                row.addView(caption,new LinearLayout.LayoutParams(0,-2,1));body.addView(row,-1,-2);
+                body.addView(new View(c),1,dp(14));body.addView(rule(),-1,dp(1));
+                if(visible)body.addView(clock,-1,-2);
+                break;
+            }
+            case "ticket":{
+                body.addView(rule(),-1,dp(4));
+                LinearLayout head=new LinearLayout(c);head.setGravity(Gravity.CENTER_VERTICAL);
+                brand.setGravity(Gravity.START);head.addView(brand,new LinearLayout.LayoutParams(0,-2,1));
+                if(!look.brand)head.addView(new View(c),new LinearLayout.LayoutParams(0,1,1));
+                badge(head,42,68);body.addView(head,-1,-2);
+                if(visible)body.addView(clock,-1,-2);
+                body.addView(title,-1,-2);body.addView(detail,-1,-2);
+                body.addView(ticketEdge(),-1,dp(32));break;
+            }
+            case "horizon":{
+                body.addView(brand,-1,-2);
+                if(visible)body.addView(clock,-1,-2);
+                LinearLayout line=new LinearLayout(c);line.setGravity(Gravity.CENTER_VERTICAL);
+                line.addView(rule(),new LinearLayout.LayoutParams(0,dp(1),1));
+                badge(line,56,90);
+                line.addView(rule(),new LinearLayout.LayoutParams(0,dp(1),4));
+                body.addView(line,-1,-2);body.addView(title,-1,-2);body.addView(detail,-1,-2);
+                break;
+            }
+            default:
+                badge(body,look.poster?54:76,look.poster?104:144);
+                brand.setPadding(0,0,0,dp(20));body.addView(brand,-1,-2);
+                if(look.poster&&visible)body.addView(clock,-1,-2);
+                body.addView(title,-1,-2);body.addView(detail,-1,-2);
+                if(!look.poster&&visible)body.addView(clock,-1,-2);
         }
-        return box;
+    }
+    private int align(){
+        if("horizon".equals(look.layout))return Gravity.END;
+        return look.poster||"duet".equals(look.layout)?Gravity.START:Gravity.CENTER;
     }
     private Button control(String value,String description){
         Button b=new Button(c);b.setText(value);b.setContentDescription(description);b.setTextColor(look.fg);b.setTypeface(look.font);
@@ -126,33 +189,28 @@ final class AlarmPanel {
         outer.setPadding(dp(16),dp(42),dp(16),dp(38));
         view.addView(outer,new ScrollView.LayoutParams(-1,-2));
         int available=c.getResources().getDisplayMetrics().widthPixels-dp(32);
-        int width=Math.max(dp(120),Math.min(dp(look.poster?310:288),available-(look.card?dp(32):0)));
+        boolean ticket="ticket".equals(look.layout),card=look.card||ticket;
+        int preferred=look.poster?310:"duet".equals(look.layout)||"horizon".equals(look.layout)?320:288;
+        int width=Math.max(dp(120),Math.min(dp(preferred),available-(card?dp(32):0)));
         LinearLayout body=new LinearLayout(c);body.setOrientation(LinearLayout.VERTICAL);
-        body.setGravity(look.poster?Gravity.START:Gravity.CENTER);
-        if(look.card){
+        body.setGravity(align());
+        if(card){
             body.setPadding(dp(16),dp(20),dp(16),dp(22));
-            GradientDrawable panel=new GradientDrawable();panel.setCornerRadius(dp(28));panel.setColor(look.bg);
+            GradientDrawable panel=new GradientDrawable();panel.setCornerRadius(dp(ticket?18:28));panel.setColor(look.bg);
             body.setBackground(panel);
         }
-        outer.addView(body,width+(look.card?dp(32):0),-2);
-        if(!"none".equals(look.mark))body.addView(pulse(),dp(144),dp(144));
-        if(look.brand){
-            TextView brand=label(Lang.text(c,"星回","Xinghui"),16,look.fg);brand.setAlpha(.82f);
-            brand.setPadding(0,0,0,dp(20));body.addView(brand,-1,-2);
-        }
+        outer.addView(body,width+(card?dp(32):0),-2);
         title=label("",Math.round(27*look.size),look.fg);title.setTypeface(look.font,Typeface.BOLD);
         detail=label("",17,look.fg);detail.setAlpha(.86f);
         TextView clock;
         if("now".equals(look.digits)){
             TextClock current=new TextClock(c);current.setFormat12Hour("HH:mm");current.setFormat24Hour("HH:mm");clock=current;
         }else clock=label("00:00:00",42,look.fg);
-        clock.setTextColor(look.fg);clock.setTypeface(look.font,look.poster?Typeface.BOLD:Typeface.NORMAL);
-        clock.setGravity(look.poster?Gravity.START:Gravity.CENTER);clock.setSingleLine(true);
+        clock.setTextColor(look.fg);clock.setTypeface(look.font,look.poster||ticket||"dial".equals(look.layout)||"duet".equals(look.layout)||"horizon".equals(look.layout)?Typeface.BOLD:Typeface.NORMAL);
+        clock.setGravity(align());clock.setSingleLine(true);
         clock.setAutoSizeTextTypeUniformWithConfiguration(18,Math.round(42*look.size),1,android.util.TypedValue.COMPLEX_UNIT_SP);
-        clock.setPadding(0,dp(8),0,dp(14));boolean showClock=!"off".equals(look.digits);
-        if(look.poster&&showClock)body.addView(clock,-1,-2);
-        body.addView(title,-1,-2);body.addView(detail,-1,-2);
-        if(!look.poster&&showClock)body.addView(clock,-1,-2);
+        clock.setPadding(0,dp(8),0,dp(14));
+        heading(body,width,clock);
         body.addView(new View(c),1,dp(16));
         pin=control(Lang.text(c,"＋ 命名并固定","＋ Name & save"),Lang.text(c,"命名并固定","Name & save"));
         pin.setBackground(outline());pin.setOnClickListener(v->pinTimers());

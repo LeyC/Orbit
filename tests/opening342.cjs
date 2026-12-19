@@ -49,7 +49,8 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),{pat
    const sheet=modal.firstElementChild,first=$('finishDemo').firstElementChild,heights=[],tops=[];
    const props=[...new Set(sheet.getAnimations({subtree:true}).flatMap(a=>a.effect.getKeyframes().flatMap(f=>Object.keys(f))))].filter(k=>!['offset','computedOffset','easing','composite'].includes(k));
    const result={props,initialCalls:[...calls],nodes:modal.querySelectorAll('*').length,initialTab:arrivalTab};
-   const sample=()=>{const r=sheet.getBoundingClientRect();heights.push(r.height);tops.push(r.top)};
+   // Match Blink's 1/64 CSS-pixel layout precision despite fractional transforms.
+   const sample=()=>{const r=sheet.getBoundingClientRect();heights.push(Math.round(r.height*64)/64);tops.push(r.top)};
    sample();
    while(moving.has(sheet)){await new Promise(requestAnimationFrame);sample()}
    await waitMotion();

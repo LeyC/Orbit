@@ -22,10 +22,11 @@ main,nav{touch-action:pan-y pinch-zoom}
 .dateRail,.shortcuts{overscroll-behavior-x:none}
 [data-exit]{pointer-events:none!important}
 /* A separate backdrop can fade without repainting the entire screen. */
-#question::before,#modal::before,#choices::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:var(--scrim);animation:scrimEnter 185ms ease-out}
-#question[data-exit]::before,#modal[data-exit]::before,#choices[data-exit]::before{animation:scrimLeave 130ms ease-in forwards}
-@keyframes scrimEnter{from{opacity:0}to{opacity:1}}
-@keyframes scrimLeave{from{opacity:1}to{opacity:0}}
+.layerTint{position:absolute;inset:0;z-index:-1;pointer-events:none;background:var(--scrim)}
+#modal,#choices{overflow:hidden;isolation:isolate}
+.sheet,.choicePanel{will-change:transform;backface-visibility:hidden}
+.sheethead,.choiceHeading,.handle{touch-action:none;cursor:grab}
+.sheethead:active,.choiceHeading:active,.handle:active{cursor:grabbing}
 .sheet{overflow:hidden}
 nav button span{position:relative;isolation:isolate}
 .navMarker{position:absolute;inset:0;border-radius:inherit;background:var(--lime);z-index:-1;pointer-events:none}
@@ -151,7 +152,8 @@ header+.cap{margin-top:6px}
 .footnote{padding:14px 10px;text-align:center}
 #modal{position:fixed;inset:0;--scrim:#0e1d1959;z-index:10;display:flex;justify-content:center;align-items:flex-end;overscroll-behavior:none}
 .sheet{background:var(--paper);border-radius:26px 26px 0 0;max-height:95%;max-width:560px;width:100%;display:flex;flex-direction:column;box-shadow:0 -12px 45px #13211812;padding-bottom:env(safe-area-inset-bottom)}
-.handle{width:37px;height:4px;border-radius:5px;background:var(--line);margin:9px auto 0;flex-shrink:0}
+.handle{display:block;position:relative;width:100%;height:17px;margin:0;flex:none}
+.handle::after{content:'';position:absolute;top:9px;left:50%;margin-left:-21px;width:42px;height:4px;border-radius:4px;background:var(--muted);opacity:.36}
 .sheethead{padding:10px 21px 14px}
 .sheetfoot{padding:14px 20px 18px;border-top:1px solid var(--line)}
 #inside{padding:0 21px 18px;overflow:auto;overscroll-behavior:contain;scrollbar-width:none}
@@ -442,7 +444,7 @@ html[lang=en] .datejump{gap:4px}
  nav{padding:10px max(20px,(100% - 730px)/2)}
  nav button{flex-direction:row;font-size:.9rem;gap:8px}
  nav button span{height:36px}
- .sheet .handle{opacity:0}
+ .sheet .handle::after{opacity:.24}
 }
 @media(max-height:520px){
  .sheet[data-kind="widget"] .sampleHead{display:flex;flex-direction:column;max-height:62%;min-height:0}
@@ -876,9 +878,6 @@ body .choiceShell select,body .choiceShell input[type=time],#ringOptions .choice
 #soundExtra .switchrow i{flex:none}
 #arrivals.arrivalFull .zeroFace{margin-bottom:27px}
 .arrivalOrb{position:relative;flex:none}
-.arrivalFull.alarmMotion .arrivalOrb:before,.arrivalFull.alarmMotion .arrivalOrb:after{content:"";position:absolute;inset:0;border-radius:50%;border:1.5px solid #97eaffaa;animation:alarmWave 2.4s linear infinite}
-.arrivalFull.alarmMotion .arrivalOrb:after{animation-delay:-1.2s}
-.arrivalFull.alarmMotion .arrivalOrb svg{transform-origin:50% 23%;animation:alarmBell 2.4s ease-in-out infinite}
 .arrivalFull.alarmMotion section{animation:alarmReveal .32s ease-out}
 @keyframes alarmWave{0%{opacity:.95;transform:scale(1)}100%{opacity:0;transform:scale(2)}}
 @keyframes alarmBell{0%,30%,100%{transform:rotate(0)}6%,18%{transform:rotate(-14deg)}12%,24%{transform:rotate(13deg)}}
@@ -926,10 +925,6 @@ body .choiceShell select,body .choiceShell input[type=time],#ringOptions .choice
 .finishBody{display:flex;flex-direction:column;align-items:center;width:min(100%,386px);gap:0}
 .arrivalFull[data-layout=panel] .finishBody{background:var(--finishBg);padding:28px 18px 24px;border-radius:28px;box-shadow:0 14px 64px #06103133}
 .arrivalFull .arrivalOrb,#finishDemo .arrivalOrb{background:var(--finishAccent);color:var(--onFinish);box-shadow:none}
-.arrivalFull.alarmMotion .arrivalOrb:before,.arrivalFull.alarmMotion .arrivalOrb:after{border-color:var(--finishAccent)}
-.arrivalFull.alarmMotion[data-effect=breath] .arrivalOrb{animation:finishBreath 2.6s ease-in-out infinite}
-.arrivalFull[data-effect=breath] .arrivalOrb:before,.arrivalFull[data-effect=breath] .arrivalOrb:after,.arrivalFull[data-effect=breath] .arrivalOrb svg{animation:none}
-@keyframes finishBreath{50%{transform:scale(1.12);box-shadow:0 0 0 12px #ffffff21}}
 .arrivalFull .arrivalBrand,#finishDemo .arrivalBrand{color:inherit;opacity:.8}
 .arrivalFull .arrivalBrand{margin:25px 0 28px}
 .arrivalFull .arrivalOrb+.arrivalCopy,.arrivalFull .arrivalOrb+.zeroFace{margin-top:38px}
@@ -995,6 +990,102 @@ body .choiceShell select,body .choiceShell input[type=time],#ringOptions .choice
 @media(max-width:370px){#arrivals.arrivalFull .zeroFace{font-size:min(calc(9vw * var(--finishSize)),10vw)}}
 .sheet[data-kind="arrivalStyle"]{height:95%}
 .sheet[data-kind="arrivalStyle"] #inside{min-height:0;flex:1}
+
+/* The alert, the in-app sample and the chooser share the same motion names. */
+.finishOptions{margin:-6px 0 13px;gap:16px}
+.finishControl{min-width:0}
+.finishControl .switchrow{gap:5px;font-size:.84rem;min-height:44px}
+.finishControl select:disabled{opacity:.48}
+.choiceRow .effectChoice{background:transparent;--finishAccent:var(--primary)}
+.choiceRow .effectChoice .arrivalOrb{width:24px;height:24px;background:var(--primary);color:var(--on);box-shadow:none}
+.alarmMotion{--cycles:infinite}
+.demoMotion{--cycles:1}
+.effectChoice.demoMotion{--cycles:2}
+:is(.alarmMotion,.demoMotion)[data-effect=wave] .arrivalOrb::before,
+:is(.alarmMotion,.demoMotion)[data-effect=wave] .arrivalOrb::after{content:"";position:absolute;inset:0;border-radius:50%;border:1.5px solid var(--finishAccent);animation:alarmWave 2.4s linear var(--cycles)}
+:is(.alarmMotion,.demoMotion)[data-effect=wave] .arrivalOrb::after{animation-delay:-1.2s}
+:is(.alarmMotion,.demoMotion)[data-effect=wave] .arrivalOrb svg{transform-origin:50% 23%;animation:alarmBell 2.4s ease-in-out var(--cycles)}
+:is(.alarmMotion,.demoMotion)[data-effect=breath] .arrivalOrb{animation:finishBreath 2.6s ease-in-out var(--cycles)}
+:is(.alarmMotion,.demoMotion)[data-effect=orbit] .arrivalOrb::before,
+:is(.alarmMotion,.demoMotion)[data-effect=orbit] .arrivalOrb::after{content:"";position:absolute;inset:-25%;border-radius:50%;pointer-events:none}
+:is(.alarmMotion,.demoMotion)[data-effect=orbit] .arrivalOrb::before{inset:-17%;border:1px solid var(--finishAccent);opacity:.36}
+:is(.alarmMotion,.demoMotion)[data-effect=orbit] .arrivalOrb::after{background:radial-gradient(circle at 50% 5%,var(--finishAccent) 0 4.5%,transparent 5%),radial-gradient(circle at 50% 95%,var(--finishAccent) 0 2.7%,transparent 3.2%);animation:skyOrbit 2.8s linear var(--cycles)}
+:is(.alarmMotion,.demoMotion)[data-effect=float] .arrivalOrb{animation:skyFloat 2.8s ease-in-out var(--cycles)}
+:is(.alarmMotion,.demoMotion)[data-effect=swing] .arrivalOrb{transform-origin:50% -24%;animation:skySwing 2.2s ease-in-out var(--cycles)}
+:is(.alarmMotion,.demoMotion)[data-effect=bounce] .arrivalOrb{transform-origin:50% 100%;animation:skyBounce 2s ease-in-out var(--cycles)}
+:is(.alarmMotion,.demoMotion)[data-effect=flip] .arrivalOrb{animation:skyFlip 2.8s ease-in-out var(--cycles)}
+@keyframes finishBreath{50%{transform:scale(1.13)}}
+@keyframes skyOrbit{to{transform:rotate(1turn)}}
+@keyframes skyFloat{50%{transform:translateY(-17%)}}
+@keyframes skySwing{0%,100%{transform:rotate(0)}25%{transform:rotate(-17deg)}75%{transform:rotate(17deg)}}
+@keyframes skyBounce{0%,44%,100%{transform:none}7%{transform:scale(1.06,.93)}19%{transform:translateY(-28%)}30%{transform:scale(1.04,.94)}37%{transform:translateY(-9%)}}
+@keyframes skyFlip{0%,18%{transform:perspective(300px) rotateY(0)}78%,100%{transform:perspective(300px) rotateY(360deg)}}
+@media(prefers-reduced-motion:reduce){.demoMotion *,.demoMotion *::before,.demoMotion *::after{animation:none!important}}
+.noMotion .demoMotion *::after{animation:none!important}
+
+/* Clock dial, side-by-side title, ticket and skyline. */
+.arrivalFull[data-layout=dial] .finishBody,.arrivalFull[data-layout=duet] .finishBody,.arrivalFull[data-layout=horizon] .finishBody{width:min(100%,320px)}
+.finishDial{display:flex;flex-direction:column;align-items:center;justify-content:center;flex:none;position:relative;border:1px solid var(--finishAccent);border-radius:50%;width:min(68vw,246px);aspect-ratio:1;margin:0 auto 25px}
+.finishDial::before{content:"";position:absolute;inset:5%;border:1px solid currentColor;opacity:.28;border-radius:50%}
+.finishDial::after{content:"";position:absolute;top:0;width:4%;aspect-ratio:1;transform:translateY(-52%) rotate(45deg);background:var(--finishAccent)}
+.arrivalFull .finishDial .arrivalOrb{width:56px;height:56px;margin:0 0 11px}
+.finishDial .arrivalOrb svg,.finishDuo .arrivalOrb svg,.ticketHead .arrivalOrb svg,.skyline .arrivalOrb svg{width:52%;height:52%}
+#arrivals .finishDial .arrivalBrand{margin:6px 0}
+#arrivals.arrivalFull .finishDial .zeroFace{margin:4px 0 0;font-size:min(calc(7.4vw * var(--finishSize)),calc(1.8rem * var(--finishSize)),8.6vw,32px);font-weight:600}
+.finishDuo,.ticketHead,.skyline{display:flex;width:100%;align-items:center}
+.finishDuo{text-align:left;gap:22px;border-bottom:1px solid var(--finishAccent);padding:0 5px 22px;margin-bottom:18px}
+.finishDuo>div:last-child{min-width:0;flex:1}
+.arrivalFull .finishDuo .arrivalOrb{width:64px;height:64px}
+.finishDuo .arrivalBrand{display:block;margin:0 0 4px}
+#arrivals.arrivalFull[data-layout=duet] .zeroFace{align-self:flex-start;margin:0 0 28px;font-weight:620}
+.arrivalFull[data-layout=ticket] .finishBody,#finishDemo[data-layout=ticket] .finishSample{background:var(--finishBg);border-radius:18px;box-shadow:0 8px 28px #030e241c}
+.arrivalFull[data-layout=ticket] .finishBody{width:min(100%,338px);padding:18px 20px 22px;border-top:5px solid var(--finishAccent)}
+.ticketHead{justify-content:space-between;gap:6px}
+.ticketHead:empty{display:none}
+.ticketHead .arrivalBrand{margin:0;letter-spacing:.24em}
+.ticketHead .arrivalOrb{margin-left:auto}
+.arrivalFull .ticketHead .arrivalOrb{width:42px;height:42px}
+#arrivals.arrivalFull[data-layout=ticket] .zeroFace{font-size:min(calc(9vw * var(--finishSize)),10vw,42px);margin:16px 0 12px;font-weight:650}
+.ticketHead+.arrivalCopy{margin-top:20px}
+.ticketEdge{position:relative;width:100%;border-top:2px dashed var(--finishAccent);opacity:.72;margin:24px 0}
+.ticketEdge::before,.ticketEdge::after{content:"";position:absolute;top:-5px;width:8px;height:8px;border-radius:50%;background:var(--finishAccent)}
+.ticketEdge::before{left:0}.ticketEdge::after{right:0}
+.arrivalFull[data-layout=horizon] .finishBody{align-items:flex-end;text-align:right}
+.skyline{gap:16px;justify-content:space-between;margin:11px 0 24px}
+.skyline::before,.skyline::after{content:"";height:1px;background:var(--finishAccent);flex:1}
+.skyline::after{flex:4}
+.skyline:empty{gap:0}
+.arrivalFull .skyline .arrivalOrb{width:56px;height:56px}
+#arrivals.arrivalFull[data-layout=horizon] .zeroFace{margin:0 0 4px;letter-spacing:.02em;font-weight:600}
+.arrivalFull[data-layout=horizon] .arrivalBrand{margin:0 0 12px}
+#arrivals.arrivalFull:is([data-layout=horizon],[data-layout=duet]) :is(#dismissArrival,#snoozeArrival,#pinInstant),#arrivals.arrivalFull:is([data-layout=horizon],[data-layout=duet]) .snoozeRow{width:100%}
+#finishDemo .finishSample{min-width:0}
+#finishDemo .zeroFace{font-size:min(calc(1.1rem * var(--finishSize)),5vw);white-space:nowrap;letter-spacing:0}
+#finishDemo .finishDial{width:min(100%,84px);margin:0 0 6px}
+#finishDemo .finishDial .arrivalOrb,#finishDemo .ticketHead .arrivalOrb,#finishDemo .skyline .arrivalOrb{width:20px;height:20px;margin-bottom:0}
+#finishDemo :is(.finishDial,.finishDuo,.skyline,.ticketHead) svg{width:55%;height:55%}
+#finishDemo .finishDial .arrivalBrand{margin:4px 0 0;font-size:.55rem}
+#finishDemo .finishDial .zeroFace{font-size:10px;margin:3px 0}
+#finishDemo .finishDuo{gap:8px;padding:0 0 8px;margin-bottom:7px}
+#finishDemo .finishDuo .arrivalOrb{width:26px;height:26px;margin:0}
+#finishDemo .finishDuo .arrivalCopy{text-align:left}
+#finishDemo[data-layout=duet] .zeroFace{align-self:flex-start}
+#finishDemo[data-layout=ticket] .finishSample{padding:7px 9px;border-top:3px solid var(--finishAccent);border-radius:9px}
+#finishDemo .ticketEdge{margin:7px 0 3px;border-width:1px}
+#finishDemo .ticketEdge::before,#finishDemo .ticketEdge::after{width:4px;height:4px;top:-2px}
+#finishDemo .ticketHead+.arrivalCopy{margin-top:7px}
+#finishDemo[data-layout=horizon] .finishSample{align-items:flex-end}
+#finishDemo[data-layout=horizon] .arrivalCopy{text-align:right}
+#finishDemo .skyline{margin:7px 0;gap:5px}
+#finishDemo .finishDuo strong,#finishDemo .arrivalCopy span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#finishDemo .finishDuo .arrivalCopy strong{font-size:min(.88rem,3.6vw)}
+#arrivals.arrivalFull .finishBody>.zeroFace{max-width:100%}
+@media(max-width:360px){
+ #arrivals.arrivalFull .zeroFace{font-size:min(calc(8.6vw * var(--finishSize)),9vw)}
+ #finishDemo[data-layout=ticket] .zeroFace,#finishDemo[data-layout=panel] .zeroFace{font-size:4vw}
+ .finishControl .switchrow{font-size:.75rem}
+ .finishOptions{gap:8px}
+}
 .myFinish{padding:10px 0;border-block:1px solid var(--line);font-size:.9rem}
 .savedFinish{flex:1;justify-content:flex-start;gap:10px;min-height:44px;text-align:left;overflow-wrap:anywhere}
 .savedFinish i{width:23px;height:23px;border-radius:50%;border:2px solid;flex:none}
