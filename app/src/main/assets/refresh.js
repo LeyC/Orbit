@@ -18,10 +18,10 @@ function refreshLocal(){
 
 const stopPull=(()=>{
  const verses={
-  home:['苟日新，日日新，又日新。','《礼记·大学》'],
+  home:['星回于天，数将几终。','《礼记·月令》'],
   plan:['凡事豫则立，不豫则废。','《礼记·中庸》'],
   timer:['逝者如斯夫！不舍昼夜。','《论语·子罕》'],
-  days:['星回于天，数将几终。','《礼记·月令》'],
+  days:['如月之恒，如日之升。','《诗经·小雅·天保》'],
   settings:['工欲善其事，必先利其器。','《论语·卫灵公》']
  };
  const notice=$('pullNotice'),threshold=104;

@@ -1,7 +1,7 @@
 const {chromium}=require('playwright'),assert=require('node:assert/strict');
 const {pathToFileURL}=require('node:url'),path=require('node:path');
 const apk=pathToFileURL(process.env.TEST_INDEX||path.join(__dirname,'../app/src/main/assets/index.html')).href;
-const preview=pathToFileURL(process.env.PREVIEW||path.resolve('Xinghui-3.2.0-preview.html')).href;
+const preview=pathToFileURL(process.env.PREVIEW||path.resolve('Xinghui-3.3.0-preview.html')).href;
 
 async function test(browser){
  const errors=[];
@@ -67,7 +67,7 @@ async function test(browser){
  await drag(x-80,y,80,0);await ev('End');await ok(closed);
  await ok(`db.history.length===5&&$('pullNotice').hidden`);
  await runJS(`closeSheet();go('home');run(db.timers[0].id);window.initialStart=db.timers[0].started;selected=add(today(),12);view='week';window.prevDay=selected`);
- const pages={home:'大学',plan:'中庸',timer:'子罕',days:'月令',settings:'卫灵公'};
+ const pages={home:'月令',plan:'中庸',timer:'子罕',days:'天保',settings:'卫灵公'};
  for(const [page,source] of Object.entries(pages)){
   await runJS(`go('${page}');const other=copy(db);other.timers[1].name='新值${page}';localStorage.setItem(key,JSON.stringify(other))`);
   await drag(120,61,3,152);

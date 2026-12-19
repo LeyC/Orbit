@@ -1,6 +1,13 @@
-# 星回 3.2.0
+# 星回 3.3.0
 
-这是原「日序」的后续离线版本，沿用星回 3.1.1 的包名和数据目录。安装包未申请联网权限。
+这是原「日序」的后续离线版本，沿用星回 3.2.0 的包名和数据目录。安装包未申请联网权限。
+
+## 3.3.0 首页与日期选择
+
+- **快捷计时**　首页卡片上显示名称和预设时长。点卡片开始倒计时，剩余时间会实时更新，旁边保留原时长。正计时显示累计时间，循环计时显示当前阶段和轮次。暂停后可在原卡片上选「继续」或「停止」。确认停止后写入计时历史，8 秒内可撤销。「正在计时」里的暂停项目也有停止按钮。
+- **日历选日期**　点日期打开月历，左右滑动或点箭头翻月。点年份可在每组 20 年的列表中选择年份，再选月份和具体日期。点右上角的铅笔可直接输入 8 位数字，例如 20280229。点「确定」应用日期，点「取消」或按返回键保留原值。日历的「今天」「上周同日」「下周同日」会直接跳转。
+- **其他日期入口**　日程、移动和复制、批量顺延、计日、首次提醒、重复截止日及计时历史都使用相同的选择器。计时历史只允许选择已有记录的日期，翻月会跳过空月份。点「全部日期」清除筛选。重复提醒的截止日期可选「不限」。
+- **下拉刷新**　首页和计日页的引文已更新，完整句子与出处见下表。
 
 ## 3.2.0 到点提醒
 
@@ -25,10 +32,10 @@
 
 | 页面 | 古文 | 出处 |
 | --- | --- | --- |
-| 首页 | 苟日新，日日新，又日新。 | [《礼记·大学》](https://zh.wikisource.org/zh-hant/禮記/大學) |
+| 首页 | 星回于天，数将几终。 | [《礼记·月令》](https://zh.wikisource.org/zh-hant/禮記/月令) |
 | 日历 | 凡事豫则立，不豫则废。 | [《礼记·中庸》](https://zh.wikisource.org/zh-hant/禮記/中庸) |
 | 计时 | 逝者如斯夫！不舍昼夜。 | [《论语·子罕》](https://zh.wikisource.org/zh-hant/論語/子罕第九) |
-| 计日 | 星回于天，数将几终。 | [《礼记·月令》](https://zh.wikisource.org/zh-hant/禮記/月令) |
+| 计日 | 如月之恒，如日之升。 | [《诗经·小雅·天保》](https://zh.wikisource.org/zh-hant/詩經/天保) |
 | 设置 | 工欲善其事，必先利其器。 | [《论语·卫灵公》](https://zh.wikisource.org/zh-hant/論語/衛靈公第十五) |
 
 ## 使用提示
@@ -45,7 +52,7 @@
 ## 升级和语言
 
 1. 建议先在原应用的「设置 → 备份与恢复」中导出完整备份。选择个人可访问、不会随应用卸载而清除的文件夹。
-2. 在手机上打开 Xinghui-3.2.0.apk，选择「更新」。**不要先卸载旧版，也不要清除应用数据。** 若系统提示签名冲突，请保留现有安装并核对来源。
+2. 在手机上打开 Xinghui-3.3.0.apk，选择「更新」。**不要先卸载旧版，也不要清除应用数据。** 若系统提示签名冲突，请保留现有安装并核对来源。
 3. 第一次进入后，确认日程、计时器、计日、首页布局和桌面组件。去「设置 → 备份与恢复」查看紧急恢复副本的状态。
 4. 「设置」右上角的「中 / EN」可选「跟随系统」「简体中文」「English」。默认跟随系统，中文系统显示简体中文，其他语言显示英文。设备语言偏好单独保存，导入旧备份时保留。自己写的名称和备注保持原文。桌面应用名始终为「星回」。系统文件选择器等系统界面使用设备语言。
 
@@ -71,7 +78,7 @@
 
 覆盖升级会保留已有首页卡片的顺序和显示状态。从 2.0 升级时，新增的「今日计时」「指定计日」初始隐藏。在「编辑首页」里打开即可。也可以先保存现在的布局，再切换到「日常」体验新版预设。支持从日序 2.0 至 3.0.3 的完整备份恢复。
 
-电脑上用浏览器打开 Xinghui-3.2.0-preview.html 就能体验。日程、计时器和示例小组件可操作，数据单独保存在该浏览器，无法与手机同步。通知、系统常亮、自动备份和实际桌面小组件需在安卓端使用。
+电脑上用浏览器打开 Xinghui-3.3.0-preview.html 就能体验。日程、计时器和示例小组件可操作，数据单独保存在该浏览器，无法与手机同步。通知、系统常亮、自动备份和实际桌面小组件需在安卓端使用。
 
 ## 日历与待办
 
@@ -120,7 +127,7 @@
 
 ## 构建和测试
 
-包名 cn.rixu.local，versionCode 10，versionName 3.2.0，目标 API 36。构建环境为 Windows、PowerShell 7、JDK 17、Android SDK Platform 36 和 Build Tools 36。设置 JAVA_HOME 与 ANDROID_HOME 后，在源码目录执行以下命令。
+包名 cn.rixu.local，versionCode 11，versionName 3.3.0，目标 API 36。构建环境为 Windows、PowerShell 7、JDK 17、Android SDK Platform 36 和 Build Tools 36。设置 JAVA_HOME 与 ANDROID_HOME 后，在源码目录执行以下命令。
 
 ```powershell
 ./build.ps1
@@ -130,16 +137,18 @@ node preview.cjs
 构建脚本使用本地 SDK，输出 build/Xinghui.apk，支持 -Jdk、-Tools、-AndroidJar、-SigningFolder、-Output。首次使用空的签名目录会生成独立密钥，由此生成的安装包不能直接覆盖本次交付的 APK。原工作区继续发布时，需在同一 Windows 用户环境通过 -SigningFolder 指向原有 work/signing 目录。源码包不含签名私钥或密码。
 
 - tests/CalendarTest.java 和 tests/SessionTest.java 在 JDK 17 加 JVM 版 org.json 环境中，连同 CalendarRules.java、Session.java 编译，运行 cn.rixu.local.CalendarTest 和 cn.rixu.local.SessionTest。APK 使用安卓系统自带的 JSON API。
-- 交互测试依赖 Node.js、Playwright 和 Chrome。环境变量 CHROME 指向浏览器可执行文件，TEST_INDEX 可指定解包的 assets/index.html，PREVIEW 指向 3.2.0 预览文件。依次运行 node tests/browser.cjs、node tests/features.cjs、node tests/touch.cjs、node tests/transitions.cjs、node tests/widget-entry.cjs 和 node tests/release.cjs。运行 node tests/upgrade.cjs 另需将 PREVIOUS_PREVIEW 指向 2.0 交互预览。
-- node tests/updates.cjs 覆盖 3.2.0 的搜索、计时、历史删除、组件样式、色板、主题、模拟通知。将 XINGHUI_304 指向 3.0.4、3.1.0 或 3.1.1 的电脑预览文件后，node tests/upgrade304.cjs 可验证升级迁移和写入失败重试。
+- 交互测试依赖 Node.js、Playwright 和 Chrome。环境变量 CHROME 指向浏览器可执行文件，TEST_INDEX 可指定解包的 assets/index.html，PREVIEW 指向 3.3.0 预览文件。依次运行 node tests/browser.cjs、node tests/features.cjs、node tests/touch.cjs、node tests/transitions.cjs、node tests/widget-entry.cjs 和 node tests/release.cjs。运行 node tests/upgrade.cjs 另需将 PREVIOUS_PREVIEW 指向 2.0 交互预览。
+- node tests/picker330.cjs 覆盖两页下拉引文、滑动翻月、直接选年月、数字输入和闰日校验、保留表单草稿、日程调整、重复截止日、历史筛选、首页暂停与停止、小屏英文和电脑预览。
+- node tests/updates.cjs 覆盖搜索、计时、历史删除、组件样式、色板、主题、模拟通知。将 XINGHUI_304 指向 3.0.4、3.1.0、3.1.1 或 3.2.0 的电脑预览文件后，node tests/upgrade304.cjs 可验证升级迁移和写入失败重试。
 - node tests/alerts.cjs 覆盖新旧计时器的提醒偏好、保存与恢复、试听停止、多个计时同时结束、通知权限提示、全屏和常规界面。Android 权限通过模拟接口检查。
 - node tests/tones.cjs 验证三段 PCM 与内置乐谱一致。修改 sounds.js 后可运行 node tests/tones.cjs --write 重新生成 app/src/main/res/raw 下的 WAV 文件。
 - node tests/interaction311.cjs 覆盖选色器边界与字号、按住与左滑历史、五页下拉刷新与取消、数据更新、计时与日期保留、损坏数据保护和桌面预览拖动。
 - tests/release.cjs 用模拟的安卓存储接口和浏览器本地存储验证系统语言、语言偏好、切换后保留原文、提交失败后重试、版本冲突、恢复副本不可用、主数据损坏和从文件恢复。不会读取真实手机数据。
 - 小组件专项测试从设置实际点进两个编辑器，逐帧记录弹窗与控件区尺寸，检查重复读取及预览复用。用空列表、带背景图片的长列表、模拟桌面组件、横竖屏等场景验证。浏览器测试记录布局变化，无法测量手机上的真实帧率。
-- 测试覆盖日期和计时规则、数据恢复、弹窗进出、触摸翻页、隐藏与重排导航、拖动排序、日期跳转和减少动态效果。已验证 APK 签名、对齐及与 3.1.1 的证书一致性。界面、触屏和数据迁移使用电脑浏览器模拟，未连接安卓真机或模拟器。系统桌面、锁屏时的通知送达及厂商省电行为仍需在目标手机核对。
+- 测试覆盖日期和计时规则、数据恢复、弹窗进出、触摸翻页、隐藏与重排导航、拖动排序、日期跳转和减少动态效果。已验证 APK 签名、对齐及与 3.2.0 的证书一致性。界面、触屏和数据迁移使用电脑浏览器模拟，未连接安卓真机或模拟器。系统桌面、锁屏时的通知送达及厂商省电行为仍需在目标手机核对。
 ## 设计与实现参考
 
+- 日期选择器参考 [Material Design 移动端日期选择器](https://m2.material.io/components/date-pickers/android) 的月历、年份选择与手动输入方式。星回在本地实现这些交互，沿用应用的主题和字体。
 - [Android 自定义通知布局](https://developer.android.com/develop/ui/views/notifications/custom-notification) 与 [RemoteViews](https://developer.android.com/reference/android/widget/RemoteViews) 用于核对计时控件和通知尺寸限制。
 - [Todoist 的安卓小组件](https://www.todoist.com/help/todoist/features/use-a-todoist-widget-on-your-android-device-632pZA) 和 [Widgetsmith 的透明背景](https://widgetsmith.app/blog/2026/2/let-your-wallpaper-shine-through) 提供了布局、密度、主题和透明度方面的参考。
 - [Pixelmator Pro 的颜色控制](https://support.apple.com/guide/pixelmator-pro-ipad/use-color-controls-pix6960fa2d3/4.4/ipados/26) 提供了色板、色谱与颜色输入方式的参考。

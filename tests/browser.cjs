@@ -1,7 +1,7 @@
 
 const {chromium}=require('playwright'),{pathToFileURL}=require('node:url'),path=require('path'),assert=require('node:assert/strict'),fs=require('node:fs');
 const url=pathToFileURL(process.env.TEST_INDEX||path.join(__dirname,'../app/src/main/assets/index.html')).href;
-const preview=pathToFileURL(process.env.PREVIEW||path.resolve('Xinghui-3.2.0-preview.html')).href;
+const preview=pathToFileURL(process.env.PREVIEW||path.resolve('Xinghui-3.3.0-preview.html')).href;
 (async()=>{
  const browser=await chromium.launch({executablePath:process.env.CHROME,headless:true,args:['--disable-background-networking','--disable-component-update']});
  let n=0,logs=[];
@@ -12,6 +12,7 @@ const preview=pathToFileURL(process.env.PREVIEW||path.resolve('Xinghui-3.2.0-pre
   p.setDefaultTimeout(4500);return p;
  };
  let page=await newPage();
+ const inputDate=async(selector,s)=>{await click(selector);await click('.pickMode');await fill('#pickerText',s);await click('.pickOK')};
  const e=s=>page.evaluate(s),click=s=>page.locator(s).first().click(),tap=s=>page.locator(s).first().tap(),fill=(s,v)=>page.fill(s,v),choose=(s,v)=>page.selectOption(s,v);
  async function check(s){assert.ok(await e(s),s);n++}
  await page.goto(url);await check(`pg==='home'&&db.version===3&&db.timers.length===4&&db.tasks.length===0`);
@@ -41,11 +42,11 @@ const preview=pathToFileURL(process.env.PREVIEW||path.resolve('Xinghui-3.2.0-pre
  await page.reload();await e(`go('timer')`);await click('.tile:nth-child(4) .play');await click('.tile:nth-child(4) [aria-label="停止并记录"]');await click('#yes');
  await check(`db.history.length===2&&db.history[0].kind==='up'`);
  await click('[aria-label="计时历史"]');await check(`document.querySelectorAll('.log').length===2`);
- await choose('#logDate',await e('today()'));await choose('#logId',await e('db.timers[4].id'));await check("document.querySelectorAll('.log').length===1&&document.querySelector('.historyBrief').textContent.includes('3 秒')");
+ await inputDate('#logDate',await e('today()'));await choose('#logId',await e('db.timers[4].id'));await check("document.querySelectorAll('.log').length===1&&document.querySelector('.historyBrief').textContent.includes('3 秒')");
  await e('closeSheet()');
- await e(`go('days')`);await click('header .solid');await fill('#name','生日');await fill('#date','2024-02-29');
+ await e(`go('days')`);await click('header .solid');await fill('#name','生日');await inputDate('#date','2024-02-29');
  await click('#annual + i');await click('#alertOn + i');await click('.sheetfoot .primary');await check(`db.dates[0].annual&&db.dates[0].repeat==='yearly'&&targetOf(db.dates[0],'2026-02-23')==='2026-02-28'`);
- await click('header .solid');await fill('#name','习惯');await choose('#mode','up');await fill('#date','2024-04-05');await click('#inclusive + i');await click('.sheetfoot .primary');
+ await click('header .solid');await fill('#name','习惯');await choose('#mode','up');await inputDate('#date','2024-04-05');await click('#inclusive + i');await click('.sheetfoot .primary');
  await check(`dayText(db.dates[1],'2024-04-05')[1]===1&&spanText(db.dates[1],'2024-05-04')==='0 年 1 个月 0 天'`);
  await e(`go('settings');appearance()`);await click('.themes button:nth-child(4)');await check(`dark`);await click('.themes button:first-child');
  await e('navigationForm()');await click('#pageList .line [aria-label="下移"]');await check(`active()[0]==='plan'`);

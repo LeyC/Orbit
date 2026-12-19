@@ -96,7 +96,7 @@ function watchInput(){
 function ignoreSuggestion(){parsedTask=null;$('suggest').innerHTML='';modal.querySelector('.sheetfoot .primary').textContent=ui('保存',"Save")}
 function useSuggestion(){
  let r=parsedTask;if(!r)return;
- $('name').value=r.name;$('date').value=r.date;
+ $('name').value=r.name;setDateField('date',r.date);
  if(r.start){
   $('timed').checked=true;shown('times',true);$('start').value=r.start;$('finish').value=r.finish
  }
@@ -139,14 +139,14 @@ function taskActions(id,date){
 }
 function copyOrMove(id,source,mode){
  const copy=mode==='copy';
- showSheet('move',copy?ui('复制安排',"Copy event"):ui('移动安排',"Move event"),field(ui('目标日期',"New date"),dateInput('moveTo',add(source,1)))+`<p class="tip">${ui("保留时段、分类、备注和提醒。重复安排只处理所选日期的这一次。","Times, notes, categories and alerts are kept. Only this occurrence changes.")}</p>`,
+ showSheet('move',copy?ui('复制安排',"Copy event"):ui('移动安排',"Move event"),field(ui('目标日期',"New date"),dateInput('moveTo',add(source,1),copy?'':source))+`<p class="tip">${ui("保留时段、分类、备注和提醒。重复安排只处理所选日期的这一次。","Times, notes, categories and alerts are kept. Only this occurrence changes.")}</p>`,
  `<button class="primary" onclick="transfer(['${id}'],'${source}',val('moveTo'),'${mode}')">${copy?ui('复制',"Copy"):ui('移动',"Move")}</button>`)
 }
 function rollForm(s){
  const open=visibleTasks(s).filter(x=>!complete(x,s));
  showSheet('roll',ui('顺延未完成事项',"Reschedule unfinished tasks"),`<div class="row between"><h3>${md(s)} · ${filterTitle()}</h3><button class="link" onclick="toggleRoll()">${ui("全选 / 取消","Select all / none")}</button></div>
  ${open.map(x=>`<label class="rollPick"><input type="checkbox" checked name="pickTask" value="${x.id}"><b>${esc(x.name)}</b><small>${x.start||ui('待办',"Task")}</small></label>`).join('')||ui('<p class="tip">当日没有待顺延的事项</p>',"<p class=\"tip\">No tasks left to move</p>")}
- ${open.length?field(ui('移至',"Move to"),dateInput('rollTo',add(s,1)))+`<p class="tip">${ui("只移动勾选的事项，原有时段和提醒保留。重复安排只移动本次，后续照常。","Only selected tasks move. Times, reminders and future occurrences stay the same.")}</p>`:''}`,
+ ${open.length?field(ui('移至',"Move to"),dateInput('rollTo',add(s,1),s))+`<p class="tip">${ui("只移动勾选的事项，原有时段和提醒保留。重复安排只移动本次，后续照常。","Only selected tasks move. Times, reminders and future occurrences stay the same.")}</p>`:''}`,
  open.length?`<button class="primary" onclick="transfer(Array.from(document.querySelectorAll('[name=pickTask]:checked'),el=>el.value),'${s}',val('rollTo'),'roll')">${ui("确认顺延","Move tasks")}</button>`:'')
 }
 function toggleRoll(){const a=[...document.querySelectorAll('[name=pickTask]')],all=a.every(el=>el.checked);a.forEach(el=>el.checked=!all)}
@@ -176,6 +176,47 @@ function transfer(ids,source,target,mode,patch={}){
 
 // A horizontal gesture follows the actual visible bottom bar. Vertical scrolling,
 // reorder handles, timer holds and horizontal rails keep their own gestures.
+// Horizontal strips own their gesture, including a drag beyond the first
+// or last card. Leave vertical motion to main and pull-to-refresh.
+function horizontalStrip(el){
+ const row=el.closest('.shortcuts,.dateRail');
+ return row&&row.scrollWidth>row.clientWidth+2?row:null
+}
+let stripTouch=null,stripMouse=null;
+main.addEventListener('touchstart',e=>{
+ const row=horizontalStrip(e.target);
+ stripTouch=row&&e.touches.length===1?{row,x:e.touches[0].clientX,y:e.touches[0].clientY}:null
+},{passive:true});
+for(const event of ['touchend','touchcancel'])main.addEventListener(event,()=>{stripTouch=null},{passive:true});
+main.addEventListener('touchmove',e=>{
+ if(!stripTouch||e.touches.length!==1)return;
+ const {row,x,y}=stripTouch,dx=e.touches[0].clientX-x,dy=e.touches[0].clientY-y;
+ if(Math.abs(dx)<=Math.abs(dy))return;
+ const edge=dx>0?row.scrollLeft<=1:row.scrollLeft+row.clientWidth>=row.scrollWidth-1;
+ if(edge&&e.cancelable)e.preventDefault()
+},{passive:false});
+main.addEventListener('pointerdown',e=>{
+ if(e.pointerType!=='mouse'||e.button!==0)return;
+ const row=horizontalStrip(e.target);
+ stripMouse=row?{row,id:e.pointerId,x:e.clientX,y:e.clientY,initial:row.scrollLeft,held:false}:null
+});
+main.addEventListener('pointermove',e=>{
+ if(!stripMouse||stripMouse.id!==e.pointerId)return;
+ const {row,x,y,initial}=stripMouse,dx=e.clientX-x;
+ if(!stripMouse.held){
+  if(Math.abs(e.clientY-y)>Math.abs(dx)&&Math.abs(e.clientY-y)>7){stripMouse=null;return}
+  if(Math.abs(dx)<8)return;
+  stripMouse.held=true;row.setPointerCapture(e.pointerId)
+ }
+ row.scrollLeft=initial-dx
+});
+for(const type of ['pointercancel','pointerup']){
+ document.addEventListener(type,e=>{
+  if(!stripMouse||stripMouse.id!==e.pointerId)return;
+  if(stripMouse.held)blockClick=Date.now()+100;
+  stripMouse=null
+ })
+}
 let gesture=null,quickTap=null;
 function clearGesture(snapBack=true){
  if(gesture){
@@ -188,8 +229,7 @@ shell.addEventListener('pointerdown',e=>{
  clearGesture();quickTap=null;
  if(rescue||failedWrite||!e.isPrimary||e.button!==0||modalKind||focusId||sorting||isShown($('question')))return;
  if(e.target.closest('.grip,.resize,[data-reorder],input,select,textarea,[contenteditable]'))return;
- const rail=e.target.closest('.dateRail,.shortcuts');
- if(rail&&rail.scrollWidth>rail.clientWidth+2)return;
+ if(horizontalStrip(e.target))return;
  const el=e.target.closest('.check')?null:e.target.closest('[data-when]');
  const tap=e.pointerType==='touch'?e.target.closest('#nav button,.periodNav button,.calhead button,.calendar .segments button,.daysgrid .cell,main .rows button.line'):null;
  const g=gesture={x:e.clientX,y:e.clientY,at:e.timeStamp,p:e.pointerId,el,from:pg,tap};

@@ -26,6 +26,55 @@ const builtins=labels(()=>([
 function homeTitle(label,action,mini=false){
  return `<div class="homeLabel"><h3>${label}</h3><button class="link" onclick="${action}">${mini?'':ui('查看',"View")}${icon('right',15)}</button></div>`;
 }
+function quickFace(seconds){return seconds>=3600?clock(seconds):clock(seconds).slice(3)}
+function shortcutTime(x,s){
+ return quickFace(!x.started&&!s.up?x.seconds:s.time)
+}
+function shortcutDetail(x,s){
+ if(s.up)return modeNames.up;
+ if(x.kind==='loop'){
+  const label=s.rest?ui('休息','Rest'):ui('专注','Focus');
+  return x.started?`${label} ${s.round}/${x.rounds}`:countLabel(x.rounds,'轮','round')
+ }
+ return x.started?'/ '+quickFace(x.seconds):''
+}
+function shortcut(x){
+ const s=snap(x),k=x.id,paused=x.started&&!s.running&&!s.done;
+ const action=s.running?ui('暂停','Pause'):paused?ui('继续','Resume'):s.done?ui('再来一次','Restart'):ui('开始','Start');
+ return `<div class="quickClock${paused?' paused':''}" data-quick="${k}" style="${ink(x.color)}">
+ <button type="button" class="quickToggle" onclick="run('${k}')" aria-label="${esc(action+' · '+x.name)}">
+  <span class="quickName">${esc(x.name)}</span>
+  <span class="quickRead"><strong data-quick-time="${k}">${shortcutTime(x,s)}</strong><small>${shortcutDetail(x,s)}</small></span>
+  <span class="quickAct">${icon(s.running?'pause':s.done?'reset':'play',16)}${action}</span>
+ </button>
+ ${paused?`<button type="button" class="quickStop" onclick="finish('${k}')" aria-label="${esc(ui('停止并记录','Stop and log')+' · '+x.name)}">${icon('stop',16)}${ui('停止','Stop')}</button>`:''}
+ </div>`
+}
+function updateShortcut(el,x,s){
+ const time=shortcutTime(x,s),detail=shortcutDetail(x,s);
+ if(el.textContent!==time)el.textContent=time;
+ if(el.nextElementSibling.textContent!==detail)el.nextElementSibling.textContent=detail;
+ el.parentNode.classList.toggle('wideTime',time.length+detail.length>13);
+}
+function runningControls(x){
+ const k=x.id;
+ return `<div class="runningControls"><button class="play" data-play="${k}" onclick="run('${k}')"></button>
+ ${!x.since&&x.started?btn('stop',ui('停止并记录','Stop and log'),`finish('${k}')`,'ib light runningStop',18):''}</div>`
+}
+// Starting a timer adds a whole section above the shortcuts. Keep the
+// currently visible row still, even when it is scrolled to the last timer.
+function homePosition(){
+ const rail=main.querySelector('.shortcuts');
+ if(!rail)return null;
+ const rect=rail.getBoundingClientRect(),view=main.getBoundingClientRect();
+ return {left:rail.scrollLeft,top:rect.top,visible:rect.top<view.bottom&&rect.bottom>view.top}
+}
+function restoreHomePosition(pos){
+ const rail=main.querySelector('.shortcuts');
+ if(!rail)return;
+ rail.scrollLeft=pos.left;
+ if(pos.visible)main.scrollTop+=rail.getBoundingClientRect().top-pos.top
+}
 function homeView(){
  const s=today(),all=onDay(s),pending=all.filter(x=>!complete(x,s)),n=all.length-pending.length;
  const now=new Date(),time=hm(now.getHours()*60+now.getMinutes()),p=pref();
@@ -43,14 +92,14 @@ function homeView(){
  featured:small=>{if(!days)return '';const [w,v]=feature?dayText(feature):['',0];
  return `<button class="metric dateMetric" style="${ink(feature?feature.color:1)}" onclick="dayForm('${feature?feature.id:''}')"><span>${icon('days',16)}<em>${partName('featured',feature?feature.name:ui('重要日子',"Key dates"))}</em></span>
  <div>${feature?w+(v?` <b>${v}</b> ${dayUnit(v,w)}`:''):ui('添加计日',"Add date")}</div><small>${feature?full(targetOf(feature)):ui('选择想记住的日子',"Choose a date to remember")}</small></button>`},
- running:(small,large)=>timer&&running.length?homeTitle(partName('running'),"go('timer')",small)+`<div class="card runningBox">${running.slice(0,small?1:large?20:3).map(x=>`<div class="line" style="${ink(x.color)}"><i class="dot"></i><button class="entryName" onclick="enterFocus('${x.id}')"><strong>${esc(x.name)}</strong><small data-stage="${x.id}"></small></button><b data-watch="${x.id}"></b><button class="play" data-play="${x.id}" onclick="run('${x.id}')"></button></div>`).join('')}</div>`:'',
+ running:(small,large)=>timer&&running.length?homeTitle(partName('running'),"go('timer')",small)+`<div class="card runningBox">${running.slice(0,small?1:large?20:3).map(x=>`<div class="line${!x.since?' pausedRow':''}" style="${ink(x.color)}"><i class="dot"></i><button class="entryName" onclick="enterFocus('${x.id}')"><strong>${esc(x.name)}</strong><small data-stage="${x.id}"></small></button><b data-watch="${x.id}"></b>${runningControls(x)}</div>`).join('')}</div>`:'',
  next:small=>plan&&next?homeTitle(partName('next',next.start<=time?ui('进行中',"In progress"):ui('接下来',"Up next")),'todayPlan()',small)+`<div class="card ledger">${rowItem(next,s)}</div>`:'',
  agenda:(small,large)=>{
   const group=pending.filter(x=>x!==next||p.off.includes('next'));
   return plan&&group.length?homeTitle(partName('agenda'),'todayPlan()',small)+`<div class="card ledger">${group.slice(0,small?2:large?10:4).map(x=>rowItem(x,s)).join('')}</div>`:'';
  },
  counter:(small,large)=>days&&db.dates.length?homeTitle(partName('counter',ui('重要日子',"Key dates")),"go('days')",small)+`<div class="dateRail">${db.dates.slice(0,large?12:6).map(x=>{let [w,n]=dayText(x);return `<button class="dayChip" style="${ink(x.color)}" onclick="dayForm('${x.id}')"><span>${esc(x.name)}</span><div>${w} ${n?`<b>${n}</b> ${dayUnit(n,w)}`:''}</div></button>`}).join('')}</div>`:'',
- quick:(small,large)=>timer&&quick.length?homeTitle(partName('quick'),"go('timer')",small)+`<div class="shortcuts">${quick.map(x=>`<button style="${ink(x.color)}" onclick="run('${x.id}')">${icon(snap(x).running?'pause':'play',15)}<span>${esc(x.name)}</span></button>`).join('')}</div>`:''
+ quick:(small,large)=>timer&&quick.length?homeTitle(partName('quick'),"go('timer')",small)+`<div class="shortcuts">${quick.map(shortcut).join('')}</div>`:''
  };
  const parts=[];
  for(let k of p.modules){

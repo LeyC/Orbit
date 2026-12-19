@@ -1,7 +1,7 @@
 
 const {chromium}=require('playwright'),{pathToFileURL}=require('node:url'),path=require('path'),assert=require('node:assert/strict'),fs=require('node:fs');
 const url=pathToFileURL(process.env.TEST_INDEX||path.join(__dirname,'../app/src/main/assets/index.html')).href;
-const preview=pathToFileURL(process.env.PREVIEW||path.resolve('Xinghui-3.2.0-preview.html')).href;
+const preview=pathToFileURL(process.env.PREVIEW||path.resolve('Xinghui-3.3.0-preview.html')).href;
 (async()=>{
  const browser=await chromium.launch({executablePath:process.env.CHROME,headless:true,args:['--disable-background-networking','--disable-component-update']});
  let n=0,logs=[];
@@ -39,7 +39,8 @@ const preview=pathToFileURL(process.env.PREVIEW||path.resolve('Xinghui-3.2.0-pre
  await drag(105,173,280,402,510);
  await ok(`db.timers[3].id===first&&!focusId&&!modalKind`);
  await e(`go('home');homeForm()`);await wait(320);
- await drag(36,246,74,364);
+ const grip=await page.locator('#blocks [data-reorder]').first().boundingBox(),dest=await page.locator('#blocks .orderItem').nth(2).boundingBox();
+ await drag(grip.x+grip.width/2,grip.y+grip.height/2,dest.x+60,dest.y+dest.height/2);
  await ok(`pref().modules[2]==='progress'`);
 
  // A separate Android-size view exercises the exact HTML shipped in the APK.
@@ -93,7 +94,7 @@ const preview=pathToFileURL(process.env.PREVIEW||path.resolve('Xinghui-3.2.0-pre
  await e(`closeSheet()`);await page.emulateMedia({reducedMotion:'no-preference'});await wait(100);
  await e(`go('settings');homeForm();closeSheet();categoryManager();closeSheet();homeForm();editGroup();decide(false);editGroup()`);
  await wait(450);await ok(`!$('question').hidden&&!!$('groupName')&&modalKind==='home'&&!!$('blocks')`);
- await e(`decide(false);closeSheet();go('plan');go('timer');go('home');go('days');go('settings')`);await wait(450);
+ await e(`decide(false);closeSheet();go('plan');go('timer');go('home');go('days');go('settings')`);await settle();
  await ok(`!pageSlide&&moving.size===0&&!modalKind&&modal.hidden&&$('question').hidden&&pg==='settings'&&document.querySelectorAll('.pageSlide').length===0`);
  assert.deepEqual(logs,[]);console.log('Passed',n,'new checks');
  await browser.close();

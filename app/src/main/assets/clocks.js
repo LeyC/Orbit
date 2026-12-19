@@ -173,7 +173,7 @@ function historyForm(filter='',id=''){
  const sum=(a,k)=>Math.round(a.reduce((n,x)=>n+x[k],0)/1000);
  const ids=[...new Map(all.map(x=>[x.id,esc(x.name)])).entries()];
  showSheet('history',ui('计时历史',"Timer history"),`<div class="two">
- ${field(ui('结束日期',"End date"),dropdown('logDate',[['',ui('全部日期',"All dates")],...[...new Set(all.map(byDay))].map(s=>[s,s===today()?ui('今天',"Today"):s])],filter,`historyForm(this.value,val('logId'))`))}
+ ${field(ui('结束日期',"End date"),dateInput('logDate',filter))}
  ${field(ui('按计时器查看',"Timer"),dropdown('logId',[['',ui('全部计时器',"All timers")],...ids],id,`historyForm(val('logDate'),this.value)`))}</div>
  <div class="historyBrief"><small>${filter?labelDay(filter):ui('累计计时',"Total time")} · ${countLabel(data.length,"次","session")}</small><h2>${durationText(sum(data,'ms'))}</h2><p>${ui("扣除循环休息后","Excluding breaks")} ${durationText(sum(data,'focus'))}</p></div><div class="row between logTools" ${data.length?'':'hidden'}><small>${ui('左滑单条记录可删除','Swipe left to delete')}</small><button id="selectLog" class="mini">${ui('多选','Select')}</button></div><div id="logRows"></div>
  ${data.length?'':`<p class="tip">${all.length?ui('这一天没有符合条件的记录。',"No matching sessions this day."):ui('计时结束或点停止后，记录会出现在这里。',"Finished and stopped sessions appear here.")}</p>`}<button class="link" id="logMore">${ui("更多记录","Show more")}</button>`);
@@ -228,6 +228,8 @@ function historyForm(filter='',id=''){
    toast(ui('已删除所选记录','Sessions deleted'))
   })
  }
+ $('logDate').disabled=!all.length;
+ $('logDate').onchange=()=>historyForm(val('logDate'),val('logId'));
  $('selectLog').onclick=()=>{reset();multi=!multi;chosen.clear();tools()};
  function bind(node,j){
   const front=node.querySelector('.logFront'),action=node.querySelector('.logDelete');
@@ -283,6 +285,7 @@ function historyForm(filter='',id=''){
 function paintClocks(){
  for(const x of db.timers){
   const s=snap(x);
+  if(pg==='home')for(const el of main.querySelectorAll(`[data-quick-time="${x.id}"]`))updateShortcut(el,x,s);
   document.querySelectorAll(`[data-watch="${x.id}"]`).forEach(el=>{el.textContent=face(s);el.classList.toggle('long',s.time>=360000)});
   document.querySelectorAll(`[data-stage="${x.id}"]`).forEach(el=>el.textContent=faceNote(x,s));
   document.querySelectorAll(`[data-meter="${x.id}"]`).forEach(el=>el.style.width=(s.up||s.done?s.value:1-s.value)*100+'%');
@@ -349,16 +352,16 @@ function dayForm(id=''){
  ${switcher('inclusive',ui('把起始日计为第 1 天',"Count the start date as day 1"),x.inclusive,'hintCount()')}<p class="tip" id="countHint"></p>
  ${switcher('alertOn',ui('通知栏提醒',"Notifications"),enabled,`shown('alertWrap',this.checked);if(this.checked&&$('annual').checked&&val('repeat')==='none')annualChange()`)}
  <div id="alertWrap" ${enabled?'':'hidden'}><div class="two">${field(ui('首次提醒日期',"First reminder date"),dateInput('alertDate',x.alertDate||x.date))}${field(ui('提醒时间',"Reminder time"),input('alert',x.alert||'09:00','time'))}</div>${repeatForm(x,'alertDate')}</div>`,actionBar(`saveDate('${id}')`,id,`confirmRemove('dates','${id}')`));
- $('date').onchange=()=>{if(val('date'))$('alertDate').value=$('annual').checked?val('date'):(val('date')<today()?today():val('date'));hintCount()};repeatChange();hintCount();
+ $('date').onchange=()=>{if(val('date'))setDateField('alertDate',$('annual').checked?val('date'):(val('date')<today()?today():val('date')));hintCount()};repeatChange();hintCount();
 }
 function annualChange(){
- if($('annual').checked){$('repeat').value='yearly';$('alertDate').value=val('date');repeatChange()}
+ if($('annual').checked){$('repeat').value='yearly';setDateField('alertDate',val('date'));repeatChange()}
  hintCount()
 }
 function modeChange(){
  shown('annualBox',val('mode')==='down');if(val('mode')==='up')$('annual').checked=false;
- if(val('mode')==='up'&&val('date')>today())$('date').value=today();
- if(val('mode')==='down'&&val('date')<today())$('date').value=add(today(),30);
+ if(val('mode')==='up'&&val('date')>today())setDateField('date',today());
+ if(val('mode')==='down'&&val('date')<today())setDateField('date',add(today(),30));
  $('date').onchange();
 }
 function hintCount(){if(validDate(val('date'))){let f={date:val('date'),mode:val('mode'),annual:$('annual').checked,inclusive:$('inclusive').checked};let [w,n]=dayText(f);$('countHint').textContent=(n?w+' '+n+' '+dayUnit(n,w):ui('就是今天',"Today"))+' · '+spanText(f)+(f.annual?ui(' · 下次 '," · Next ")+targetOf(f):'')}}

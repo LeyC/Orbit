@@ -20,11 +20,7 @@ function setView(k){
  view=k;byTime=false;showDone=false;pref().view=k;if(!save())return;draw(true);
  showPeriodChange(dir,true)
 }
-function jump(){
- showSheet('jump',ui('前往日期',"Go to date"),`<input id="target" type="date" value="${selected}" min="1900-01-01" max="9999-12-31">
- <div class="dateShortcuts">${[[-7,ui('上周同一天',"Last week")],[0,ui('今天',"Today")],[7,ui('下周同一天',"Next week")]].map(([n,label])=>`<button class="mini" onclick="select(${n?'add(selected,'+n+')':'today()'});closeSheet()">${label}</button>`).join('')}</div>`,
- `<button class="primary" onclick="if(validDate($('target').value)){select($('target').value);closeSheet()}else toast('${ui("请选择有效日期","Enter a valid date")}')">${ui("确定","OK")}</button>`);
-}
+function jump(){pickDate()}
 function calCell(s,month){
  let a=visibleTasks(s).filter(x=>!complete(x,s));
  return `<button class="cell ${s===selected?'sel':''} ${s===today()?'today':''} ${month&&s.slice(0,7)!==selected.slice(0,7)?'outside':''}" aria-label="${s}" onclick="select('${s}')" ${month?`data-day="${s}"`:''}>${month?'':`<small>${weekdays()[weekDay(s)]}</small>`}<b>${+s.slice(8)}</b>${dots(a)}</button>`;
@@ -227,7 +223,7 @@ function taskForm(id='',timed=false,s=selected,minute){
  repeatChange();shown('customLead',val('lead')==='other');
 }
 function adjustEnd(){if(val('start')&&(!val('finish')||val('start')>=val('finish')))$('finish').value=hm(Math.min(1439,minutes(val('start'))+60))}
-function scopeChange(s,first){let all=val('scope')==='all';$('date').value=all?first:s;shown('rules',all)}
+function scopeChange(s,first){let all=val('scope')==='all';setDateField('date',all?first:s,true);shown('rules',all)}
 function saveTask(id,s){
  if(!id&&parsedTask){
   useSuggestion();toast(ui('识别结果已填入，请核对后保存',"Review the suggested details and save"));return;

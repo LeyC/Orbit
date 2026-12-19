@@ -81,7 +81,7 @@ const palettes=(current,action,follow=false)=>`<div class="themes">${(follow?[-1
 function setPreference(k,v){pref()[k]=v;if(!save())return;draw()}
 function themeChange(i){if(i===8)customForm();else setPreference('theme',i)}
 function settings(){
- return `${pageHead(ui('设置',"Settings"),ui('星回 · 离线版 3.2.0',"Xinghui · Offline 3.2.0"),langButton())}
+ return `${pageHead(ui('设置',"Settings"),ui('星回 · 离线版 3.3.0',"Xinghui · Offline 3.3.0"),langButton())}
  <section class="card rows">${navLine('home',ui('首页布局',"Home layout"),'homeForm()')}${navLine('book',ui('日程分类',"Categories"),'categoryManager()')}${navLine('widget',ui('桌面小组件',"Home screen widgets"),'widgetMenu()')}${navLine('palette',ui('主题与字体',"Theme & font"),'appearance()')}${navLine('sort',ui('页面外观与顺序',"Page styles & order"),'navigationForm()')}</section>
  <h3 class="cap">${ui("本地数据","Local data")}</h3><section class="card rows">${navLine('archive',ui('备份与恢复',"Backup & restore"),'storageForm()',N&&N.autoInfo()?ui('自动备份已开启',"Auto backup on"):'')}${navLine('trash',ui('回收站',"Trash"),'trashForm()',countLabel(db.trash.length,'项','item'))}${navLine('history',ui('计时历史',"Timer history"),'historyForm()',countLabel(db.history.length,'条','record'))}</section>
  <h3 class="cap">${ui("提醒自检","Reminder check")}</h3><section class="card rows"><div id="permissions">${permissionRows()}</div>${N?navLine('bell',ui('发送 5 秒测试提醒',"Send test in 5 seconds"),'probe()'):''}</section><p class="tip" id="report">${N?esc(N.report()):ui('电脑预览使用独立的示例数据，可在此导出测试备份。',"Preview data is stored separately. You can export a test backup here.")}</p>

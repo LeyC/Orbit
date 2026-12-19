@@ -119,11 +119,13 @@ function go(p){
 function draw(top=false){
  if(rescue||failedWrite)return;
  const y=top?0:main.scrollTop;
+ const homePos=!top&&pg==='home'&&painted===pg?homePosition():null;
  const slide=painted===pg?null:prepareSlide(painted,pg);
  applyTheme();
  nav.innerHTML=visiblePages().map(p=>`<button class="${pg===p?'current':''}" ${pg===p?'aria-current="page"':''} onclick="go('${p}')"><span>${pg===p?'<i class="navMarker"></i>':''}${icon((pref().nav||{})[p]||p,22)}</span>${names[p]}</button>`).join('');
  main.innerHTML=`<div class="wrap">${pageContent(pg)}</div>`;
  painted=pg;main.scrollTop=y;paintClocks();
+ if(homePos)restoreHomePosition(homePos);
  if(pg==='plan')bindDrag();
  if(pg==='timer')bindTimerOrder();
  finishSlide(slide);
@@ -166,7 +168,6 @@ function art(){
 const validDate=s=>/^\d{4}-\d\d-\d\d$/.test(s)&&s>='1900-01-01'&&iso(local(s))===s;
 const field=(label,control,cls='')=>`<label class="field ${cls}"><span>${label}</span>${control}</label>`;
 const input=(id,value,type='text',attr='')=>`<input id="${id}" type="${type}" value="${esc(value)}" ${attr}>`;
-const dateInput=(id,s)=>input(id,s,'date','min="1900-01-01" max="9999-12-31"');
 const options=(pairs,value)=>pairs.map(([k,n])=>`<option value="${k}" ${String(k)===String(value)?'selected':''}>${n}</option>`).join('');
 const dropdown=(id,pairs,value,action='')=>`<select id="${id}" onchange="${action}">${options(pairs,value)}</select>`;
 const switcher=(id,label,on,action)=>`<label class="switchrow"><span>${label}</span><input id="${id}" type="checkbox" ${on?'checked':''} onchange="${action}"><i></i></label>`;
