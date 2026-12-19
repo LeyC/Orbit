@@ -10,7 +10,7 @@ const assert=require('node:assert/strict'),{chromium}=require('playwright'),{pat
   db.timers[1].name='小睡';db.timers[1].started=Date.now()-25000;db.timers[1].elapsed=25000;db.timers[1].bonus=60;
   db.tasks[0].note='读第5章';save();return copy(db)
  });
- // Compare in-memory state to what 3.0.4 itself reads after a reload.
+ // Compare in-memory state to what the installed version reads after a reload.
  // It normalizes a missing photo to an empty pic string.
  await load.reload();
  const before=await load.evaluate('copy(db)');
@@ -25,11 +25,11 @@ const assert=require('node:assert/strict'),{chromium}=require('playwright'),{pat
  await p.evaluate("go('settings');probe();widgetForm('days','w201');selectWidgetTab('type');selectWidgetTab('items');closeSheet()");
  assert.ok(await p.evaluate(`!!window.probed&&main.innerText.includes('5 秒')&&snap(db.timers[1]).time===335`));
  assert.deepEqual(await p.evaluate('JSON.parse(N.load())'),old);
- await p.evaluate("widgetForm('plan','w101');template(4);closeSheet();historyForm();window.simulateFailure=true;document.querySelector('.logDelete').click();decide(true)");
+ await p.evaluate("widgetForm('plan','w101');template(4);closeSheet();historyForm();window.simulateFailure=true;document.querySelector('.logFront').dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowLeft'}));document.querySelector('.logDelete').click();decide(true)");
  assert.ok(await p.evaluate(`!!failedWrite&&db.history.length===1&&JSON.parse(N.load()).history.length===1`));
  await p.evaluate('window.simulateFailure=false;retrySave()');
  await p.reload();
- assert.ok(await p.evaluate(`!rescue&&db.history.length===0&&pref().instances.w101.skin==='ticket'&&pref().instances.w201.layout==='horizontal'&&pref().widgetNames.w201==='远行'&&pref().widgets.plan.omit[0]===db.tasks[2].id`));
- console.log('3.0.4 upgrade, paused countdown, custom styles, 5 s UI, failed history save rollback and retry passed');
+ assert.ok(await p.evaluate(`!rescue&&db.history.length===0&&pref().instances.w101.skin==='ticket'&&pref().instances.w201.layout===${JSON.stringify(before.prefs.instances.w201.layout)}&&pref().widgetNames.w201==='远行'&&pref().widgets.plan.omit[0]===db.tasks[2].id`));
+ console.log('Previous version upgrade, paused countdown, custom styles, 5 s UI, failed history save rollback and retry passed');
  }finally{await b.close()}
 })().catch(e=>{console.error(e);process.exit(1)})

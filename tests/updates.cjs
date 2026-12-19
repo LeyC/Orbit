@@ -1,6 +1,6 @@
 const {chromium}=require('playwright'),{pathToFileURL}=require('node:url'),path=require('node:path'),assert=require('node:assert/strict');
 const apk=pathToFileURL(process.env.TEST_INDEX||path.join(__dirname,'../app/src/main/assets/index.html')).href;
-const preview=pathToFileURL(process.env.PREVIEW||path.resolve('Xinghui-3.1.0-preview.html')).href;
+const preview=pathToFileURL(process.env.PREVIEW||path.resolve('Xinghui-3.1.1-preview.html')).href;
 (async()=>{
  const b=await chromium.launch({executablePath:process.env.CHROME,headless:true});
  const errors=[];let count=0,p;
@@ -75,6 +75,6 @@ const preview=pathToFileURL(process.env.PREVIEW||path.resolve('Xinghui-3.1.0-pre
  await click('#demoAlerts [aria-label="Edit"]');await ok(`modalKind==='timer'`);
  await run(`goBack()`);await click('#demoAlerts [aria-label="Stop"]');await ok(`isShown($('question'))`);
  await run('decide(true)');await ok(`$('demoAlerts').hidden`);
- assert.deepEqual(errors,[]);console.log(count,'new 3.1.0 checks passed')
+ assert.deepEqual(errors,[]);console.log(count,'new 3.1.1 checks passed')
  }finally{await b.close()}
 })().catch(e=>{console.error(e);process.exit(1)})

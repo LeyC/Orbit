@@ -112,12 +112,16 @@ function openPalette(k){
  const swatch=c=>`<button type="button" aria-label="${c}" data-tone="${c}" style="background:${c}"></button>`;
  const recent=(pref().recentColors||[]).slice(0,8);
  askFirst(title,`<section id="colorStudio">
- <div class="palettePreview"><button id="originColor" style="background:${original}" aria-label="${ui('还原原色','Original color')}">↶</button><div id="paintTest"><b>${ui('星回','Xinghui')} · 12:30</b><small></small></div></div>
+ <div class="palettePreview">
+  <button id="originColor" aria-label="${ui('还原原色','Restore original color')}">${icon('reset',17)}<i style="background:${original}"></i></button>
+  <div id="paintTest" role="img"></div>
+  <div class="colorRatio"><small>${ui('对比度','Contrast')}</small><b id="contrastValue"></b></div>
+ </div>
  <div class="segments wide"><button id="showGrid" class="chosen">${ui('色板','Swatches')}</button><button id="showSpectrum">${ui('色谱','Spectrum')}</button></div>
  <div id="swatchGrid" class="swatchGrid">${colorRows.map(swatch).join('')}</div>
  <div id="spectrum" hidden><div id="shade" tabindex="0" aria-label="${ui('饱和度和明度','Saturation and brightness')}"><i></i></div><input id="hueBar" aria-label="${ui('色相','Hue')}" type="range" min="0" max="359" step="1"></div>
- <div class="codes"><label>HEX<input type="text" id="hexCode" maxlength="7" spellcheck="false" autocomplete="off"></label>${['R','G','B'].map(n=>`<label>${n}<input id="channel${n}" type="number" min="0" max="255" inputmode="numeric"></label>`).join('')}</div>
- ${recent.length?`<small>${ui('最近使用','Recently used')}</small><div class="swatchGrid recent">${recent.map(swatch).join('')}</div>`:''}
+ ${recent.length?`<div class="recentGroup"><small>${ui('最近使用','Recently used')}</small><div class="swatchGrid recent">${recent.map(swatch).join('')}</div></div>`:''}
+ <div class="codes"><label><span>HEX</span><input type="text" id="hexCode" maxlength="7" spellcheck="false" autocomplete="off"></label>${['R','G','B'].map(n=>`<label><span>${n}</span><input id="channel${n}" type="number" min="0" max="255" inputmode="numeric"></label>`).join('')}</div>
  </section>`,ui('使用颜色','Use color'),()=>{
   if($('yes').disabled)return false;
   const button=$('pick_'+k);
@@ -128,7 +132,6 @@ function openPalette(k){
   }else previewTheme();
  });
  const shade=$('shade'),code=$('hexCode'),rgb=['R','G','B'].map(n=>$('channel'+n)),panel=$('colorStudio');
- $('originColor').style.color=lum(original)>145?'#172235':'#fff';
  function invalid(el){$('yes').disabled=true;el.setAttribute('aria-invalid','true')}
  function paint(keep){
   $('yes').disabled=false;
@@ -140,9 +143,9 @@ function openPalette(k){
   $('hueBar').value=Math.round(h);
   for(const btn of panel.querySelectorAll('[data-tone]'))btn.setAttribute('aria-pressed',btn.dataset.tone===cur);
   const preview=$('paintTest'),ratio=contrastPair(cur,mate);
-  preview.style.background=text?mate:cur;preview.style.color=text?cur:mate;
-  preview.querySelector('small').textContent=ratio.toFixed(1)+':1';
-  code.style.borderLeft='8px solid '+cur
+  preview.style.background=cur;
+  preview.setAttribute('aria-label',ui('已选颜色 ','Selected color ')+cur.toUpperCase());
+  $('contrastValue').textContent=ratio.toFixed(1)+':1'
  }
  function set(hex,keep){cur=hex.toLowerCase();[h,s,v]=toHSV(cur,h);paint(keep)}
  $('originColor').onclick=()=>set(original);

@@ -182,7 +182,22 @@ function historyForm(filter='',id=''){
  const chosen=new Set();
  const rows=$('logRows'),bar=modal.querySelector('.sheetfoot');
  let multi=false,opened=null,i=0;
- const reset=()=>{if(opened)opened.style.transform='';opened=null};
+ const closed=0,openX=-82;
+ function shiftRow(front,x,tracking=false){
+  const action=front.previousElementSibling;
+  const motion=tracking?'none':'';
+  action.style.transition=front.style.transition=motion;
+  // Keep the record name fixed while sliding the duration and delete button.
+  front.style.setProperty('--reveal',(-x)+'px');
+  front.style.transform=x?`translateX(${x}px)`:'';
+  action.style.transform=x?`translateX(${x-openX}px)`:'';
+  action.disabled=tracking||x!==openX;
+  front.setAttribute('aria-expanded',String(!action.disabled));
+ }
+ function reset(){
+  if(opened)shiftRow(opened,closed);
+  opened=null
+ }
  function tools(){
   $('selectLog').textContent=multi?ui('取消','Cancel'):ui('多选','Select');
   rows.classList.toggle('multi',multi);
@@ -214,42 +229,50 @@ function historyForm(filter='',id=''){
  }
  $('selectLog').onclick=()=>{reset();multi=!multi;chosen.clear();tools()};
  function bind(node,j){
-  const front=node.querySelector('.logFront');
-  node.querySelector('.logDelete').onclick=()=>remove([j]);
+  const front=node.querySelector('.logFront'),action=node.querySelector('.logDelete');
+  action.onclick=()=>{if(!multi&&opened===front)remove([j])};
   let drag=null,block=0;
   front.onclick=()=>{
    if(Date.now()<block)return;
    if(multi){if(chosen.has(j))chosen.delete(j);else chosen.add(j);tools();return}
-   const was=opened===front;reset();
-   if(!was){opened=front;front.style.transform='translateX(-82px)'}
+   reset()
+  };
+  front.onkeydown=e=>{
+   if(multi||!['ArrowLeft','ArrowRight','Delete'].includes(e.key))return;
+   e.preventDefault();reset();
+   if(e.key!=='ArrowRight'){opened=front;shiftRow(front,openX);action.focus({preventScroll:true})}
   };
   front.onpointerdown=e=>{
    if(multi||!e.isPrimary||e.button!==0)return;
    if(opened!==front)reset();
-   drag={x:e.clientX,y:e.clientY,start:opened?-82:0};front.setPointerCapture(e.pointerId)
+   drag={id:e.pointerId,x:e.clientX,y:e.clientY,start:opened?openX:closed};
+   front.setPointerCapture(e.pointerId)
   };
   front.onpointermove=e=>{
-   if(!drag)return;
-   let dx=e.clientX-drag.x,dy=e.clientY-drag.y;
-   if(!drag.active&&Math.abs(dy)>8&&Math.abs(dy)>Math.abs(dx)){drag=null;return}
-   if(!drag.active&&Math.abs(dx)<9)return;
-   drag.active=true;drag.left=Math.max(-82,Math.min(0,drag.start+dx));
-   front.style.transition='none';front.style.transform=`translateX(${drag.left}px)`
+   if(!drag||drag.id!==e.pointerId)return;
+   const dx=e.clientX-drag.x,dy=Math.abs(e.clientY-drag.y),distance=Math.abs(dx);
+   if(!drag.active){
+    if((dy>=8&&dy>=distance)||(dx>10&&!drag.start)){drag=null;return}
+    if(distance<12||distance<dy*1.4)return;
+    drag.active=true
+   }
+   drag.left=Math.max(openX,Math.min(0,drag.start+dx));
+   shiftRow(front,drag.left,true)
   };
-  front.onpointerup=front.onpointercancel=e=>{
-   if(drag&&drag.active){
-    block=Date.now()+265;
-    front.style.transition='';
-    opened=e.type!=='pointercancel'&&drag.left<-32?front:null;
-    front.style.transform=opened?'translateX(-82px)':'';
+  front.onpointerup=front.onpointercancel=front.onlostpointercapture=e=>{
+   if(!drag||drag.id!==e.pointerId)return;
+   if(drag.active){
+    block=Date.now()+250;
+    const reveal=e.type==='pointerup'?drag.left<=-36:!!drag.start;
+    opened=reveal?front:null;shiftRow(front,reveal?openX:closed)
    }
    drag=null
-  }
+  };
  }
  $('logMore').onclick=()=>{
   for(const x of data.slice(i,i+40)){
    let d=new Date(x.end),sub=x.kind==='loop'?`${english?"Round":ui("第","Day")} ${x.round} ${ui("轮 · 专注","· Focus")} ${durationText(Math.round(x.focus/1000))}`:modeNames[x.kind];
-   $('logRows').insertAdjacentHTML('beforeend',`<div class="logWrap" data-row="${rows.children.length}"><button class="logDelete">${ui('删除','Delete')}</button><button class="line log logFront" aria-pressed="false"><i>${icon('check',15)}</i><b>${esc(x.name)}<small>${iso(d)}　${pad(d.getHours())}:${pad(d.getMinutes())}</small><small>${sub}</small></b><div>${clock(Math.round(x.ms/1000))}<small>${x.done?ui('完成',"Done"):ui('手动结束',"Stopped manually")}</small></div></button></div>`);
+   $('logRows').insertAdjacentHTML('beforeend',`<div class="logWrap" data-row="${rows.children.length}"><button class="logDelete" disabled>${ui('删除','Delete')}</button><button class="line log logFront" aria-expanded="false" aria-pressed="false"><i>${icon('check',15)}</i><b>${esc(x.name)}<small>${iso(d)}　${pad(d.getHours())}:${pad(d.getMinutes())}</small><small>${sub}</small></b><div>${clock(Math.round(x.ms/1000))}<small>${x.done?ui('完成',"Done"):ui('手动结束',"Stopped manually")}</small></div></button></div>`);
    bind(rows.lastElementChild,rows.children.length-1);
   }
   i+=40;tools();$('logMore').hidden=i>=data.length;

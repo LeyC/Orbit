@@ -64,6 +64,7 @@ function active(){return pref().order.filter(k=>!pref().hidden.includes(k))}
 let toastTimer;
 function toast(msg){$('toast').textContent=msg;$('toast').hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').hidden=true,2900)}
 function showSheet(kind,title,body,footer='',prepare=null){
+ stopPull();
  // Mount the dialog once. Swap form content (including its listeners) synchronously.
  const inside=document.createElement('div');
  inside.id='inside';inside.innerHTML=body;
@@ -104,6 +105,7 @@ function goBack(){
 }
 document.addEventListener('keydown',e=>{if(e.key==='Escape')goBack()});
 function go(p){
+ stopPull();
  cancelCardTap();
  if(rescue||failedWrite)return;
  if(isShown($('question')))dismissPrompt();

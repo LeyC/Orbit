@@ -1,8 +1,26 @@
-# 星回 3.1.0
+# 星回 3.1.1
 
-这是原「日序」的后续离线版本，沿用星回 3.0.4 的包名和数据目录。安装包未申请联网权限。
+这是原「日序」的后续离线版本，沿用星回 3.1.0 的包名和数据目录。安装包未申请联网权限。
 
-## 3.1.0 使用提示
+## 3.1.1 更新
+
+- **调色盘**　左侧小色块保留原色，轻点即可还原。中间大色块单独显示正在选择的颜色，右侧显示对比度。下方把 HEX、RGB 输入区与色板和最近使用的颜色分开。小组件和自选主题均已更新。
+- **计时历史**　轻点、按住或上下滚动都不会打开删除按钮。向左滑出按钮后，点「删除」再确认。可以右滑收起，或用「多选」批量处理。电脑预览中可用鼠标拖动，也可以聚焦记录后按左方向键。
+- **下拉刷新**　在任一主页面顶部下拉，看到「松开刷新」后放手。拉到一半收回会取消刷新。电脑预览中用鼠标按住页面向下拖动即可。刷新会重新读取本机数据、核对计时和当天日期，并保留日历视图与选中的日期。跨天时，原本停在今天的日历会跟到新的一天。弹窗、专注模式和拖动排序期间不会启动刷新。
+
+### 下拉时的古文
+
+原文和篇名随应用保存在本地。英文界面保留中文引文与篇名，操作提示随语言切换。以下链接仅供核对出处。
+
+| 页面 | 古文 | 出处 |
+| --- | --- | --- |
+| 首页 | 苟日新，日日新，又日新。 | [《礼记·大学》](https://zh.wikisource.org/zh-hant/禮記/大學) |
+| 日历 | 凡事豫则立，不豫则废。 | [《礼记·中庸》](https://zh.wikisource.org/zh-hant/禮記/中庸) |
+| 计时 | 逝者如斯夫！不舍昼夜。 | [《论语·子罕》](https://zh.wikisource.org/zh-hant/論語/子罕第九) |
+| 计日 | 星回于天，数将几终。 | [《礼记·月令》](https://zh.wikisource.org/zh-hant/禮記/月令) |
+| 设置 | 工欲善其事，必先利其器。 | [《论语·卫灵公》](https://zh.wikisource.org/zh-hant/論語/衛靈公第十五) |
+
+## 使用提示
 
 - 日历、计时和计日页面的放大镜可搜索当前模块。日历支持名称、备注、分类和日期。输入 YYYY-MM-DD 可查该天的安排。重复安排优先定位所选日期或下一次有效日期，若已结束则定位上一次。点结果后会跳转并短暂高亮，已完成的安排自动展开。日历按日定位，不会改写保存的默认视图。
 - 点计时卡片空白处、名称或数字进入编辑，双击启动全屏专注，长按拖动排序。卡片底部的播放、停止和全屏按钮直接生效。为区分双击，单击约 0.31 秒后打开编辑。
@@ -16,7 +34,7 @@
 ## 升级和语言
 
 1. 建议先在原应用的「设置 → 备份与恢复」中导出完整备份。选择个人可访问、不会随应用卸载而清除的文件夹。
-2. 在手机上打开 Xinghui-3.1.0.apk，选择「更新」。**不要先卸载旧版，也不要清除应用数据。** 若系统提示签名冲突，请保留现有安装并核对来源。
+2. 在手机上打开 Xinghui-3.1.1.apk，选择「更新」。**不要先卸载旧版，也不要清除应用数据。** 若系统提示签名冲突，请保留现有安装并核对来源。
 3. 第一次进入后，确认日程、计时器、计日、首页布局和桌面组件。去「设置 → 备份与恢复」查看紧急恢复副本的状态。
 4. 「设置」右上角的「中 / EN」可选「跟随系统」「简体中文」「English」。默认跟随系统，中文系统显示简体中文，其他语言显示英文。设备语言偏好单独保存，导入旧备份时保留。自己写的名称和备注保持原文。桌面应用名始终为「星回」。系统文件选择器等系统界面使用设备语言。
 
@@ -42,7 +60,7 @@
 
 覆盖升级会保留已有首页卡片的顺序和显示状态。从 2.0 升级时，新增的「今日计时」「指定计日」初始隐藏。在「编辑首页」里打开即可。也可以先保存现在的布局，再切换到「日常」体验新版预设。支持从日序 2.0 至 3.0.3 的完整备份恢复。
 
-电脑上用浏览器打开 Xinghui-3.1.0-preview.html 就能体验。日程、计时器和示例小组件可操作，数据单独保存在该浏览器，无法与手机同步。通知、系统常亮、自动备份和实际桌面小组件需在安卓端使用。
+电脑上用浏览器打开 Xinghui-3.1.1-preview.html 就能体验。日程、计时器和示例小组件可操作，数据单独保存在该浏览器，无法与手机同步。通知、系统常亮、自动备份和实际桌面小组件需在安卓端使用。
 
 ## 日历与待办
 
@@ -91,7 +109,7 @@
 
 ## 构建和测试
 
-包名 cn.rixu.local，versionCode 8，versionName 3.1.0，目标 API 36。构建环境为 Windows、PowerShell 7、JDK 17、Android SDK Platform 36 和 Build Tools 36。设置 JAVA_HOME 与 ANDROID_HOME 后，在源码目录执行以下命令。
+包名 cn.rixu.local，versionCode 9，versionName 3.1.1，目标 API 36。构建环境为 Windows、PowerShell 7、JDK 17、Android SDK Platform 36 和 Build Tools 36。设置 JAVA_HOME 与 ANDROID_HOME 后，在源码目录执行以下命令。
 
 ```powershell
 ./build.ps1
@@ -101,11 +119,12 @@ node preview.cjs
 构建脚本使用本地 SDK，输出 build/Xinghui.apk，支持 -Jdk、-Tools、-AndroidJar、-SigningFolder、-Output。首次使用空的签名目录会生成独立密钥，由此生成的安装包不能直接覆盖本次交付的 APK。原工作区继续发布时，需在同一 Windows 用户环境通过 -SigningFolder 指向原有 work/signing 目录。源码包不含签名私钥或密码。
 
 - tests/CalendarTest.java 和 tests/SessionTest.java 在 JDK 17 加 JVM 版 org.json 环境中，连同 CalendarRules.java、Session.java 编译，运行 cn.rixu.local.CalendarTest 和 cn.rixu.local.SessionTest。APK 使用安卓系统自带的 JSON API。
-- 交互测试依赖 Node.js、Playwright 和 Chrome。环境变量 CHROME 指向浏览器可执行文件，TEST_INDEX 可指定解包的 assets/index.html，PREVIEW 指向 3.1.0 预览文件。依次运行 node tests/browser.cjs、node tests/features.cjs、node tests/touch.cjs、node tests/transitions.cjs、node tests/widget-entry.cjs 和 node tests/release.cjs。运行 node tests/upgrade.cjs 另需将 PREVIOUS_PREVIEW 指向 2.0 交互预览。
-- node tests/updates.cjs 覆盖 3.1.0 的搜索、计时、历史删除、组件样式、色板、主题、模拟通知。将 XINGHUI_304 指向 3.0.4 的电脑预览文件后，node tests/upgrade304.cjs 可验证 3.0.4 迁移和写入失败重试。
+- 交互测试依赖 Node.js、Playwright 和 Chrome。环境变量 CHROME 指向浏览器可执行文件，TEST_INDEX 可指定解包的 assets/index.html，PREVIEW 指向 3.1.1 预览文件。依次运行 node tests/browser.cjs、node tests/features.cjs、node tests/touch.cjs、node tests/transitions.cjs、node tests/widget-entry.cjs 和 node tests/release.cjs。运行 node tests/upgrade.cjs 另需将 PREVIOUS_PREVIEW 指向 2.0 交互预览。
+- node tests/updates.cjs 覆盖 3.1.1 的搜索、计时、历史删除、组件样式、色板、主题、模拟通知。将 XINGHUI_304 指向 3.0.4 或 3.1.0 的电脑预览文件后，node tests/upgrade304.cjs 可验证升级迁移和写入失败重试。
+- node tests/interaction311.cjs 覆盖选色器边界与字号、按住与左滑历史、五页下拉刷新与取消、数据更新、计时与日期保留、损坏数据保护和桌面预览拖动。
 - tests/release.cjs 用模拟的安卓存储接口和浏览器本地存储验证系统语言、语言偏好、切换后保留原文、提交失败后重试、版本冲突、恢复副本不可用、主数据损坏和从文件恢复。不会读取真实手机数据。
 - 小组件专项测试从设置实际点进两个编辑器，逐帧记录弹窗与控件区尺寸，检查重复读取及预览复用。用空列表、带背景图片的长列表、模拟桌面组件、横竖屏等场景验证。浏览器测试记录布局变化，无法测量手机上的真实帧率。
-- 测试覆盖日期和计时规则、数据恢复、弹窗进出、触摸翻页、隐藏与重排导航、拖动排序、日期跳转和减少动态效果。已验证 APK 签名、对齐及与 3.0.4 的证书一致性。界面、触屏和数据迁移使用电脑浏览器模拟，未连接安卓真机或模拟器。系统桌面、锁屏时的通知送达及厂商省电行为仍需在目标手机核对。
+- 测试覆盖日期和计时规则、数据恢复、弹窗进出、触摸翻页、隐藏与重排导航、拖动排序、日期跳转和减少动态效果。已验证 APK 签名、对齐及与 3.1.0 的证书一致性。界面、触屏和数据迁移使用电脑浏览器模拟，未连接安卓真机或模拟器。系统桌面、锁屏时的通知送达及厂商省电行为仍需在目标手机核对。
 ## 设计与实现参考
 
 - [Android 自定义通知布局](https://developer.android.com/develop/ui/views/notifications/custom-notification) 与 [RemoteViews](https://developer.android.com/reference/android/widget/RemoteViews) 用于核对计时控件和通知尺寸限制。
