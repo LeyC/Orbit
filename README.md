@@ -1,5 +1,7 @@
 # 星回 · Orbit
 
+[下载 Android 安装包](https://github.com/LeyC/Orbit/releases/download/v4.0.0/Orbit-4.0.0.apk) · [下载电脑预览](https://github.com/LeyC/Orbit/releases/download/v4.0.0/Orbit-4.0.0-preview.html) · [版本说明与校验值](https://github.com/LeyC/Orbit/releases/tag/v4.0.0)
+
 在一台安卓手机上安排日程、同时运行多个倒计时，或记录距离某个纪念日还有多久。首页卡片和桌面小组件可以按自己的习惯组合。数据保存在本机，应用不申请联网权限。
 
 ## 第一次使用
@@ -26,7 +28,7 @@
 
 [版本记录](HISTORY.md) · [原版说明与测试方法](DEVELOPMENT.md) · [归档校验清单](archives.json)
 
-本仓库依据保存的源码包逐版补录。每个标签对应一份真实源码快照，提交时间为整理时间。历史说明中提到的独立安装包和预览文件保留在原交付目录。
+本仓库依据保存的源码包逐版补录。每个标签对应一份真实源码快照，提交时间为整理时间。历史标签用于查看源码。当前提供 4.0.0 的正式签名安装包和电脑预览。
 
 ## 许可
 
