@@ -117,7 +117,7 @@ function safeStyle(obj){
  if(obj.skin)out.skin=choice(obj.skin,artKinds);
  out.layout=choice(obj.layout,['list','horizontal','grid','single'],'list');out.align=choice(obj.align,['left','center','right'],'left');
  out.font=choice(obj.font,['sans','serif','monospace','custom'],'sans');out.fill=choice(obj.fill,['solid','gradient'],'solid');
- out.filter=choice(obj.filter,['all','timed','loose','up','down',...range(6).map(i=>'c'+i)],'all');
+ out.filter=choice(obj.filter,['all','timed','loose','up','down',...range(swatches.length).map(i=>'c'+i)],'all');
  for(let k of ['order','omit'])out[k]=distinct(array(obj[k]||[],token));
  mediaKey(obj.pic,out);mediaKey(obj.fontKey,out,true);out.photo=!!out.pic;return out
 }
@@ -140,7 +140,7 @@ function safeRule(x){
  return {repeat,days,every:repeat==='interval'?integer(x.every,1,999):2,until:x.until?dateSafe(x.until):''};
 }
 function safeItem(x,list,at){
- const base={id:token(x.id),name:string(x.name,60),color:integer(x.color,0,5)};
+ const base={id:token(x.id),name:string(x.name,60),color:integer(x.color,0,list==='tasks'?swatches.length-1:5)};
  if(list==='tasks'){
   let start=x.start?timeSafe(x.start):'',finish=x.finish?timeSafe(x.finish):'';
   ensure(!start||finish>start);
@@ -206,7 +206,7 @@ function cleanDB(d,at){
  Object.assign(o.prefs,safeLayout(p));
  o.prefs.layoutName=string(p.layoutName||ui('自定义',"Custom"),16);
  o.prefs.profiles=array(p.profiles||[],x=>({name:string(x.name,16),...safeLayout(x)}));
- o.prefs.groups=array(p.groups||groupDefaults(),g=>({id:token(g.id),name:string(g.name,14),icon:choice(g.icon,categoryIcons),color:integer(g.color,0,5)}));
+ o.prefs.groups=array(p.groups||groupDefaults(),g=>({id:token(g.id),name:string(g.name,14),icon:choice(g.icon,storedSymbols),color:integer(g.color,0,swatches.length-1)}));
  distinct(o.prefs.groups.map(g=>g.id));
  for(const [k,v] of Object.entries(p.widgetNames||{})){
   ensure(/^w\d{1,11}$/.test(k));o.prefs.widgetNames[k]=string(v,20)

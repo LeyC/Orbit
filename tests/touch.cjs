@@ -1,7 +1,7 @@
 
 const {chromium}=require('playwright'),{pathToFileURL}=require('node:url'),path=require('path'),assert=require('node:assert/strict'),fs=require('node:fs');
 const url=pathToFileURL(process.env.TEST_INDEX||path.join(__dirname,'../app/src/main/assets/index.html')).href;
-const preview=pathToFileURL(process.env.PREVIEW||path.resolve('Xinghui-3.4.3-preview.html')).href;
+const preview=pathToFileURL(process.env.PREVIEW||path.resolve('Xinghui-3.5.0-preview.html')).href;
 (async()=>{
  const browser=await chromium.launch({executablePath:process.env.CHROME,headless:true,args:['--disable-background-networking','--disable-component-update']});
  let n=0,logs=[];
@@ -69,7 +69,7 @@ const preview=pathToFileURL(process.env.PREVIEW||path.resolve('Xinghui-3.4.3-pre
  await right(795);await ok(`pg==='days'`);
  await e(`pref().hidden=['home'];pref().order=['days','plan','home','timer'];save();draw()`);
  await left();await ok(`pg==='plan'&&nav.children.length===4`);
- await e(`select('2024-02-28')`);await tap('[aria-label="下一天"]');await ok(`selected==='2024-02-29'`);
+ await e(`db.tasks.push({id:makeId(),name:'预约',date:'2024-02-22',done:[],skip:[],repeat:'none',color:0,lead:-1,start:'',finish:''});select('2024-02-28')`);await tap('[aria-label="下一天"]');await ok(`selected==='2024-02-29'`);
  await tap('[aria-label="下一天"]');await ok(`selected==='2024-03-01'`);
  await tap('[aria-label="上一天"]');await ok(`selected==='2024-02-29'`);
  await tap('.periodTitle');await wait(300);await tap('.dateShortcuts .mini:first-child');await wait(230);await ok(`selected==='2024-02-22'&&!modalKind`);

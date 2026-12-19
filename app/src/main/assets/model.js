@@ -41,7 +41,7 @@ function itemsOn(arr,s) {
 }
 
 const sections=['progress','running','next','agenda','counter','quick','focus','featured'];
-const groupDefaults=()=>[['work',ui('工作',"Work"),'archive',1],['learn',ui('学习',"Study"),'book',2],['life',ui('生活',"Personal"),'leaf',0],['sport',ui('运动',"Exercise"),'sun',4]].map(([id,name,icon,color])=>({id,name,icon,color}));
+const groupDefaults=()=>[['work',ui('工作',"Work"),'briefcase',1],['learn',ui('学习',"Study"),'book',2],['life',ui('生活',"Personal"),'leaf',0],['sport',ui('运动',"Exercise"),'fitness',4]].map(([id,name,icon,color])=>({id,name,icon,color}));
 const pageIds=['home','plan','timer','days'];
 function targetOf(x,s=today()) {
  if(!x.annual||x.mode==='up'||s<=x.date)return x.date;

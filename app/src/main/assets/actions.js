@@ -1,6 +1,31 @@
 
 let groupFilter='',heldTask=null,questionYes=null,questionNo=null;
-const categoryIcons=['archive','book','leaf','sun','days','star','home','clock','plan','pin','task','timer'];
+const categorySymbols=[
+ ['briefcase','工作','Work'],['book','学习','Study'],['flask','实验','Lab'],['people','会议','Meeting'],['laptop','编程','Code'],
+ ['home','家务','Home'],['cart','购物','Shopping'],['meal','用餐','Meals'],['wallet','财务','Money'],['medical','就医','Health'],
+ ['fitness','运动','Fitness'],['car','通勤','Transit'],['plane','旅行','Travel'],['days','家人','Family'],['gift','庆祝','Party'],
+ ['music','音乐','Music'],['camera','摄影','Photo'],['palette','绘画','Art'],['leaf','园艺','Garden'],['star','重点','Priority']
+];
+const categoryIcons=categorySymbols.map(([key])=>key);
+// Keep previously saved symbols valid, including those retired from the grid.
+const legacySymbols={archive:'briefcase',sun:'fitness',clock:'people',plan:'people',pin:'star',task:'briefcase',timer:'fitness'};
+const storedSymbols=[...categoryIcons,...Object.keys(legacySymbols)];
+Object.assign(icons,{
+ briefcase:'M5 7h14q2 0 2 2v9q0 2-2 2H5q-2 0-2-2V9q0-2 2-2ZM8 7V5q0-2 2-2h4q2 0 2 2v2M3 11q9 5 18 0M12 13v3',
+ flask:'M8 3h8M10 3v6L4 18q-1.4 3 2 3h12q3.4 0 2-3l-6-9V3M7 14q2-1 5 0t5 0',
+ people:'M12 8a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0ZM2 20v-1q0-5 6.5-5t6.5 5v1M16 5a3.5 3.5 0 0 1 0 6.7M18 14.5q4 1 4 5',
+ laptop:'M4 17V5h16v12M2 17h20l-2 3H4ZM10 9l-2 2 2 2m4-4 2 2-2 2',
+ cart:'M2 4h3l3 12h11l2-9H6M10 20a1 1 0 1 1-2 0 1 1 0 0 1 2 0m9 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0',
+ meal:'M4 3v6q0 3 3.5 3T11 9V3M7.5 3v6m0 3v9M19 21V3q-5 2-5 11h5',
+ wallet:'M20 7H5a2 2 0 0 1 0-4h12v4M3 5v13q0 2 2 2h15V7m0 4h-4a2.5 2.5 0 0 0 0 5h4',
+ medical:'M6 4h12q2 0 2 2v12q0 2-2 2H6q-2 0-2-2V6q0-2 2-2ZM8 12h8m-4-4v8',
+ fitness:'M6 5v14m-3-11v8m3-4h12m0-7v14m3-11v8',
+ car:'M3 11l2.5-6h13l2.5 6v7H3ZM3 11h18M6 14h1m10 0h1M5 18v2m14-2v2',
+ plane:'M10 9V5q0-3 2-3t2 3v4l8 5v2l-8-2v4l2 2v1l-4-1-4 1v-1l2-2v-4l-8 2v-2Z',
+ gift:'M3 8h18v4H3ZM5 12v9h14v-9M12 8v13M12 8Q4 9 6 4q4-4 6 4 2-8 6-4 2 5-6 4',
+ music:'M9 17V6l11-3v12M9 17a3.2 3 0 1 1-6.4 0 3.2 3 0 1 1 6.4 0m11-2a3.2 3 0 1 1-6.4 0 3.2 3 0 1 1 6.4 0',
+ camera:'M4 7h3l2-3h6q1 2 2 3h3q2 0 2 2v9q0 2-2 2H4q-2 0-2-2V9q0-2 2-2ZM16 13a4 4 0 1 1-8 0 4 4 0 1 1 8 0'
+});
 Object.assign(icons,{
  book:'M3 5q5-2 9 1 4-3 9-1v14q-5-2-9 1-4-3-9-1ZM12 6v14',
  clone:'M8 8h12v13H8zM16 5V3H4v13h1',forward:'M4 18v-3q0-5 5-5h11m-6-6 6 6-6 6',
@@ -23,7 +48,8 @@ function dismissPrompt(){
 }
 $('question').onclick=e=>{if(e.target===$('question'))decide(false)};
 function groupBy(k){return pref().groups.find(g=>g.id===k)}
-function visibleTasks(d){return onDay(d).filter(x=>!groupFilter||(groupFilter==='none'?!groupBy(x.group):x.group===groupFilter))}
+function inCurrentGroup(x){return !groupFilter||(groupFilter==='none'?!groupBy(x.group):x.group===groupFilter)}
+function visibleTasks(d){return onDay(d).filter(inCurrentGroup)}
 function taskColor(x){let g=groupBy(x.group);return g?g.color:x.color}
 function groupStamp(x){
  const g=groupBy(x.group);
@@ -51,15 +77,19 @@ function removeGroup(k){
  })
 }
 function editGroup(k='',inForm=false){
- const g=groupBy(k)||{name:'',icon:'book',color:pref().groups.length%6};
+ const g=groupBy(k)||{name:'',icon:'book',color:pref().groups.length%swatches.length};
  askFirst(k?ui('编辑分类',"Edit category"):ui('新建分类',"New category"),input('groupName',g.name,'text',ui('maxlength=14 placeholder="例如，阅读计划"',"maxlength=14 placeholder=\"e.g. Reading\""))+
- `<h3 class="cap">${ui("图标","Icon")}</h3><div class="iconSet">${categoryIcons.map(ic=>`<button data-symbol="${ic}" class="ib ${ic===g.icon?'activeSymbol':'light'}" onclick="pickSymbol(this)">${icon(ic,18)}</button>`).join('')}</div>
- <h3 class="cap">${ui("颜色","Color")}</h3>${colorPicker(g.color).replace(/name="tone"/g,'name="gtone"')}`,ui('保存',"Save"),()=>{
+ `<h3 class="cap">${ui("图标","Icon")}</h3><div class="iconSet">${categorySymbols.map(([ic,zh,en])=>{
+   const selected=ic===(legacySymbols[g.icon]||g.icon);
+   return `<button data-symbol="${ic}" aria-pressed="${selected}" class="${selected?'activeSymbol':'light'}" onclick="pickSymbol(this)">${icon(ic,20)}<span>${ui(zh,en)}</span></button>`
+ }).join('')}</div>
+ <h3 class="cap">${ui("颜色","Color")}</h3>${colorPicker(g.color,true).replace(/name="tone"/g,'name="gtone"')}`,ui('保存',"Save"),()=>{
   const name=val('groupName');
   if(!name||pref().groups.some(a=>a.id!==k&&a.name===name)){toast(ui('请填写不重复的分类名',"Enter a unique category name"));return false}
   const entity={id:k||makeId(),icon:document.querySelector('.activeSymbol').dataset.symbol,name,color:+document.querySelector('[name=gtone]:checked').value};
   if(k)Object.assign(groupBy(k),entity);else pref().groups.push(entity);
   for(let t of db.tasks)if(t.group===entity.id)t.color=entity.color;
+  for(let r of db.trash)if(r.list==='tasks'&&r.x.group===entity.id)r.x.color=entity.color;
   if(!save())return;
   draw();
   if(inForm){$('category').innerHTML=groupOptions(entity.id);groupChanged()}
@@ -67,7 +97,9 @@ function editGroup(k='',inForm=false){
  });
 }
 function pickSymbol(el){
- document.querySelectorAll('[data-symbol]').forEach(b=>b.className='ib light');el.className='ib activeSymbol'
+ for(const b of $('question').querySelectorAll('[data-symbol]')){
+  b.className=b===el?'activeSymbol':'light';b.setAttribute('aria-pressed',String(b===el))
+ }
 }
 function groupOptions(k){return options([['',ui('未分类',"Uncategorized")],...pref().groups.map(g=>[g.id,esc(g.name)])],k)}
 function groupChanged(){

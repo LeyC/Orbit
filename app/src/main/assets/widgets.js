@@ -239,7 +239,7 @@ function widgetPanel(){
  ${ws('font',ui('字体',"Font"),[['sans',ui('系统默认',"System")],['serif',ui('衬线体',"Serif")],['monospace',ui('等宽体',"Monospace")],...(s.fontKey?[['custom',ui('本地字体',"Local font")]]:[])])}
  <button class="link" onclick="widgetFont()">${icon('edit',17)}${ui("导入本地字体","Import font")}</button>${slider('size',ui('字号',"Size"),11,26)}${slider('tracking',ui('字间距',"Letter spacing"),-3,18)}${switcher('bold',ui('粗体',"Bold"),s.bold,`liveStyle('bold',this.checked)`)}`;
  const items=widgetList(k,s,true),omitted=new Set(s.omit);
- return `${ws('filter',ui('筛选',"Filter"),[['all',ui('全部',"All")],...(k==='plan'?[['timed',ui('仅定时日程',"Scheduled only")],['loose',ui('仅未定时待办',"Untimed only")]]:[['up',ui('仅正计日',"Counting up")],['down',ui('仅倒计日',"Counting down")]]),...[ui('绿',"Green"),ui('橙',"Orange"),ui('紫',"Purple"),ui('粉',"Pink"),ui('蓝',"Blue"),ui('黄',"Yellow")].map((t,i)=>['c'+i,t+ui('色标签'," label")])])}
+ return `${ws('filter',ui('筛选',"Filter"),[['all',ui('全部',"All")],...(k==='plan'?[['timed',ui('仅定时日程',"Scheduled only")],['loose',ui('仅未定时待办',"Untimed only")]]:[['up',ui('仅正计日',"Counting up")],['down',ui('仅倒计日',"Counting down")]]),...categoryColorNames.slice(0,k==='plan'?swatches.length:6).map((t,i)=>['c'+i,ui(...t)+ui('色标签'," label")])])}
  ${k==='plan'?switcher('hideDone',ui('隐藏已完成',"Hide completed"),s.hideDone,"liveStyle('hideDone',this.checked)"):''}
  <div class="line"><b>${ui("项目顺序与显示","Item order & visibility")}</b><button class="link" onclick="draft.order=[];draft.omit=[];draft.filter='all';saveWidgetPanel()">${ui("还原","Reset")}</button></div>
  ${k==='plan'?ui('<p class="tip">可预选其他日期的安排，组件只显示当天项目。</p>',"<p class=\"tip\">You can select future tasks here. The widget only shows tasks for today.</p>"):''}

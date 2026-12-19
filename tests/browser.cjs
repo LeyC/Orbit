@@ -1,7 +1,7 @@
 
 const {chromium}=require('playwright'),{pathToFileURL}=require('node:url'),path=require('path'),assert=require('node:assert/strict'),fs=require('node:fs');
 const url=pathToFileURL(process.env.TEST_INDEX||path.join(__dirname,'../app/src/main/assets/index.html')).href;
-const preview=pathToFileURL(process.env.PREVIEW||path.resolve('Xinghui-3.4.3-preview.html')).href;
+const preview=pathToFileURL(process.env.PREVIEW||path.resolve('Xinghui-3.5.0-preview.html')).href;
 (async()=>{
  const browser=await chromium.launch({executablePath:process.env.CHROME,headless:true,args:['--disable-background-networking','--disable-component-update']});
  let n=0,logs=[];
@@ -27,7 +27,8 @@ const preview=pathToFileURL(process.env.PREVIEW||path.resolve('Xinghui-3.4.3-pre
  await e(`trashForm()`);await click('.log .mini');await check(`db.trash.length===0&&onDay(selected).length===1`);
  await e('closeSheet()');await click('.segments button:nth-child(2)');await check(`document.querySelectorAll('.weekGroup').length===7`);
  await click('.segments button:nth-child(3)');await check(`document.querySelectorAll('.cell').length>=28&&view==='month'`);
- await click('.dayMeta button.mini');await check(`!!$('timeline')&&view==='day'`);
+ await check(`!main.querySelector('[onclick*="openAxis"]')&&main.querySelector('.dayMeta .rollButton')`);
+ await click('.segments button:first-child');await click('[onclick="openAxis(true)"]');await check(`!!$('timeline')&&view==='day'`);
  await click('.axisTitle button:last-child');await check(`!byTime`);
  await e(`go('timer')`);await click('[aria-label="每行一个"]');await check('pref().columns===1');await click('[aria-label="每行两个"]');await check('pref().columns===2');
  await click('header .solid');await fill('#name','短循环');await choose('#kind','loop');

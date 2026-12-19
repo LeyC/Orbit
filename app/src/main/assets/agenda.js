@@ -1,5 +1,14 @@
 const onDay=s=>itemsOn(db.tasks,s);
-const dots=arr=>`<span class="dots">${arr.slice(0,3).map(x=>`<i style="background:${swatches[x.color][2]}"></i>`).join('')}</span>`;
+function scheduleDots(items,s){
+ const colors=new Set();
+ for(const x of items){
+  if(complete(x,s))continue;
+  colors.add((swatches[taskColor(x)]||swatches[0])[2]);
+  if(colors.size===3)break
+ }
+ if(items.length&&!colors.size)colors.add('var(--doneDot)');
+ return `<span class="dots" aria-hidden="true">${[...colors].map(color=>`<i style="background:${color}"></i>`).join('')}</span>`
+}
 
 function select(s){
  if(!validDate(s))return toast(ui('日期超出可选范围',"Date out of range"));
@@ -22,8 +31,8 @@ function setView(k){
 }
 function jump(){pickDate()}
 function calCell(s,month){
- let a=visibleTasks(s).filter(x=>!complete(x,s));
- return `<button class="cell ${s===selected?'sel':''} ${s===today()?'today':''} ${month&&s.slice(0,7)!==selected.slice(0,7)?'outside':''}" aria-label="${s}" onclick="select('${s}')" ${month?`data-day="${s}"`:''}>${month?'':`<small>${weekdays()[weekDay(s)]}</small>`}<b>${+s.slice(8)}</b>${dots(a)}</button>`;
+ const a=visibleTasks(s);
+ return `<button class="cell ${s===selected?'sel':''} ${s===today()?'today':''} ${month&&s.slice(0,7)!==selected.slice(0,7)?'outside':''}" aria-label="${s}" onclick="select('${s}')" ${month?`data-day="${s}"`:''}>${month?'':`<small>${weekdays()[weekDay(s)]}</small>`}<b>${+s.slice(8)}</b>${scheduleDots(a,s)}</button>`;
 }
 function doneButton(x,s){
  const checked=complete(x,s);return `<button aria-label="${checked?ui('标为未完成',"Mark incomplete"):ui('完成',"Done")} ${esc(x.name)}" class="check ${checked?'checked':''}" onclick="event.stopPropagation();toggle('${x.id}','${s}')"><span>${checked?icon('check',14):''}</span></button>`;
@@ -62,7 +71,7 @@ function rowItem(x,s,drag=false){
  const checked=complete(x,s);
  const now=new Date(),hh=hm(now.getHours()*60+now.getMinutes());
  const current=s===today()&&x.start&&x.start<=hh&&x.finish>hh&&!checked;
- return `<div data-id="${x.id}" data-when="${s}" class="entry ${checked?'done':''} ${current?'happening':''}" style="${ink(x.color)}">
+ return `<div data-id="${x.id}" data-when="${s}" class="entry ${checked?'done':''} ${current?'happening':''}" style="${ink(taskColor(x))}">
  <button class="slotTime" aria-label="${x.start?ui('编辑时间',"Edit time"):ui('安排时间',"Schedule")}" onclick="taskForm('${x.id}',true,'${s}')">${x.start?`<b>${x.start}</b><small>${x.finish}</small>`:ui('<small>待办</small>',"<small>Task</small>")}</button>
  <button class="entryName" onclick="taskForm('${x.id}',false,'${s}')"><strong>${esc(x.name)}</strong>
  ${current||x.note||groupBy(x.group)?`<span class="entrySub">${groupStamp(x)}${current||x.note?`<small>${current?ui('进行中',"In progress"):esc(x.note)}</small>`:''}</span>`:''}</button>
@@ -79,12 +88,13 @@ function daily(s){
     ${floating.length?`<div class="card ledger">${floating.map(x=>rowItem(x,s,true)).join('')}</div><p class="tip">${ui("拖动待办右侧的把手安排时间","Drag a task by its handle to schedule it")}</p>`:''}${timeline()}`;
  }
  return `<div class="dayMeta"><div><h2>${dayLabel(s)}</h2><small>${pending.length?`${pending.length} ${ui("项待完成","open")}`:arr.length?ui('全部完成',"All done"):ui('暂无安排',"No events")}</small></div>
- <div class="row tight">${pending.length?btn('forward',ui('顺延未完成事项',"Reschedule unfinished tasks"),`rollForm('${s}')`,'ib subtle',18):''}<button class="mini" onclick="openAxis(true)">${icon('clock',15)}${ui("时间轴","Timeline")}</button></div></div>
+ <div class="row tight dayActions">${pending.length?btn('forward',ui('顺延未完成事项',"Reschedule unfinished tasks"),`rollForm('${s}')`,'mini rollButton',16,ui('顺延未完成项','Reschedule')):''}${view==='day'?`<button class="mini" onclick="openAxis(true)">${icon('clock',15)}${ui("时间轴","Timeline")}</button>`:''}</div></div>
  ${arr.length?`${pending.length?`<div class="card ledger">${pending.map(x=>rowItem(x,s)).join('')}</div>`:''}
  ${finished.length?`<button class="finished" onclick="showDone=!showDone;draw()">${icon('check',17)}${ui("已完成","Completed")} · ${finished.length}${icon(showDone?'up':'down',15)}</button>${showDone?`<div class="card ledger">${finished.map(x=>rowItem(x,s)).join('')}</div>`:''}`:''}`:emptyDay(s)}`;
 }
 function openAxis(on){
- if(on)view='day';byTime=on;expanded=false;draw(true);showPeriodChange(0);
+ if(view!=='day')return;
+ byTime=on;expanded=false;draw(true);showPeriodChange(0);
  if(on&&selected===today()&&!onDay(selected).some(x=>!x.start)&&$('nowLine')&&!$('nowLine').hidden){
   main.scrollTop=Math.max(0,$('nowLine').getBoundingClientRect().top-main.getBoundingClientRect().top-280);
  }
@@ -130,7 +140,7 @@ function timeline(){
    return `<div class="column ${s===today()?'nowCol':''}" data-col="${s}" onclick="slot(event,'${s}')">
     ${events.map(({x,col,cols,start,end})=>{
      let shortBox=end-start<(weekly?60:45), done=complete(x,s);
-     return `<div class="event ${shortBox?'short':''} ${done?'done':''}" data-id="${x.id}" data-when="${s}" style="${ink(x.color)};top:${(start/60-begin)*unit}px;height:${(end-start)*unit/60-2}px;left:calc(${col*100/cols}% + 2px);width:calc(${100/cols}% - 4px)" onclick="event.stopPropagation();taskForm('${x.id}',false,'${s}')">
+     return `<div class="event ${shortBox?'short':''} ${done?'done':''}" data-id="${x.id}" data-when="${s}" style="${ink(taskColor(x))};top:${(start/60-begin)*unit}px;height:${(end-start)*unit/60-2}px;left:calc(${col*100/cols}% + 2px);width:calc(${100/cols}% - 4px)" onclick="event.stopPropagation();taskForm('${x.id}',false,'${s}')">
      ${!weekly?doneButton(x,s):''}<div class="eventText"><strong>${esc(x.name)}</strong>${!shortBox?`<small>${x.start}${weekly?'':' – '+x.finish}</small>`:''}</div>
      ${!weekly?`<div class="meta">${meta(x)}</div>`:''}<span class="resize" data-resize="${x.id}" data-date="${s}"></span></div>`;
     }).join('')}
@@ -206,7 +216,7 @@ function taskForm(id='',timed=false,s=selected,minute){
  `${titleInput(x,id?ui('准备做什么？',"What are you planning?"):ui('明天下午3点开会，提前15分钟提醒',"Meeting tomorrow at 3pm, 15 min before"))}
  <div id="suggest"></div>
  <div class="groupSelect"><span id="colorSymbol" class="catIcon"></span><select aria-label="${ui("日程分类","Categories")}" id="category" onchange="groupChanged()">${groupOptions(id?x.group:groupFilter)}</select>${btn('plus',ui('新建分类',"New category"),"editGroup('',true)",'ib light',18)}</div>
- <div id="taskTones">${colorPicker(x.color)}</div>
+ <div id="taskTones">${colorPicker(taskColor(x),true)}</div>
  ${rec?field(ui('修改范围',"Apply to"),dropdown('scope',[['one',ui('仅这一天',"This date only")],['all',ui('整个重复系列',"Entire series")]],'one',`scopeChange('${s}','${x.date}')`)):''}
  ${field(ui('日期',"Date"),dateInput('date',s))}
  ${switcher('timed',ui('安排具体时间',"Set time"),hasTime,"shown('times',this.checked)")}

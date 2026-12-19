@@ -26,7 +26,7 @@ function typedDate(raw){
 }
 function dateChoices(id,base,start,past){
  if(id==='rollTo')return [[start,ui('次日','Next day')],[add(start,2),ui('三天后','+3 days')],[add(start,6),ui('一周后','+1 week')]];
- if(id==='jump')return [[add(base,-7),ui('上周同日','Last week')],[today(),ui('今天','Today')],[add(base,7),ui('下周同日','Next week')]];
+ if(id==='jump')return [[nearPlanDay(base,-1),ui('上个日程日','Previous')],[today(),ui('今天','Today')],[nearPlanDay(base,1),ui('下个日程日','Next')]];
  if(id==='until')return [[add(start,7),ui('一周后','+1 week')],[monthShift(start,1),ui('一月后','+1 month')],[monthShift(start,12),ui('一年后','+1 year')]];
  if(past)return [[add(today(),-7),ui('一周前','Last week')],[add(today(),-1),ui('昨天','Yesterday')],[today(),ui('今天','Today')]];
  return [[today(),ui('今天','Today')],[add(today(),1),ui('明天','Tomorrow')],[add(today(),7),ui('一周后','Next week')]]
@@ -57,7 +57,7 @@ function pickDate(field=null){
  const opener=field||document.activeElement,layer=$('question');
  if(document.activeElement)document.activeElement.blur();
  const toggleText=ui('键盘输入','Type a date'),toggleDays=ui('日历选择','Use calendar');
- layer.innerHTML=`<div class="dateDialog" role="dialog" aria-modal="true" aria-labelledby="pickerTitle">
+ layer.innerHTML=`<div class="dateDialog${jump?' jumpPicker':''}" role="dialog" aria-modal="true" aria-labelledby="pickerTitle">
   <div class="pickHead">
    <div><span id="pickerTitle">${esc(title)}</span>
     <div id="pickSummary" aria-live="polite"></div>
@@ -69,7 +69,9 @@ function pickDate(field=null){
     <div class="dateShortcuts">${choices.map(([s,label])=>`<button type="button" class="mini" data-fast="${s}" ${allowed(s)?'':'disabled'}>${label}</button>`).join('')}</div>
     <div class="pickNav"></div>
     <div class="pickArea"></div>
+    ${jump?`<div class="peekHint">${ui('长按日期预览日程','Hold a date to preview events')}</div>`:''}
    </div>
+   ${jump?'<div class="dayPeek" hidden></div>':''}
    <div class="pickManual" hidden>
     <label class="field"><span>${ui('年 / 月 / 日','Year / Month / Day')}</span>
      <input id="pickerText" inputmode="numeric" autocomplete="off" placeholder="YYYY-MM-DD" maxlength="10" enterkeyhint="done" aria-describedby="pickMessage">
@@ -86,9 +88,49 @@ function pickDate(field=null){
  const dialog=layer.firstElementChild,find=s=>dialog.querySelector(s);
  const nav=find('.pickNav'),area=find('.pickArea'),toggle=find('.pickMode'),input=$('pickerText'),ok=$('yes');
  const yr=()=>+viewMonth.slice(0,4);
+ const preview=find('.dayPeek'),calendar=find('.pickCalendar'),cancel=$('no'),body=find('.pickBody');
+ let peekDate='',scrollBeforePeek=0,lastBase='';
+ function heading(s){
+  $('pickSummary').innerHTML=`<b>${civilLabel(s)}</b><span>${civilWeek(s)}</span>`
+ }
  function summarize(){
-  $('pickSummary').innerHTML=`<b>${civilLabel(choice)}</b><span>${civilWeek(choice)}</span>`;
+  heading(choice);
+  if(jump&&lastBase!==choice){
+   const targets=lastBase?dateChoices(id,choice,min,past):choices;
+   lastBase=choice;
+   dialog.querySelectorAll('[data-fast]').forEach((b,i)=>{
+    const [d,label]=targets[i],enabled=allowed(d);
+    b.disabled=!enabled;b.dataset.fast=d;
+    const hint=enabled?(d.slice(0,4)===choice.slice(0,4)?md(d):d):ui('暂无','None');
+    b.innerHTML=`<b>${label}</b><small>${hint}</small>`;
+    b.setAttribute('aria-label',label+' · '+(enabled?civilLabel(d):hint))
+   })
+  }
   for(const b of dialog.querySelectorAll('[data-fast]'))b.setAttribute('aria-pressed',String(b.dataset.fast===choice))
+ }
+ function peek(s){
+  if(!jump||mode!=='days'||peekDate||!allowed(s)||!dialog.isConnected||!isShown(layer))return;
+  const items=visibleTasks(s),done=items.filter(x=>complete(x,s)).length;
+  const total=countLabel(items.length,'项安排','event');
+  const status=done?` · ${ui('已完成 ','Done ')}${done}`:'';
+  peekDate=s;scrollBeforePeek=body.scrollTop;
+  const box=getComputedStyle(calendar);
+  preview.style.minHeight=calendar.offsetHeight+parseFloat(box.marginTop)+parseFloat(box.marginBottom)+'px';
+  preview.innerHTML=`<div class="peekCount">${total}${status}</div>`+(items.length?items.map(x=>{
+   const when=x.start?x.start+' – '+x.finish:ui('未定时间','Anytime');
+   return `<div class="peekItem" style="${ink(taskColor(x))}"><span class="dot"></span><div><b>${esc(x.name)}</b><small>${esc(when)}${groupStamp(x)}</small></div>${complete(x,s)?icon('check',18):''}</div>`
+  }).join(''):`<p class="tip">${ui('当天没有安排','No events on this day')}</p>`);
+  calendar.hidden=toggle.hidden=true;preview.hidden=false;body.scrollTop=0;
+  $('pickerTitle').textContent=ui('日程预览','Day preview');heading(s);
+  cancel.textContent=ui('返回','Back');ok.textContent=ui('前往','Go to date');
+  dialog.focus({preventScroll:true})
+ }
+ function backToMonth(){
+  const s=peekDate;peekDate='';
+  preview.hidden=true;calendar.hidden=toggle.hidden=false;body.scrollTop=scrollBeforePeek;
+  $('pickerTitle').textContent=title;heading(choice);
+  cancel.textContent=ui('取消','Cancel');ok.textContent=ui('确定','OK');
+  find(`[data-date="${s}"]`).focus({preventScroll:true})
  }
  function navTarget(dir){
   if(mode==='years'){
@@ -111,7 +153,7 @@ function pickDate(field=null){
    if(!validDate(s))return '<span></span>';
    const enabled=allowed(s),outside=!s.startsWith(viewMonth);
    return `<button type="button" class="pickDay${outside?' adjacent':''}" data-date="${s}" aria-label="${s}" aria-pressed="${s===choice}" ${s===todayKey?'aria-current="date"':''} ${enabled?'':'disabled'}>
-    <i>${+s.slice(-2)}</i></button>`
+    <i>${+s.slice(-2)}</i>${jump?scheduleDots(visibleTasks(s),s):''}</button>`
   }).join('');
   return `<div class="pickWeek">${labels}</div><div class="pickDays">${cells}</div>`
  }
@@ -187,10 +229,14 @@ function pickDate(field=null){
  }
  questionYes=()=>{
   if(mode==='text'&&!checkText())return false;
-  if(!allowed(choice))return false;
-  commit(choice)
+  const target=peekDate||choice;
+  if(!allowed(target))return false;
+  commit(target)
  };
- questionNo=focusSource;
+ questionNo=()=>{
+  if(peekDate){backToMonth();return false}
+  focusSource()
+ };
  toggle.onclick=()=>manual(mode!=='text');
  ok.onclick=()=>decide(true);$('no').onclick=()=>decide(false);
  if(find('.pickClear'))find('.pickClear').onclick=()=>{commit('');dismissPrompt()};
@@ -216,13 +262,15 @@ function pickDate(field=null){
   else{viewMonth=b.dataset.period;mode='days'}
   render()
  };
- bindPickerSwipe(area,shiftBy);
+ bindPickerSwipe(area,shiftBy,jump?peek:null);
  dialog.onkeydown=e=>{
   if(e.key==='Tab'){
    const tabs=[...dialog.querySelectorAll('button:enabled,input')].filter(b=>b.getClientRects().length);
    const next=tabs.indexOf(e.target)+(e.shiftKey?-1:1);
    if(next<0||next>=tabs.length){e.preventDefault();tabs[next<0?tabs.length-1:0].focus()}
-  }else if(e.target===input&&mode==='text'&&e.key==='Enter'){e.preventDefault();if(checkText())decide(true)}
+  }else if(peekDate)return;
+  else if(jump&&e.target.dataset.date&&e.shiftKey&&e.key==='F10'){e.preventDefault();peek(e.target.dataset.date)}
+  else if(e.target===input&&mode==='text'&&e.key==='Enter'){e.preventDefault();if(checkText())decide(true)}
   else if((e.key==='PageUp'||e.key==='PageDown')&&mode!=='text'){e.preventDefault();shiftBy(e.key==='PageUp'?-1:1);toggle.focus({preventScroll:true})}
   else if(mode==='days'&&e.target.dataset.date&&['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key)){
    e.preventDefault();const n={ArrowLeft:-1,ArrowRight:1,ArrowUp:-7,ArrowDown:7}[e.key];
@@ -233,15 +281,29 @@ function pickDate(field=null){
  render();openLayer(layer);
  dialog.tabIndex=-1;dialog.focus({preventScroll:true})
 }
-function bindPickerSwipe(area,shiftBy){
- let start=null,block=false;
+function bindPickerSwipe(area,shiftBy,peek){
+ let start=null,block=false,hold;
+ function stopHold(){clearTimeout(hold)}
  area.addEventListener('pointerdown',e=>{
-  block=false;
-  start=e.isPrimary&&e.button===0?{x:e.clientX,y:e.clientY,id:e.pointerId}:null
+  stopHold();block=false;
+  start=e.isPrimary&&e.button===0?{x:e.clientX,y:e.clientY,id:e.pointerId}:null;
+  const b=e.target.closest('.pickDay');
+  if(peek&&start&&b&&!b.disabled){
+   hold=setTimeout(()=>{
+    if(!start||block||!b.isConnected)return;
+    block=true;start=null;peek(b.dataset.date)
+   },440)
+  }
+ });
+ if(peek)area.addEventListener('contextmenu',e=>{
+  const b=e.target.closest('.pickDay');if(!b)return;
+  e.preventDefault();stopHold();
+  if(!block&&!b.disabled){start=null;block=true;peek(b.dataset.date)}
  });
  area.addEventListener('pointermove',e=>{
   if(!start||start.id!==e.pointerId||block)return;
   const dx=Math.abs(e.clientX-start.x),dy=Math.abs(e.clientY-start.y);
+  if(dx>8||dy>8)stopHold();
   if(dy>9&&dy>=dx){start=null;return}
   if(dx>10&&dx>dy*1.35){block=true;area.setPointerCapture(e.pointerId)}
  });
@@ -249,8 +311,10 @@ function bindPickerSwipe(area,shiftBy){
  area.addEventListener('touchmove',e=>{
   if(start&&block&&e.cancelable)e.preventDefault()
  },{passive:false});
- area.addEventListener('pointercancel',()=>{start=null});
+ area.addEventListener('pointercancel',()=>{stopHold();start=null});
+ area.addEventListener('pointerleave',stopHold);
  area.addEventListener('pointerup',e=>{
+  stopHold();
   if(!start||start.id!==e.pointerId)return;
   const dx=e.clientX-start.x,dy=e.clientY-start.y;
   start=null;

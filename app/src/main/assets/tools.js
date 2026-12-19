@@ -1,32 +1,50 @@
 'use strict';
 function searchButton(k){return btn('search',ui('搜索','Search')+' '+names[k],`searchSheet('${k}')`,'ib light findBtn',20)}
-// Search one occurrence per series. Prefer the selected day, then the next
-// valid one, falling back to the most recent occurrence for a past series.
-function findOccurrence(x,ref){
- if(!x.repeat||x.repeat==='none')return x.date;
- const skips=(x.skip||[]).length+1;
- const start=ref<x.date?x.date:ref,end=x.until&&x.until<ref?x.until:ref;
- for(const direction of [1,-1]){
-  let date=direction>0?start:end;
-  if(date<x.date||x.until&&date>x.until)continue;
-  if(x.repeat==='monthly'||x.repeat==='yearly'){
-   const stride=x.repeat==='yearly'?12:1;
-   const months=(+date.slice(0,4)- +x.date.slice(0,4))*12+(+date.slice(5,7)- +x.date.slice(5,7));
-   let n=Math.floor(months/stride)*stride;
-   for(let i=0;i<=skips&&n>=0;i++,n+=stride*direction){
-    const d=monthShift(x.date,n);
-    if((direction>0?d>=date:d<=date)&&validDate(d)&&occurs(x,d))return d
-   }
-  }else{
-   const step=x.repeat==='interval'?x.every||1:1;
-   const offset=delta(date,x.date)%step;
-   if(offset)date=add(date,direction>0?step-offset:-offset);
-   for(let i=0;i<skips*7&&validDate(date)&&date>=x.date&&(!x.until||date<=x.until);i++,date=add(date,step*direction)){
-    if(occurs(x,date))return date
-   }
+// Return the nearest actual occurrence on or beyond ref in the requested
+// direction. Walk recurrence slots, not every empty date between events.
+function directionalOccurrence(x,ref,dir){
+ if(!validDate(ref))return '';
+ const forward=dir>0;
+ if(!x.repeat||x.repeat==='none'){
+  return (forward?x.date>=ref:x.date<=ref)&&occurs(x,x.date)?x.date:''
+ }
+ const skips=(x.skip||[]).length;
+ let date=forward&&ref<x.date?x.date:!forward&&x.until&&ref>x.until?x.until:ref;
+ if(date<x.date||x.until&&date>x.until)return '';
+ if(x.repeat==='monthly'||x.repeat==='yearly'){
+  const stride=x.repeat==='yearly'?12:1;
+  const months=(+date.slice(0,4)- +x.date.slice(0,4))*12+(+date.slice(5,7)- +x.date.slice(5,7));
+  let n=Math.floor(months/stride)*stride;
+  for(let i=0;i<skips+2&&n>=0;i++,n+=stride*dir){
+   const d=monthShift(x.date,n);
+   if(!validDate(d))break;
+   if((forward?d>=date:d<=date)&&occurs(x,d))return d
+  }
+ }else{
+  const step=x.repeat==='interval'?Math.max(1,x.every||1):1;
+  const offset=delta(date,x.date)%step;
+  if(offset)date=add(date,forward?step-offset:-offset);
+  const span=x.repeat==='weekly'||x.repeat==='work'?7:1;
+  for(let i=0;i<(skips+1)*span&&validDate(date)&&date>=x.date&&(!x.until||date<=x.until);i++,date=add(date,step*dir)){
+   if(occurs(x,date))return date
   }
  }
- return x.date
+ return ''
+}
+function findOccurrence(x,ref){
+ return directionalOccurrence(x,ref,1)||directionalOccurrence(x,ref,-1)||x.date
+}
+function nearPlanDay(base,dir){
+ const ref=add(base,dir);
+ if(!validDate(ref))return '';
+ let best='';
+ for(const x of db.tasks){
+  if(!inCurrentGroup(x))continue;
+  const d=directionalOccurrence(x,ref,dir);
+  if(d===ref)return d;
+  if(d&&(!best||(dir>0?d<best:d>best)))best=d
+ }
+ return best
 }
 function searchSheet(k){
  cancelCardTap();
@@ -38,7 +56,7 @@ function searchSheet(k){
  function next(){
   for(const {x,day,sub} of hits.slice(limit,limit+40)){
    const row=document.createElement('button');
-   row.className='line hit';row.innerHTML=`<i style="${ink(x.color)}" class="dot"></i><b>${esc(x.name)}<small>${esc(sub)}</small></b>${icon('right',17)}`;
+   row.className='line hit';row.innerHTML=`<i style="${ink(plan?taskColor(x):x.color)}" class="dot"></i><b>${esc(x.name)}<small>${esc(sub)}</small></b>${icon('right',17)}`;
    row.onclick=()=>{
     closeSheet();
     if(plan){selected=day;view='day';byTime=false;showDone=complete(x,day);groupFilter='';expanded=false}
@@ -58,6 +76,9 @@ function searchSheet(k){
   const norm=t=>String(t).normalize('NFKC').toLowerCase();
   const words=norm(input.value.trim()).split(/\s+/),specific=words.find(d=>/^\d{4}-\d\d-\d\d$/.test(d)&&validDate(d));
   hits=[];limit=0;list.innerHTML='';$('inside').scrollTop=0;
+  if(plan&&!norm(input.value).trim()){
+   more.hidden=true;modal.querySelector('.queryInfo').textContent='';return
+  }
   for(const x of (plan?db.tasks:timer?allTimers():db.dates)){
    let day='',sub='';
    if(plan){

@@ -70,7 +70,8 @@ header p{margin-top:5px}
 .cell.sel small,.cell.today small{color:inherit}
 .dots{display:flex;gap:3px;justify-content:center;align-items:center;min-height:5px}
 .dots i{width:4px;height:4px;border-radius:50%}
-.sel .dots i{background:var(--on)!important}
+.dots{--doneDot:#a4abb2}
+.sel .dots i{box-shadow:0 0 0 1px #ffffffad}
 .month .daysgrid{background:var(--paper);padding:14px 8px 10px;border-radius:var(--radius);gap:4px}
 .month .daysgrid small{padding-bottom:4px}
 .month .cell{padding:6px 0 4px;border-radius:12px;font-size:.94rem;gap:3px}
@@ -226,7 +227,6 @@ button:not(.ib).link{min-height:34px}
  .periodTitle{font-size:.84rem;gap:2px;letter-spacing:-.02em}
  .periodTitle svg{width:12px}
 }
-html[lang=en] .entrySub .groupStamp{max-width:62%;flex-shrink:0}
 @media(max-width:350px){html[lang=en] .pairs .tile h3{font-size:.78rem}}
 /* The rescue screen is independent of the planner and is available before draw(). */
 #rescue,#saveIssue{position:fixed;inset:0;overflow:auto;display:flex;align-items:center;justify-content:center;padding:20px}
@@ -371,7 +371,19 @@ html[lang=en] .datejump{gap:4px}
 .themes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px 7px;margin:6px 1px 12px}
 #pickPage .themes{grid-template-columns:repeat(5,minmax(0,1fr))}
 .themes button>span{height:41px}
-.iconSet{display:flex;gap:9px;flex-wrap:wrap}
+.iconSet,.palette.categoryTones{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.iconSet button{flex-direction:column;gap:3px;border-radius:13px;min-height:52px;padding:5px 1px;font-size:.68rem;line-height:1.2;overflow-wrap:anywhere}
+.iconSet button span{max-width:100%}
+html[lang=en] .iconSet{grid-template-columns:repeat(4,minmax(0,1fr))}
+.palette.categoryTones{margin:0 0 10px}
+.palette.categoryTones label{position:relative;min-height:36px;width:100%;border-radius:12px}
+.categoryTones span{border-radius:50%;background:#0006;display:grid;place-items:center;width:22px;height:22px}
+.categoryTones input:focus-visible+span{opacity:1;outline:2px solid var(--text);outline-offset:3px}
+.categoryTones input:not(:checked)+span svg{visibility:hidden}
+.dayMeta{gap:7px;flex-wrap:wrap}
+.dayActions{margin-left:auto;gap:5px;flex-wrap:wrap;justify-content:flex-end}
+.dayActions .mini{padding:8px 10px;font-size:.8rem;min-height:36px}
+@media(max-width:355px){.dayActions .mini{padding:7px 8px}.dayMeta h2{font-size:1.15rem}}
 .chooseImage{justify-content:space-between;margin:14px 0}
 #styleSample,.sampleHead{position:sticky;top:0;background:var(--paper);z-index:2;padding-bottom:8px}
 #styleSample{margin-top:0}
@@ -474,9 +486,10 @@ html[lang=en] .datejump{gap:4px}
 #toast button{pointer-events:auto;color:#d6f6a6;margin:-9px -7px -9px 12px;padding:9px;font-size:.94rem;font-weight:650}
 .calendar,.diary{touch-action:pan-y}
 [data-when]{-webkit-touch-callout:none}
-.entrySub{display:flex;align-items:center;gap:7px;max-width:100%;overflow:hidden}
+.entrySub{display:flex;align-items:center;gap:7px;width:100%;overflow:hidden}
 .entrySub>small{min-width:0}
-.entrySub .groupStamp{color:var(--ink);display:block;flex:0 1 auto}
+.entrySub .groupStamp{color:var(--ink);display:block;flex:0 0 auto;max-width:60%}
+.entrySub .groupStamp:only-child{max-width:100%}
 .entrySub small+small{border-left:1px solid var(--line);padding-left:7px;flex:1 3 auto}
 .groupStamp svg{margin:-2px 3px 0 0}
 .groupSelect{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:9px;margin:12px 0}
@@ -791,10 +804,28 @@ header p{font-size:.82rem}
 .pickWeek,.pickDays{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));align-items:center;text-align:center}
 .pickWeek{height:28px;color:var(--muted);font-size:.76rem;font-weight:550}
 .pickDay{height:var(--pickCell);font-size:clamp(13px,.91rem,16px)}
-.pickDay i{display:grid;place-items:center;width:min(100%,calc(var(--pickCell) - 3px));aspect-ratio:1/1;border-radius:50%;font-style:normal}
+.pickDay>i{display:grid;place-items:center;width:min(100%,calc(var(--pickCell) - 3px));aspect-ratio:1/1;border-radius:50%;font-style:normal}
 .pickDay.adjacent:not([aria-pressed=true]){color:var(--muted);opacity:.62}
-.pickDay[aria-current=date] i{color:var(--primary);box-shadow:inset 0 0 0 1.4px var(--primary);font-weight:650}
-.pickDay[aria-pressed=true] i,.pickPeriods button[aria-pressed=true]{background:var(--primary);color:var(--on);font-weight:650}
+.pickDay[aria-current=date]>i{color:var(--primary);box-shadow:inset 0 0 0 1.4px var(--primary);font-weight:650}
+.pickDay[aria-pressed=true]>i,.pickPeriods button[aria-pressed=true]{background:var(--primary);color:var(--on);font-weight:650}
+.jumpPicker .pickDay{flex-direction:column;gap:0;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.jumpPicker .pickDay>i{width:min(100%,calc(var(--pickCell) - 9px))}
+.jumpPicker .dots{min-height:7px}
+.jumpPicker .dots i{width:4.5px;height:4.5px}
+.jumpPicker .dateShortcuts button{min-width:0;flex-direction:column;gap:3px;letter-spacing:0}
+.jumpPicker .dateShortcuts small{font-size:.84em;line-height:1.2;opacity:.82;color:inherit;font-weight:500}
+.jumpPicker .dateShortcuts button:disabled{opacity:.52}
+.jumpPicker .dateShortcuts b{font-weight:600}
+.jumpPicker .pickArea{margin-bottom:3px}
+.jumpPicker .pickCalendar{display:flow-root}
+.peekHint,.peekCount{color:var(--muted);font-size:.76rem;text-align:center;margin:0 0 11px}
+.pickArea:not([data-mode=days])+.peekHint{visibility:hidden}
+.peekCount{font-size:.85rem;text-align:left;padding:16px 2px 0}
+.peekItem{display:flex;align-items:center;gap:10px;padding:12px;background:var(--tint);border-radius:14px;color:var(--ink);margin-bottom:8px}
+.peekItem>div{flex:1;min-width:0;overflow-wrap:anywhere}
+.peekItem small{color:inherit;display:flex;align-items:center;gap:7px;flex-wrap:wrap;font-size:.78rem;margin:4px 0 0}
+.peekItem small .groupStamp{margin:0;font-size:inherit;display:inline-flex}
+.peekItem .dot{height:9px;width:9px;border-radius:50%;background:var(--dot)}
 .pickArea button:focus-visible{outline-offset:-2px;border-radius:12px}
 .pickPeriods{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;min-height:calc(28px + 6 * var(--pickCell));padding:5px 0}
 .pickArea[data-mode=months] .pickPeriods{grid-template-columns:repeat(3,minmax(0,1fr))}

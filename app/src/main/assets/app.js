@@ -48,9 +48,18 @@ const themes=labels(()=>([
  [ui('极夜',"Midnight"),'#000000','#151618','#dededf','#3d4046','#ffffff','#b1b4b9','#313239','#282a2f']
 ]));
 const swatches=[
- ['#deefe5','#235e47','#47906f'],['#ffebd9','#924a20','#df8748'],['#e5e9ff','#40478c','#7e84cb'],['#fce4e8','#923b55','#d5718d'],['#dcf0f9','#23597b','#5b9fc2'],['#f5efcd','#725817','#cba13d']
+ ['#deefe5','#235e47','#47906f'],['#ffebd9','#924a20','#df8748'],['#e5e9ff','#40478c','#7e84cb'],['#fce4e8','#923b55','#d5718d'],['#dcf0f9','#23597b','#5b9fc2'],['#f5efcd','#725817','#cba13d'],
+ ['#fee0dc','#9b312c','#d84440'],['#f8d9e5','#85204e','#ae3268'],['#f7e2fc','#80378b','#bc65cb'],['#eadffd','#5f3691','#8353c2'],['#e2e4fb','#333c80','#484ba1'],
+ ['#deebff','#235092','#366fce'],['#d4f4f6','#106376','#15a4be'],['#d1f3ee','#125d55','#0a8678'],['#e9f3d0','#50651d','#8ca937'],['#fcf3c9','#705413','#e9bf21'],
+ ['#ffe1cf','#933212','#ea5d1a'],['#f3e6d9','#6e4330','#a56b50'],['#e1e9ef','#354353','#60758b'],['#e4e4e8','#292a30','#35363e']
 ];
-const ink=n=>{const [bg,fg,dot]=swatches[n%6];return `--tint:${dark?fg+'88':bg};--ink:${dark?bg:fg};--dot:${dot}`};
+const categoryColorNames=[
+ ['松绿','Jade'],['杏橙','Apricot'],['藤紫','Periwinkle'],['蔷薇','Rose'],['天蓝','Sky'],['琥珀','Amber'],
+ ['朱红','Vermilion'],['莓红','Berry'],['兰紫','Orchid'],['紫罗兰','Violet'],['靛青','Indigo'],
+ ['钴蓝','Cobalt'],['湖蓝','Cyan'],['青碧','Teal'],['草绿','Lime'],['明黄','Sunflower'],
+ ['焰橙','Tangerine'],['栗棕','Chestnut'],['蓝灰','Slate'],['墨黑','Ink']
+];
+const ink=n=>{const [bg,fg,dot]=swatches[n]||swatches[0];return `--tint:${dark?fg+'88':bg};--ink:${dark?bg:fg};--dot:${dot}`};
 const N=window.Rixu;
 
 let db,rev,pg,view,selected=today(),dark,compact,sortDays=false,expanded=false,lastDayShown=today();
@@ -181,7 +190,13 @@ const val=id=>$(id).value.trim();
 const shown=(id,yes)=>$(id).hidden=!yes;
 const actionBar=(onSave,id,remove,text=ui('保存',"Save"))=>`${id?btn('trash',ui('删除',"Delete"),remove,'ib danger'):''}<button class="primary" onclick="${onSave}">${text}</button>`;
 const titleInput=(x,hint)=>input('name',x.name,'text',`maxlength="60" placeholder="${hint}" class="titleInput" autocomplete="off"`);
-function colorPicker(n){return `<div class="row palette">${swatches.map((s,i)=>`<label style="background:${s[2]}"><input type="radio" name="tone" value="${i}" ${i===n?'checked':''}><span>${icon('check',18)}</span></label>`).join('')}</div>`}
+function colorPicker(n,expanded=false){
+ const choices=expanded?swatches:swatches.slice(0,6);
+ return `<div class="row palette${expanded?' categoryTones':''}">${choices.map((s,i)=>{
+  const label=ui(...categoryColorNames[i]);
+  return `<label style="background:${s[2]}" title="${label}"><input type="radio" name="tone" aria-label="${label}" value="${i}" ${i===n?'checked':''}><span>${icon('check',18)}</span></label>`
+ }).join('')}</div>`
+}
 const tone=()=>+document.querySelector('[name="tone"]:checked').value;
 const rules=labels(()=>([['none',ui('不重复',"Never")],['daily',ui('每天',"Daily")],['work',ui('周一至周五',"Weekdays")],['weekly',ui('每周 · 指定星期',"Weekly · Choose days")],['monthly',ui('每月',"Monthly")],['yearly',ui('每年',"Yearly")],['interval',ui('每隔 N 天',"Every N days")]]));
 function repeatForm(x,base='date'){
