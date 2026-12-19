@@ -47,17 +47,22 @@ function dismissPrompt(){
  questionYes=questionNo=null;closeLayer($('question'))
 }
 $('question').onclick=e=>{if(e.target===$('question'))decide(false)};
+function groupLabel(g){
+ const pair={work:['工作','Work'],learn:['学习','Study'],life:['生活','Personal'],sport:['运动','Exercise']}[g.id];
+ if(!Array.isArray(pair)||g.customName)return g.name;
+ return [...pair,...catalog[pair[1]]].includes(g.name)?ui(...pair):g.name
+}
 function groupBy(k){return pref().groups.find(g=>g.id===k)}
 function inCurrentGroup(x){return !groupFilter||(groupFilter==='none'?!groupBy(x.group):x.group===groupFilter)}
 function visibleTasks(d){return onDay(d).filter(inCurrentGroup)}
 function taskColor(x){let g=groupBy(x.group);return g?g.color:x.color}
 function groupStamp(x){
  const g=groupBy(x.group);
- return g?`<small class="groupStamp">${icon(g.icon,13)}${esc(g.name)}</small>`:'';
+ return g?`<small class="groupStamp">${icon(g.icon,13)}${esc(groupLabel(g))}</small>`:'';
 }
-function filterTitle(){const g=groupBy(groupFilter);return g?esc(g.name):groupFilter==='none'?ui('未分类',"Uncategorized"):ui('全部分类',"All categories")}
+function filterTitle(){const g=groupBy(groupFilter);return g?esc(groupLabel(g)):groupFilter==='none'?ui('未分类',"Uncategorized"):ui('全部分类',"All categories")}
 function groupMenu(){
- showSheet('filters',ui('日历选项',"Calendar options"),`<div class="groupChoices">${[{id:'',name:ui('全部分类',"All categories"),icon:'grid',color:0},...pref().groups,{id:'none',name:ui('未分类',"Uncategorized"),icon:'lines',color:5}].map(g=>`<button class="groupChoice ${groupFilter===g.id?'picked':''}" style="${ink(g.color)}" onclick="chooseGroup('${g.id}')">${icon(g.icon,17)}<span>${esc(g.name)}</span>${groupFilter===g.id?icon('check',15):''}</button>`).join('')}</div>
+ showSheet('filters',ui('日历选项',"Calendar options"),`<div class="groupChoices">${[{id:'',name:ui('全部分类',"All categories"),icon:'grid',color:0},...pref().groups,{id:'none',name:ui('未分类',"Uncategorized"),icon:'lines',color:5}].map(g=>`<button class="groupChoice ${groupFilter===g.id?'picked':''}" style="${ink(g.color)}" onclick="chooseGroup('${g.id}')">${icon(g.icon,17)}<span>${esc(groupLabel(g))}</span>${groupFilter===g.id?icon('check',15):''}</button>`).join('')}</div>
  ${navLine('palette',ui('管理分类',"Edit categories"),`categoryManager()`)}
  ${navLine('forward',ui('顺延未完成事项',"Reschedule unfinished tasks"),`rollForm('${selected}')`,short(selected))}
  <p class="tip">${ui("用日期两侧的按钮翻页，点中间的日期直接跳转。左右滑动切换底部页面，长按事项或点鼠标右键可复制、移动或顺延。","Use the arrows to move through dates. Tap the date to jump. Swipe to switch tabs. Hold or right-click a task to copy or move it.")}</p>`);
@@ -65,7 +70,7 @@ function groupMenu(){
 function chooseGroup(id){groupFilter=id;closeSheet();draw(true)}
 function categoryManager(){
  showSheet('groupManage',ui('日程分类',"Categories"),`<p class="tip">${ui("名称、图标和颜色会应用到这个分类下的所有安排。","Changes apply to all events in this category.")}</p>
- ${pref().groups.map(g=>`<div class="line" style="${ink(g.color)}"><span class="catIcon">${icon(g.icon,18)}</span><b>${esc(g.name)}</b>${btn('edit',ui('编辑分类',"Edit category"),`editGroup('${g.id}')`,'ib subtle',17)}${btn('trash',ui('删除分类',"Delete category"),`removeGroup('${g.id}')`,'ib subtle',17)}</div>`).join('')}`,
+ ${pref().groups.map(g=>`<div class="line" style="${ink(g.color)}"><span class="catIcon">${icon(g.icon,18)}</span><b>${esc(groupLabel(g))}</b>${btn('edit',ui('编辑分类',"Edit category"),`editGroup('${g.id}')`,'ib subtle',17)}${btn('trash',ui('删除分类',"Delete category"),`removeGroup('${g.id}')`,'ib subtle',17)}</div>`).join('')}`,
  `<button class="primary" onclick="editGroup('')">${icon('plus',17)}${ui("添加分类","Add category")}</button>`)
 }
 function removeGroup(k){
@@ -78,16 +83,16 @@ function removeGroup(k){
 }
 function editGroup(k='',inForm=false){
  const g=groupBy(k)||{name:'',icon:'book',color:pref().groups.length%swatches.length};
- askFirst(k?ui('编辑分类',"Edit category"):ui('新建分类',"New category"),input('groupName',g.name,'text',ui('maxlength=14 placeholder="例如，阅读计划"',"maxlength=14 placeholder=\"e.g. Reading\""))+
+ askFirst(k?ui('编辑分类',"Edit category"):ui('新建分类',"New category"),input('groupName',groupLabel(g),'text',ui('maxlength=14 placeholder="例如，阅读计划"',"maxlength=14 placeholder=\"e.g. Reading\""))+
  `<h3 class="cap">${ui("图标","Icon")}</h3><div class="iconSet">${categorySymbols.map(([ic,zh,en])=>{
    const selected=ic===(legacySymbols[g.icon]||g.icon);
    return `<button data-symbol="${ic}" aria-pressed="${selected}" class="${selected?'activeSymbol':'light'}" onclick="pickSymbol(this)">${icon(ic,20)}<span>${ui(zh,en)}</span></button>`
  }).join('')}</div>
  <h3 class="cap">${ui("颜色","Color")}</h3>${colorPicker(g.color,true).replace(/name="tone"/g,'name="gtone"')}`,ui('保存',"Save"),()=>{
   const name=val('groupName');
-  if(!name||pref().groups.some(a=>a.id!==k&&a.name===name)){toast(ui('请填写不重复的分类名',"Enter a unique category name"));return false}
+  if(!name||pref().groups.some(a=>a.id!==k&&groupLabel(a)===name)){toast(ui('请填写不重复的分类名',"Enter a unique category name"));return false}
   const entity={id:k||makeId(),icon:document.querySelector('.activeSymbol').dataset.symbol,name,color:+document.querySelector('[name=gtone]:checked').value};
-  if(k)Object.assign(groupBy(k),entity);else pref().groups.push(entity);
+  if(k){if(name!==groupLabel(g))entity.customName=true;Object.assign(groupBy(k),entity)}else pref().groups.push(entity);
   for(let t of db.tasks)if(t.group===entity.id)t.color=entity.color;
   for(let r of db.trash)if(r.list==='tasks'&&r.x.group===entity.id)r.x.color=entity.color;
   if(!save())return;
@@ -101,7 +106,7 @@ function pickSymbol(el){
   b.className=b===el?'activeSymbol':'light';b.setAttribute('aria-pressed',String(b===el))
  }
 }
-function groupOptions(k){return options([['',ui('未分类',"Uncategorized")],...pref().groups.map(g=>[g.id,esc(g.name)])],k)}
+function groupOptions(k){return options([['',ui('未分类',"Uncategorized")],...pref().groups.map(g=>[g.id,esc(groupLabel(g))])],k)}
 function groupChanged(){
  let g=groupBy(val('category'));
  $('taskTones').hidden=!!g;
@@ -111,7 +116,7 @@ function groupChanged(){
 }
 let parsedTask=null;
 function watchInput(){
- const parsed=interpret(val('name'),val('date')||selected,today(),pref().groups);
+ const parsed=interpret(val('name'),val('date')||selected,today(),pref().groups.map(g=>({...g,name:groupLabel(g)})));
  const wrap=$('suggest');parsedTask=null;
  const action=modal.querySelector('.sheetfoot .primary');
  if(action)action.textContent=ui('保存',"Save");
@@ -122,7 +127,7 @@ function watchInput(){
  if(action)action.textContent=ui('核对安排',"Review");
  const cycle=r.repeat==='weekly'?ui('每周',"Weekly ")+r.days.map(n=>weekdays()[n]).join(english?', ':'、'):r.repeat==='interval'?ui('每隔 ',"Every ")+r.every+ui(' 天'," days"):r.repeat?rules.find(v=>v[0]===r.repeat)[1]:'';
  const date=r.date.slice(0,4)===today().slice(0,4)?md(r.date):full(r.date);
- const note=[date+' '+weekdayLabel(r.date),r.start?r.start+'–'+r.finish:'',cycle,r.lead!=null?(r.lead<0?ui('不提醒',"No reminder"):r.lead?ui('提前 ',"Notify  ")+r.lead+ui(' 分钟'," min"):ui('开始时提醒',"At start")):'',r.group?esc(groupBy(r.group).name):''].filter(Boolean).map(v=>'<span>'+v+'</span>').join('');
+ const note=[date+' '+weekdayLabel(r.date),r.start?r.start+'–'+r.finish:'',cycle,r.lead!=null?(r.lead<0?ui('不提醒',"No reminder"):r.lead?ui('提前 ',"Notify  ")+r.lead+ui(' 分钟'," min"):ui('开始时提醒',"At start")):'',r.group?esc(groupLabel(groupBy(r.group))):''].filter(Boolean).map(v=>'<span>'+v+'</span>').join('');
  wrap.innerHTML=`<div class="suggestion"><div class="row">${icon('magic',16)}<b>${esc(r.name)}</b></div><p class="parsedFields">${note}</p><div class="row"><button class="link" onclick="ignoreSuggestion()">${ui("保留原文","Keep text")}</button><button class="mini action" onclick="useSuggestion()">${ui("填入安排","Fill in")}</button></div></div>`;
 }
 function ignoreSuggestion(){parsedTask=null;$('suggest').innerHTML='';modal.querySelector('.sheetfoot .primary').textContent=ui('保存',"Save")}
@@ -200,7 +205,7 @@ function transfer(ids,source,target,mode,patch={}){
   closeSheet();selected=target;showDone=offers.some(x=>complete(x,target));
   if(pg!=='plan'){pg='plan';view='day';byTime=false}
   draw(mode!=='drag');
-  toast(english&&mode!=='drag'?entries.length+' '+(mode==='copy'?'copied':'moved')+' to '+md(target):mode==='drag'?ui('已调整时段',"Time updated"):`${entries.length} ${ui("项已","items ")}${mode==='copy'?ui('复制',"Copy"):ui('移',"moved")}${ui("至"," to ")} ${md(target)}`);
+  toast(english&&mode!=='drag'?msg('',mode==='copy'?'Copied {0} to {1}':'Moved {0} to {1}',entries.length,md(target)):mode==='drag'?ui('已调整时段',"Time updated"):`${entries.length} ${ui("项已","items ")}${mode==='copy'?ui('复制',"Copy"):ui('移',"moved")}${ui("至"," to ")} ${md(target)}`);
   if(offers.some(x=>x.lead>=0))ask()
  },mode==='copy'?ui('仍然复制',"Copy anyway"):mode==='drag'?ui('保留重叠',"Keep overlap"):ui('仍然移动',"Move anyway"))
 }

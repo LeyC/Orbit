@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">星回</string>
+    <string name="today_widget">Xinghui · 오늘의 할 일</string>
+    <string name="date_widget">Xinghui · 내 기념일</string>
+</resources>

@@ -145,8 +145,8 @@ final class AlarmPanel {
     }
     private void minutes(int n){
         delay=Math.max(1,Math.min(n,60));
-        amount.setText(Lang.text(c,delay+" 分钟",delay+" min"));
-        later.setText(Lang.text(c,delay+" 分钟后提醒我","Snooze for "+delay+" min"));
+        amount.setText(Lang.format(c,delay+" 分钟","{0} min",delay));
+        later.setText(Lang.format(c,delay+" 分钟后提醒我","Snooze for {0} min",delay));
         later.setContentDescription(later.getText());
         less.setEnabled(delay>1);more.setEnabled(delay<60);
         less.setAlpha(delay>1?1f:.32f);more.setAlpha(delay<60?1f:.32f);
@@ -157,7 +157,7 @@ final class AlarmPanel {
         try{for(String s:events.values())batch.put(new org.json.JSONObject(s));}
         catch(Exception e){batch=new org.json.JSONArray();}
         if(batch.length()==alarms.size()&&Snooze.add(c,batch,delay)){
-            Toast.makeText(c,Lang.text(c,delay+" 分钟后再提醒","Snoozed for "+delay+" min"),Toast.LENGTH_SHORT).show();
+            Toast.makeText(c,Lang.format(c,delay+" 分钟后再提醒","Snoozed for {0} min",delay),Toast.LENGTH_SHORT).show();
             acknowledge();
         }else Toast.makeText(c,Lang.text(c,"未能设置，请重试","Could not snooze. Try again."),Toast.LENGTH_SHORT).show();
     }
@@ -219,8 +219,8 @@ final class AlarmPanel {
         done=new Button(c);done.setTextColor(look.fg);done.setTypeface(look.font);done.setAllCaps(false);done.setTextSize(17);
         done.setBackground(outline());done.setOnClickListener(v->acknowledge());
         LinearLayout bar=new LinearLayout(c);bar.setGravity(Gravity.CENTER);bar.setBackground(outline());
-        less=control("−",Lang.text(c,"减少 "+look.step+" 分钟","Subtract "+look.step+" min"));
-        more=control("+",Lang.text(c,"增加 "+look.step+" 分钟","Add "+look.step+" min"));
+        less=control("−",Lang.format(c,"减少 "+look.step+" 分钟","Subtract {0} min",look.step));
+        more=control("+",Lang.format(c,"增加 "+look.step+" 分钟","Add {0} min",look.step));
         less.setTextSize(24);more.setTextSize(24);
         less.setOnClickListener(v->minutes(delay-look.step));more.setOnClickListener(v->minutes(delay+look.step));
         amount=label("",17,look.fg);amount.setGravity(Gravity.CENTER);

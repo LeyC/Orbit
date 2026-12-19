@@ -86,19 +86,19 @@ function homeView(){
  const feature=byID(db.dates,p.featured)||db.dates[0];
  const blocks={
  progress:small=>plan?`<section class="welcome dayHero"><div><small>${weekdayLabel(s)} · ${partName('progress')}</small>
- <h2>${all.length?(pending.length?english?pending.length+' left':ui('还剩 ',"Remaining ")+pending.length+ui(' 项'," items"):ui('今天全部完成',"All done today")):ui('今天还没有安排',"No plans today")}</h2>
+ <h2>${all.length?(pending.length?english?msg('','{0} left',pending.length):ui('还剩 ',"Remaining ")+pending.length+ui(' 项'," items"):ui('今天全部完成',"All done today")):ui('今天还没有安排',"No plans today")}</h2>
  ${all.length?`<div class="meter"><i style="width:${n/all.length*100}%"></i></div><small>${ui("已完成","Completed")} ${n} / ${all.length}</small>`:`<button class="mini action" onclick="taskForm('',false,today())">${icon('plus',16)}${ui("添加安排","Add event")}</button>`}</div>${small?'':art()}</section>`:'',
  focus:small=>timer?`<button class="metric timeMetric" onclick="historyForm('${s}')"><span>${icon('timer',16)}<em>${partName('focus')}</em></span><div>${mins>=60?`<b>${Math.floor(mins/60)}</b> ${ui("时","hr")} `:''}<b>${mins%60}</b> ${ui("分","min")}</div><small>${ui("已记录","Logged")} ${countLabel(logs.length,"次","session")}</small></button>`:'',
  featured:small=>{if(!days)return '';const [w,v]=feature?dayText(feature):['',0];
  return `<button class="metric dateMetric" style="${ink(feature?feature.color:1)}" onclick="dayForm('${feature?feature.id:''}')"><span>${icon('days',16)}<em>${partName('featured',feature?feature.name:ui('重要日子',"Key dates"))}</em></span>
- <div>${feature?w+(v?` <b>${v}</b> ${dayUnit(v,w)}`:''):ui('添加计日',"Add date")}</div><small>${feature?full(targetOf(feature)):ui('选择想记住的日子',"Choose a date to remember")}</small></button>`},
+ <div>${feature?dayPhrase(w,v,true):ui('添加计日',"Add date")}</div><small>${feature?full(targetOf(feature)):ui('选择想记住的日子',"Choose a date to remember")}</small></button>`},
  running:(small,large)=>timer&&running.length?homeTitle(partName('running'),"go('timer')",small)+`<div class="card runningBox">${running.slice(0,small?1:large?20:3).map(x=>`<div class="line${!x.since?' pausedRow':''}" style="${ink(x.color)}"><i class="dot"></i><button class="entryName" onclick="enterFocus('${x.id}')"><strong>${esc(x.name)}</strong><small data-stage="${x.id}"></small></button><b data-watch="${x.id}"></b>${runningControls(x)}</div>`).join('')}</div>`:'',
  next:small=>plan&&next?homeTitle(partName('next',next.start<=time?ui('进行中',"In progress"):ui('接下来',"Up next")),'todayPlan()',small)+`<div class="card ledger">${rowItem(next,s)}</div>`:'',
  agenda:(small,large)=>{
   const group=pending.filter(x=>x!==next||p.off.includes('next'));
   return plan&&group.length?homeTitle(partName('agenda'),'todayPlan()',small)+`<div class="card ledger">${group.slice(0,small?2:large?10:4).map(x=>rowItem(x,s)).join('')}</div>`:'';
  },
- counter:(small,large)=>days&&db.dates.length?homeTitle(partName('counter',ui('重要日子',"Key dates")),"go('days')",small)+`<div class="dateRail">${db.dates.slice(0,large?12:6).map(x=>{let [w,n]=dayText(x);return `<button class="dayChip" style="${ink(x.color)}" onclick="dayForm('${x.id}')"><span>${esc(x.name)}</span><div>${w} ${n?`<b>${n}</b> ${dayUnit(n,w)}`:''}</div></button>`}).join('')}</div>`:'',
+ counter:(small,large)=>days&&db.dates.length?homeTitle(partName('counter',ui('重要日子',"Key dates")),"go('days')",small)+`<div class="dateRail">${db.dates.slice(0,large?12:6).map(x=>{let [w,n]=dayText(x);return `<button class="dayChip" style="${ink(x.color)}" onclick="dayForm('${x.id}')"><span>${esc(x.name)}</span><div>${dayPhrase(w,n,true)}</div></button>`}).join('')}</div>`:'',
  quick:(small,large)=>timer&&quick.length?homeTitle(partName('quick'),"go('timer')",small)+`<div class="shortcuts">${quick.map(shortcut).join('')}</div>`:''
  };
  const parts=[];

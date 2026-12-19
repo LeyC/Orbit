@@ -103,7 +103,7 @@ function previewFinish(inside=$('inside')){
  const content=JSON.stringify([a.layout,a.mark,a.brand,a.digits,a.message,a.delay,a.dismiss]);
  if(box.contentKey!==content){
   box.contentKey=content;
-  box.innerHTML=`<div class="finishSample">${finishHeading(a,`<strong>${ui('专注阅读','Reading')}</strong>`,endLabel('down'),ui('星回','Xinghui'))}</div><div class="sampleActions"><b>${ui(a.delay+' 分钟后提醒我','Snooze '+a.delay+' min')}</b><span>${esc(a.dismiss||ui('知道了','Dismiss'))}</span></div>`;
+  box.innerHTML=`<div class="finishSample">${finishHeading(a,`<strong>${ui('专注阅读','Reading')}</strong>`,endLabel('down'),ui('星回','Xinghui'))}</div><div class="sampleActions"><b>${msg('{0} 分钟后提醒我','Snooze {0} min',a.delay)}</b><span>${esc(a.dismiss||ui('知道了','Dismiss'))}</span></div>`;
  }
  const note=inside.querySelector('#contrastFinish');
  if(note)note.textContent=(!a.pic&&Math.min(contrastPair(a.fg,a.bg),contrastPair(a.fg,a.second))<3)?ui('文字对比度较低，建议调整文字或背景色。','Low text contrast. Try adjusting the text or background.'):''
@@ -216,7 +216,7 @@ function finishTab(tab,reset=true,inside=$('inside')){
  <div class="two colors">${palette('bg',a.pic?ui('遮罩色','Tint'):ui('底色','Base'))}${!a.pic?palette('second',ui('渐变色','Gradient')):''}${palette('fg',ui('文字','Text'))}${palette('accent',ui('按钮与图标','Accent'))}</div>
  <p class="tip warn" id="contrastFinish"></p>${slider('radius',ui('按钮圆角','Button radius'),4,28,' dp')}
  <p class="tip">${ui('背景和文字会显示在锁屏上，请避免使用隐私内容。','Your lock screen can show this image and text. Avoid private material.')}</p>`;
- if(tab==='text')root.innerHTML=`<div class="two">${pick('font',ui('字体','Font'),[['sans','系统','System'],['serif','衬线','Serif'],['mono','等宽','Mono'],...(a.fontKey?[['local','本地字体','Custom']]:[])])}${pick('digits',ui('时间显示','Time'),[['zero','归零','Zero'],['now','当前时间','Clock'],['off','隐藏','Hide']])}</div>
+ if(tab==='text')root.innerHTML=`<div class="two">${pick('font',ui('字体','Font'),[['sans','系统','System'],['serif','衬线','Serif'],['mono','等宽',localized()?'Monospace':'Mono'],...(a.fontKey?[['local','本地字体','Custom']]:[])])}${pick('digits',ui('时间显示','Time'),[['zero','归零','Zero'],['now','当前时间','Clock'],['off','隐藏','Hide']])}</div>
  ${slider('size',ui('标题与时间大小','Title & time'),80,130,'%')}
  ${navLine('plus',a.fontKey?ui('更换本地字体','Replace font'):ui('导入本地字体','Import font'),'finishMedia(true)','TTF / OTF')}
  ${switcher('fin_brand',ui('显示星回名称','Show app name'),a.brand,`tweakFinish('brand',this.checked)`)}

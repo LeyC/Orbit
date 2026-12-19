@@ -47,11 +47,11 @@ function meta(x){return `${x.repeat!=='none'?icon('repeat',14):''}${x.lead>=0?ic
 function periodTitle(){
  const a=monday(selected),b=add(a,6);
  if(view==='week')return `${short(a)} – ${short(b)}`;
- if(view==='month')return english?monthName(selected)+' '+selected.slice(0,4):selected.slice(0,4)+ui(' 年 '," yr ")+Number(selected.slice(5,7))+ui(' 月'," Month");
+ if(view==='month')return localized()?formatted(selected,'yearMonth'):english?monthName(selected)+' '+selected.slice(0,4):selected.slice(0,4)+ui(' 年 '," yr ")+Number(selected.slice(5,7))+ui(' 月'," Month");
  return md(selected);
 }
 function periodNav(){
- const unit=english?view:view==='day'?ui('一天',"day"):view==='week'?ui('一周',"week"):ui('个月',"mo");
+ const unit=localized()?(locale==='ja'?{day:'日',week:'週',month:'月'}[view]:''):english?view:view==='day'?ui('一天',"day"):view==='week'?ui('一周',"week"):ui('个月',"mo");
  return `<div class="periodNav" role="group" aria-label="${ui("切换日期","Change date")}">
  <button class="periodStep" onclick="shift(-1)" aria-label="${ui("上","Prev ")}${unit}">${icon('left',19)}${ui("上","Prev ")}${unit}</button>
  <button class="periodTitle" onclick="jump()" aria-label="${ui("前往日期","Go to date")}"><span aria-live="polite">${periodTitle()}</span>${icon('down',14)}</button>
@@ -60,7 +60,7 @@ function periodNav(){
 function cal(){
  const first=selected.slice(0,8)+'01',month=view==='month',start=monday(month?first:selected),n=month?Math.ceil((weekDay(first)+lastDay(local(first).getFullYear(),local(first).getMonth()))/7)*7:7;
  return `<div class="calendar ${view}" id="calendar">
- <div class="calhead"><button class="datejump" onclick="jump()"><b>${ui("日历","Calendar")}</b><span>${selected.slice(0,4)}</span>${icon('down',16)}</button><div class="row">
+ <div class="calhead"><button class="datejump" onclick="jump()"><b>${locale==='fr'?tabName('plan'):ui("日历","Calendar")}</b><span>${selected.slice(0,4)}</span>${icon('down',16)}</button><div class="row">
  ${searchButton('plan')}${btn('filter',ui('分类与顺延',"Categories and rescheduling"),'groupMenu()',groupFilter?'ib solid':'ib light',20)}<button class="todayBtn" onclick="select(today())">${ui("今天","Today")}</button>${btn('plus',ui('添加安排',"Add event"),`taskForm()`,'ib solid',23)}</div></div>
  <div class="segments wide">${[['day',ui('日',"Day")],['week',ui('周',"Week")],['month',ui('月',"Month")]].map(([v,n])=>`<button class="${view===v?'chosen':''}" onclick="setView('${v}')">${n}</button>`).join('')}</div>
  </div>${periodNav()}<div class="calendarStrip ${view}">${view==='week'?'':`<div class="daysgrid">${month?weekdays().map(t=>`<small>${t}</small>`).join(''):''}${range(n).map(i=>calCell(add(start,i),month)).join('')}</div>`}</div>`;

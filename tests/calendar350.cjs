@@ -1,7 +1,7 @@
 'use strict';
 const {chromium}=require('playwright'),{pathToFileURL}=require('node:url'),path=require('node:path'),assert=require('node:assert/strict');
 const app=pathToFileURL(process.env.TEST_INDEX||path.join(__dirname,'../app/src/main/assets/index.html')).href;
-const desktop=pathToFileURL(process.env.PREVIEW||path.resolve('Xinghui-3.5.1-preview.html')).href;
+const desktop=pathToFileURL(process.env.PREVIEW||path.resolve('Xinghui-3.6.0-preview.html')).href;
 (async()=>{
  const browser=await chromium.launch({executablePath:process.env.CHROME,headless:true});
  const errors=[];

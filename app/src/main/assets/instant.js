@@ -17,8 +17,8 @@ function instantPanel(){
  <button type="button" id="quickMulti" onclick="toggleQuick()">${multi?ui('取消','Cancel'):ui('多选','Select')}</button>
  ${btn('bell',ui('到点提醒设置','Quick timer alerts'),"arrivalStudio('quick')",'quickAlertSettings',16,ui('提醒','Alerts'))}</div>
  <div class="instantOptions">${[...quickDurations,...extra].map(n=>control(n,quickLabel(n))).join('')}
- <button type="button" id="customQuick" onclick="customInstant()">${icon('plus',15)}${ui('自选','Custom')}</button></div>
- ${multi?`<button class="primary startPicked" onclick="launchInstant([...quickSelection])" ${quickSelection.size?'':'disabled'}>${icon('play',16)}${quickSelection.size?ui(`一起启动 ${quickSelection.size} 个计时`,`Start ${quickSelection.size} timer${quickSelection.size===1?'':'s'}`):ui('选择一个或多个时长','Choose one or more durations')}</button>`:''}
+ <button type="button" id="customQuick" onclick="customInstant()">${icon('plus',15)}${localized()?ui('自选','Choose time'):ui('自选','Custom')}</button></div>
+ ${multi?`<button class="primary startPicked" onclick="launchInstant([...quickSelection])" ${quickSelection.size?'':'disabled'}>${icon('play',16)}${quickSelection.size?msg('一起启动 {0} 个计时',quickSelection.size===1?'Start {0} timer':'Start {0} timers',quickSelection.size):ui('选择一个或多个时长','Choose one or more durations')}</button>`:''}
  ${items.map(x=>`<div class="instantRow" data-id="${x.id}" style="${ink(x.color)}">
  <button class="instantClock" onclick="changeRemaining('${x.id}')" aria-label="${ui('修改剩余时间','Edit time left')}"><b data-watch="${x.id}"></b><small>${!x.since?ui('已暂停 · ','Paused · '):''}${esc(x.name)}</small></button>
  <button class="play" data-play="${x.id}" onclick="run('${x.id}')"></button>

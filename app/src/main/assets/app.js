@@ -128,13 +128,18 @@ function go(p){
  if(pg===p&&p==='plan'){select(today());return}
  byTime=false;pg=p;sortDays=false;draw(true);
 }
+// Keep full page titles and accessible labels. Use familiar shorter tab names on small screens.
+function tabName(p){
+ const compact={de:{settings:'Optionen'},fr:{plan:'Agenda'},es:{plan:'Agenda',timer:'Reloj'}};
+ return compact[locale]?.[p]||names[p]
+}
 function draw(top=false){
  if(rescue||failedWrite)return;
  const y=top?0:main.scrollTop;
  const homePos=!top&&pg==='home'&&painted===pg?homePosition():null;
  const slide=painted===pg?null:prepareSlide(painted,pg);
  applyTheme();
- nav.innerHTML=visiblePages().map(p=>`<button class="${pg===p?'current':''}" ${pg===p?'aria-current="page"':''} onclick="go('${p}')"><span>${pg===p?'<i class="navMarker"></i>':''}${icon((pref().nav||{})[p]||p,22)}</span>${names[p]}</button>`).join('');
+ nav.innerHTML=visiblePages().map(p=>`<button aria-label="${names[p]}" class="${pg===p?'current':''}" ${pg===p?'aria-current="page"':''} onclick="go('${p}')"><span>${pg===p?'<i class="navMarker"></i>':''}${icon((pref().nav||{})[p]||p,22)}</span>${tabName(p)}</button>`).join('');
  main.innerHTML=`<div class="wrap">${pageContent(pg)}</div>`;
  painted=pg;main.scrollTop=y;paintClocks();
  if(homePos)restoreHomePosition(homePos);
@@ -170,9 +175,9 @@ function resumeApp(page='',day='',id=''){
  if(modalKind==='widgetMenu')widgetMenu();
 }
 function move(array,i,step){if(i+step>=0&&i+step<array.length)[array[i],array[i+step]]=[array[i+step],array[i]]}
-const md=s=>english?monthName(s)+" "+Number(s.slice(-2)):`${local(s).getMonth()+1} ${ui("月","Month")} ${local(s).getDate()} ${ui("日","Day")}`;
-const short=s=>`${+s.slice(5,7)}.${+s.slice(8)}`;
-const full=s=>english?md(s)+", "+s.slice(0,4):s.slice(0,4)+ui(' 年 '," yr ")+md(s);
+const md=s=>localized()?formatted(s,'date'):english?monthName(s)+" "+Number(s.slice(-2)):`${local(s).getMonth()+1} ${ui("月","Month")} ${local(s).getDate()} ${ui("日","Day")}`;
+const short=s=>localized()?formatted(s,'numeric'):`${+s.slice(5,7)}.${+s.slice(8)}`;
+const full=s=>localized()?formatted(s,'full'):english?md(s)+", "+s.slice(0,4):s.slice(0,4)+ui(' 年 '," yr ")+md(s);
 const labelDay=s=>s===today()?ui('今天',"Today"):s===add(today(),1)?ui('明天',"Tomorrow"):s===add(today(),-1)?ui('昨天',"Yesterday"):md(s);
 const byID=(arr,id)=>arr.find(x=>x.id===id);
 const plus=action=>btn('plus',ui('新建',"Add"),action,'ib solid',25);

@@ -3,7 +3,7 @@
 // Dates stay in local civil time (YYYY-MM-DD) throughout; never parse a
 // date-only value as a UTC instant. The button is the form value.
 function civilLabel(s){
- return english?`${monthName(s)} ${+s.slice(-2)}, ${s.slice(0,4)}`:`${s.slice(0,4)}年${+s.slice(5,7)}月${+s.slice(8)}日`
+ return localized()?formatted(s,'full'):english?`${monthName(s)} ${+s.slice(-2)}, ${s.slice(0,4)}`:`${s.slice(0,4)}年${+s.slice(5,7)}月${+s.slice(8)}日`
 }
 function civilWeek(s){return (english?'':'周')+weekdays()[weekDay(s)]}
 function dateCaption(id,s){
@@ -164,7 +164,7 @@ function pickDate(field=null){
   const arrow=n=>`<button class="pickArrow" type="button" data-shift="${n}" aria-label="${(n<0?ui('上一','Previous '):ui('下一','Next '))+navLabel}" ${navTarget(n)==null?'disabled':''}>${icon(n<0?'left':'right',19)}</button>`;
   const year=`<button class="pickPeriod" data-mode="years" aria-expanded="${years}">${years?`${yearPage} – ${yearPage+19}`:yr()+ui('年','')}${icon(years?'up':'down',15)}</button>`;
   const month=years?'':`<button class="pickPeriod" data-mode="months" aria-expanded="${!days}">${english?monthName(viewMonth):+viewMonth.slice(5)+'月'}${icon(days?'down':'up',15)}</button>`;
-  nav.innerHTML=`<div aria-live="polite">${english?month+year:year+month}</div>${arrow(-1)}${arrow(1)}`;
+  nav.innerHTML=`<div aria-live="polite">${english&&!['ko','ja'].includes(locale)?month+year:year+month}</div>${arrow(-1)}${arrow(1)}`;
   area.dataset.mode=mode;
   if(days)area.innerHTML=dayGrid();
   else{

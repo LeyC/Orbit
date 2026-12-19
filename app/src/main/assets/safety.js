@@ -147,7 +147,7 @@ function recoveryPage(){
  const title=ui('紧急恢复','Emergency recovery');
  const note=ui('本机记录无法正常读取。已暂停写入，不会用空白数据覆盖原记录。请选择恢复来源，核对内容后再确认。','Local records could not be read. Writes are paused. Choose a recovery source and review it before confirming.');
  let when='';
- if(lastHealthy)when=new Date(lastHealthy.at).toLocaleString(english?'en-US':'zh-CN');
+ if(lastHealthy)when=new Date(lastHealthy.at).toLocaleString(english?locale:'zh-CN');
  let undo=false;try{undo=!!previousBackup().at}catch(e){}
  root.innerHTML='<div class="lifeboat"><div class="row between"><b>'+ui('星回','Xinghui')+'</b>'+langButton()+'</div><h1>'+title+'</h1><p>'+note+'</p>'+
  (lastHealthy?'<button id="lastGood" class="primary" onclick="useCheckpoint()">'+ui('恢复最近正常副本','Restore last good copy')+'</button><small>'+esc(when)+'</small>':'<p>'+ui('没有可读取的正常副本，可从备份文件恢复。','No usable local copy. Restore a backup file instead.')+'</p>')+

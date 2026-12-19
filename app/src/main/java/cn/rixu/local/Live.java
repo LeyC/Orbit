@@ -84,13 +84,13 @@ final class Live {
         }
         if(!cards.isEmpty()&&Store.allowed(c)){
             String channel=channel(c);
-            boolean en=Lang.en(c);
+            String lang=Lang.code(c);
             for(Card s:cards){
                 String description=s.running?Lang.detail(c,s.label):Lang.text(c,"已暂停 · ","Paused · ")+s.hold;
                 Notification prior=onScreen.get(s.id);
                 keep.add(s.id);
                 if(prior!=null&&channel.equals(prior.getChannelId())&&prior.extras.getInt("layoutVer")==VERSION
-                        &&prior.extras.getBoolean("english")==en&&prior.extras.getLong("rixuRun",-1)==s.token
+                        &&lang.equals(prior.extras.getString("language"))&&prior.extras.getLong("rixuRun",-1)==s.token
                         &&s.name.equals(prior.extras.getString(Notification.EXTRA_TITLE))
                         &&description.equals(prior.extras.getString(Notification.EXTRA_TEXT))
                         &&(!s.running||Math.abs(prior.when-s.anchor)<250))continue;
@@ -105,7 +105,7 @@ final class Live {
                     .setCustomContentView(face(c,false,s,base,actions))
                     .setCustomBigContentView(face(c,true,s,base,actions));
                 b.getExtras().putInt("layoutVer",VERSION);
-                b.getExtras().putBoolean("english",en);
+                b.getExtras().putString("language",lang);
                 b.getExtras().putLong("rixuRun",s.token);
                 nm.notify(s.id,kind,b.build());
             }

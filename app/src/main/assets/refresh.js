@@ -71,11 +71,12 @@ const stopPull=(()=>{
    if(drag.id!=='touch')main.setPointerCapture(drag.id);
    const [line,source,translation,book,chapter]=verses[pg];
    $('pullVerse').textContent=line;
-   $('pullTranslation').textContent=english?translation:'';
+   $('pullTranslation').lang=locale;
+   $('pullTranslation').textContent=ui('',translation);
    $('pullTranslation').hidden=!english;
-   $('pullSource').textContent=english?book:source;
-   $('pullSource').title=english?chapter:source;
-   $('pullSource').setAttribute('aria-label',english?chapter:source);
+   $('pullSource').textContent=ui(source,book);
+   $('pullSource').title=ui(source,chapter);
+   $('pullSource').setAttribute('aria-label',ui(source,chapter));
    notice.classList.toggle('bilingual',english);
    notice.hidden=false;shell.classList.add('pulling');
    state('ready');

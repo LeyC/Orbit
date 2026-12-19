@@ -1,8 +1,41 @@
 'use strict';
-let english=false;
-function ui(zh,en){return english?en:zh}
-function dayUnit(n,w=''){return english?(w==='Day'?'':n===1?'day':'days'):'天'}
-function countLabel(n,zh,en){return n+' '+ui(zh,en+(n===1?'':'s'))}
+let english=false,locale='zh';
+const localeCodes=['fr','de','es','ja','ko'];
+const localized=()=>locale!=='zh'&&locale!=='en';
+function ui(zh,en){
+ if(!english)return zh;
+ if(locale==='en'||typeof en!=='string')return en;
+ const row=catalog[en];
+ return row&&row[localeCodes.indexOf(locale)]||en
+}
+function msg(zh,en,...values){return ui(zh,en).replace(/\{(\d+)\}/g,(_,i)=>String(values[i]))}
+function dayUnit(n,w=''){return !english?'天':w===ui('第','Day')?'':ui('天',n===1?'day':'days')}
+// The label may follow the number (e.g. 7日目) or require a case ending.
+// Return separate pieces so the large figure stays styled in cards and widgets.
+function dayParts(w,n){
+ if(!n)return [w,''];
+ if(!localized())return [w,dayUnit(n,w)];
+ const one=n===1;
+ const template=w===ui('第','Day')?'Day {0}':w===ui('还有','In')?(one?'In {0} day':'In {0} days'):
+  w===ui('已过','Elapsed')?(one?'{0} day elapsed':'{0} days elapsed'):(one?'{0} day ago':'{0} days ago');
+ return ui('',template).split('{0}')
+}
+function dayPhrase(w,n,strong=false){
+ if(!n)return w;
+ const [before,after]=dayParts(w,n);
+ const value=strong?`<b>${n}</b>`:String(n);
+ return localized()?before+value+after:[w,value,after].filter(Boolean).join(' ')
+}
+function largeDays(w,n){
+ const [before,after]=dayParts(w,n);
+ const parts=after.trim().split(' '),unit=parts.shift();
+ return `<span>${before.trim()||parts.join(' ')}</span>${n?`<strong>${n}</strong>${unit}`:''}`
+}
+function countLabel(n,zh,en){
+ if(!localized())return n+' '+ui(zh,en+(n===1?'':'s'));
+ const label=ui('',en+(n===1?'':'s'));
+ return n+(locale==='ja'||locale==='ko'?'':' ')+label
+}
 const pad = n => String(n).padStart(2,'0');
 const iso = d => d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 const local = s => new Date(s+'T12:00:00');
@@ -61,6 +94,7 @@ function spanText(x,s=today()){
  if(x.inclusive&&!(a===b&&x.mode!=='up'))b=add(b,1);
  let da=local(a),db=local(b),n=(db.getFullYear()-da.getFullYear())*12+db.getMonth()-da.getMonth();
  if(monthShift(a,n)>b)n--;
+ if(localized())return [[Math.floor(n/12),'year'],[n%12,'month'],[delta(b,monthShift(a,n)),'day']].map(([v,u])=>countLabel(v,'',u)).join(' ');
  return `${Math.floor(n/12)} ${ui("年","yr")} ${n%12} ${ui("个月","mo")} ${countLabel(delta(b,monthShift(a,n)),"天","day")}`;
 }
 function styleDefault(){return {bg:'#194c40',fg:'#ffffff',accent:'#d9f392',opacity:92,font:'sans',size:15,bold:false,radius:20,photo:false,hideDone:false,

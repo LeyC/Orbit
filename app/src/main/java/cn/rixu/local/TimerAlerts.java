@@ -107,7 +107,7 @@ final class TimerAlerts {
             PendingIntent delay=PendingIntent.getBroadcast(c,5,later,FLAGS|PendingIntent.FLAG_ONE_SHOT);
             b.addAction(new Notification.Action.Builder(
                 android.graphics.drawable.Icon.createWithResource(c,R.drawable.notify),
-                Lang.text(c,minutes+" 分钟后提醒","Snooze "+minutes+" min"),delay).build());
+                Lang.format(c,minutes+" 分钟后提醒","Snooze {0} min",minutes),delay).build());
             if(event.has("quickId"))b.addAction(new Notification.Action.Builder(
                 android.graphics.drawable.Icon.createWithResource(c,R.drawable.notify),
                 Lang.text(c,"命名并固定","Name & save"),

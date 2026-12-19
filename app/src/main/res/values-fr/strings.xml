@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">星回</string>
+    <string name="today_widget">Xinghui · Tâches du jour</string>
+    <string name="date_widget">Xinghui · Mes dates</string>
+</resources>

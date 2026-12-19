@@ -206,7 +206,7 @@ function cleanDB(d,at){
  Object.assign(o.prefs,safeLayout(p));
  o.prefs.layoutName=string(p.layoutName||ui('自定义',"Custom"),16);
  o.prefs.profiles=array(p.profiles||[],x=>({name:string(x.name,16),...safeLayout(x)}));
- o.prefs.groups=array(p.groups||groupDefaults(),g=>({id:token(g.id),name:string(g.name,14),icon:choice(g.icon,storedSymbols),color:integer(g.color,0,swatches.length-1)}));
+ o.prefs.groups=array(p.groups||groupDefaults(),g=>({id:token(g.id),name:string(g.name,14),...(g.customName===true?{customName:true}:{}),icon:choice(g.icon,storedSymbols),color:integer(g.color,0,swatches.length-1)}));
  distinct(o.prefs.groups.map(g=>g.id));
  for(const [k,v] of Object.entries(p.widgetNames||{})){
   ensure(/^w\d{1,11}$/.test(k));o.prefs.widgetNames[k]=string(v,20)

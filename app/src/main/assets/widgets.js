@@ -118,7 +118,7 @@ function widgetHTML(k,s,dim=3,interactive=false,instance='',mini=false,opening=f
  const shown=arr.slice(pos*cap,pos*cap+cap);
  const cells=example?shown:shown.map(x=>{
   const d=plan&&complete(x,day),[word,n]=plan?['',0]:dayText(x,day);
-  return {id:x.id,name:x.name,txt:plan?x.start:word+(n?' '+n+' '+dayUnit(n,word):''),done:d}
+  return {id:x.id,name:x.name,txt:plan?x.start:dayPhrase(word,n),done:d}
  });
  const pageBtn=pages>1?`<span class="pageTurn" style="color:${s.accent}" onclick="event.stopPropagation();pageTurn('${which}')">${pos+1} / ${pages} ›</span>`:`<span style="color:${s.accent}">↗</span>`;
  const defer=opening&&N&&canMove();

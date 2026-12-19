@@ -287,7 +287,7 @@ abstract class Widgets extends AppWidgetProvider {
             int rows=(horiz||single)?1:Math.max(1,(h-header)/pitch);
             int capacity=rows*cols,pages=Math.max(1,(items.size()+capacity-1)/capacity);
             int pos=Store.prefs(c).getInt("p"+id,0)%pages;
-            String title=plan?Lang.text(c,"今日待办","Tasks"):Lang.text(c,"我的计日","My dates"),date=today.getMonthValue()+" / "+today.getDayOfMonth();
+            String title=plan?Lang.text(c,"今日待办","Tasks"):Lang.text(c,"我的计日","My dates"),date=Translations.date(Lang.code(c),today.getMonthValue(),today.getDayOfMonth());
             JSONObject titles=pref==null?null:pref.optJSONObject("widgetNames");
             String custom=titles==null?"":titles.optString("w"+id,"");
             if(!custom.isEmpty())title=custom;

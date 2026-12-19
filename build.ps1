@@ -26,7 +26,7 @@ New-Item -ItemType Directory -Path "$build\assets" -Force | Out-Null
 $html = Get-Content -LiteralPath "$source\assets\index.html" -Raw -Encoding UTF8
 $css = Get-Content -LiteralPath "$source\assets\app.css" -Raw -Encoding UTF8
 $html = $html.Replace('<link rel="stylesheet" href="app.css">',"<style>$css</style>")
-foreach ($file in @("model.js","lang.js","smart.js","app.js","motion.js","actions.js","home.js","date-picker.js","agenda.js","clocks.js","studio.js","widgets.js","backup.js","safety.js","tools.js","refresh.js","sounds.js","alerts.js","instant.js","finish-style.js","choices.js","init.js")) {
+foreach ($file in @("locales.js","model.js","lang.js","smart.js","app.js","motion.js","actions.js","home.js","date-picker.js","agenda.js","clocks.js","studio.js","widgets.js","backup.js","safety.js","tools.js","refresh.js","sounds.js","alerts.js","instant.js","finish-style.js","choices.js","init.js")) {
     $js = Get-Content -LiteralPath "$source\assets\$file" -Raw -Encoding UTF8
     $html = $html.Replace(('<script src="' + $file + '"></script>'),"<script>$js</script>")
 }

@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">星回</string>
+    <string name="today_widget">星回 · 今日のタスク</string>
+    <string name="date_widget">星回 · 記念日</string>
+</resources>

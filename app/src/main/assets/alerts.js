@@ -80,7 +80,7 @@ function refreshTones(newKey=''){
 function updateToneInfo(){
  if(!$('endTone')||!$('toneInfo'))return;
  const key=val('endTone'),total=toneLength(key),ms=toneMs(key);
- $('toneInfo').textContent=ms>0?ui(`总时长 ${total}`,`Length ${total}`)+(ms>8000?ui(' · 到点播放前 8 秒',' · Plays first 8 s'):''):total;
+ $('toneInfo').textContent=ms>0?msg('总时长 {0}','Length {0}',total)+(ms>8000?ui(' · 到点播放前 8 秒',' · Plays first 8 s'):''):total;
  for(const node of document.querySelectorAll('#choices [data-length]'))node.textContent=toneLength(node.dataset.length);
 }
 function audioContext(){
@@ -322,17 +322,17 @@ let delayMinutes=5;
 function adjustDelay(step){
  delayMinutes=Math.max(1,Math.min(60,delayMinutes+step*currentArrival().step));
  const button=$('snoozeArrival');if(!button)return;
- $('delayValue').textContent=ui(`${delayMinutes} 分钟`,`${delayMinutes} min`);
- button.textContent=ui(`${delayMinutes} 分钟后提醒我`,`Snooze for ${delayMinutes} min`);
+ $('delayValue').textContent=msg('{0} 分钟','{0} min',delayMinutes);
+ button.textContent=msg('{0} 分钟后提醒我','Snooze for {0} min',delayMinutes);
  $('delayLess').disabled=delayMinutes===1;
  $('delayMore').disabled=delayMinutes===60
 }
 function snoozeControls(){
  const step=currentArrival().step;
  return `<div class="snoozeRow">
- <button type="button" id="delayLess" onclick="adjustDelay(-1)" aria-label="${ui(`减少 ${step} 分钟`,`Subtract ${step} min`)}">−</button>
+ <button type="button" id="delayLess" onclick="adjustDelay(-1)" aria-label="${msg('减少 {0} 分钟','Subtract {0} min',step)}">−</button>
  <output id="delayValue" aria-live="polite" aria-label="${ui('延迟时间','Snooze duration')}"></output>
- <button type="button" id="delayMore" onclick="adjustDelay(1)" aria-label="${ui(`增加 ${step} 分钟`,`Add ${step} min`)}">+</button></div>
+ <button type="button" id="delayMore" onclick="adjustDelay(1)" aria-label="${msg('增加 {0} 分钟','Add {0} min',step)}">+</button></div>
  <button type="button" id="snoozeArrival" onclick="snoozeArrivals()"></button><span role="status" id="delayError"></span>`
 }
 function snoozeArrivals(){
@@ -349,7 +349,7 @@ function snoozeArrivals(){
   setTimeout(()=>{for(const item of list)showArrival({...item,tag:'later.'+item.tag+'.'+Date.now(),detail:ui('稍后提醒','Snoozed reminder')})},mins*60000)
  }
  dismissArrivals();
- toast(ui(`将在 ${mins} 分钟后提醒`,`Snoozed for ${mins} min`))
+ toast(msg('将在 {0} 分钟后提醒','Snoozed for {0} min',mins))
 }
 function paintArrivals(pickDelay=false){
  const root=$('arrivals'),items=[...pendingArrivals.values()];
@@ -362,7 +362,7 @@ function paintArrivals(pickDelay=false){
  if(full)styleFinish(root,a);
  if(full&&canMove()&&a.effect!=='still')root.classList.add('alarmMotion');
  const title=items.map(a=>`<strong>${esc(a.name)}</strong>`).join('');
- const desc=many?ui(`${items.length} 个计时已结束`,`${items.length} timers finished`):items[0].detail;
+ const desc=many?msg('{0} 个计时已结束','{0} timers finished',items.length):items[0].detail;
  const dismiss=a.dismiss||(items.some(quickTarget)?ui('不固定','Don’t save'):many?ui('全部知道了','Dismiss all'):ui('知道了','Dismiss'));
  const label=sample?ui('提醒预览','Preview'):ui('星回','Xinghui');
  const pin=items.some(quickTarget)?`<button type="button" id="pinInstant" onclick="beginPin()">${icon('plus',17)}${ui('命名并固定','Name & save')}</button>`:'';

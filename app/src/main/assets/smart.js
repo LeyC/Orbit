@@ -1,6 +1,6 @@
 
 'use strict';
-// Offline bilingual date/time recognizer. It returns suggestions; the editor owns confirmation.
+// Offline multilingual date/time recognizer. It returns suggestions; the editor owns confirmation.
 function chineseNumber(s) {
  if(/^\d+$/.test(s))return +s;
  const digits='零一二三四五六七八九';
@@ -37,6 +37,39 @@ function englishSchedule(s){
  })
  .replace(/\b(at|from|to)\s+(?=\d{1,2}:\d\d\b)/gi,(_,p)=>p.toLowerCase()==='to'?'到':'');
 }
+// Parse local calendar phrases before the shared range and conflict checks.
+// Replace only matched tokens. The remaining text is the user's event title.
+function localSchedule(s){
+ const at=(_,h,m)=>pad(+h)+':'+(m||'00');
+ const lead=(_,n)=>'提前'+n+'分钟';
+ const european={
+  fr:['après-demain','demain','aujourd’hui','hier','tous les jours','en semaine','lundi mardi mercredi jeudi vendredi samedi dimanche','chaque'],
+  de:['übermorgen','morgen','heute','gestern','täglich','wochentags','Montag Dienstag Mittwoch Donnerstag Freitag Samstag Sonntag','jeden'],
+  es:['pasado mañana','mañana','hoy','ayer','a diario','entre semana','lunes martes miércoles jueves viernes sábado domingo','cada']
+ }[locale];
+ if(european){
+  const [after,next,now,last,daily,work,week,prefix]=european;
+  const phrase=(key,value)=>{s=s.replace(new RegExp('(^|[^a-zÀ-ž])'+key+'(?=$|[^a-zÀ-ž])','gi'),(_,start)=>start+value)};
+  if(locale==='fr')s=s.replace(/\baujourd'hui\b/gi,'今天').replace(/\b(\d+)\s*min(?:utes?)?\.?\s*avant\b/gi,lead).replace(/(?:à\s*)?\b(\d{1,2})\s*(?:h|:)\s*(\d\d)?\b/gi,at).replace(/à\s*(\d{1,2})\b/g,(_,h)=>at(_,h));
+  if(locale==='de')s=s.replace(/\b(\d+)\s*min(?:uten)?\.?\s*(?:vorher|früher|zuvor)\b/gi,lead).replace(/\b(?:um\s+)?(\d{1,2})(?::(\d\d))?\s*Uhr\b/gi,at).replace(/\bum\s+(\d{1,2})(?::(\d\d))?\b/gi,at);
+  if(locale==='es')s=s.replace(/\b(\d+)\s*min(?:utos?)?\.?\s*antes\b/gi,lead).replace(/\ba la[s]?\s+(\d{1,2})(?::(\d\d))?\b/gi,at).replace(/\btodos los días\b/gi,'每天');
+  for(const [key,repl] of [[after,'后天'],[next,'明天'],[now,'今天'],[last,'昨天'],[daily,'每天'],[work,'工作日']])phrase(key,repl);
+  week.split(' ').forEach((word,i)=>{phrase(prefix+' '+word,'每周'+dayNames[i]);phrase(word,'周'+dayNames[i])});
+  s=s.replace(/\b(\d{1,2})[/.](\d{1,2})(?:[/.](\d{4}))?(?![./]\d|\d)/g,(match,day,month,year,index)=>{
+   if(index>0&&/[\d./]/.test(s[index-1]))return match;
+   return (year?year+'年':'')+month+'月'+day+'日'
+  })
+ }else if(locale==='ja'){
+  s=s.replace(/明後日/g,'后天').replace(/昨日/g,'昨天').replace(/毎日/g,'每天').replace(/平日/g,'工作日')
+   .replace(/(毎週|来週|今週)?([月火水木金土日])曜(?:日)?/g,(_,p,d)=>({毎週:'每',来週:'下',今週:'这'}[p]||'')+'周'+dayNames['月火水木金土日'.indexOf(d)])
+   .replace(/(\d+)\s*分前(?:に通知)?/g,lead).replace(/午前/g,'上午').replace(/午後/g,'下午').replace(/(\d{1,2})時(?:(\d\d?)分)?(?:に)?/g,(_,h,m)=>at(_,h,m&&pad(+m)))
+ }else if(locale==='ko'){
+  s=s.replace(/모레/g,'后天').replace(/내일/g,'明天').replace(/오늘/g,'今天').replace(/어제/g,'昨天').replace(/매일/g,'每天').replace(/평일/g,'工作日')
+   .replace(/(매주|다음 주|이번 주)?\s*([월화수목금토일])요일/g,(_,p,d)=>({매주:'每','다음 주':'下','이번 주':'这'}[p]||'')+'周'+dayNames['월화수목금토일'.indexOf(d)])
+   .replace(/(\d+)\s*분\s*전(?:\s*알림)?/g,lead).replace(/오전\s*/g,'上午').replace(/오후\s*/g,'下午').replace(/(\d{1,2})시(?:\s*(\d\d?)분)?(?:에)?/g,(_,h,m)=>at(_,h,m&&pad(+m)))
+ }
+ return s
+}
 function interpret(text,base=today(),reference=today(),groups=[]){
  let str=text.trim().replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248)).replace(/：/g,':').replace(/，/g,',');
  if(!str)return null;
@@ -48,6 +81,7 @@ function interpret(text,base=today(),reference=today(),groups=[]){
  for(const g of [...groups].sort((a,b)=>b.name.length-a.name.length)){
   if(str.includes('#'+g.name)){str=str.replace('#'+g.name,' ');r.group=g.id;hit=true;break}
  }
+ if(localized())str=localSchedule(str);
  if(english)str=englishSchedule(str);
  const durationExp=`(?:半个?小时|${numberPattern}\\s*(?:个?小时|钟头)(?:半|${numberPattern}\\s*分(?:钟)?)?|${numberPattern}\\s*(?:分钟|分|刻钟|天))`;
  m=str.match(new RegExp(`(?:提醒我?\\s*)?提前\\s*(${durationExp})\\s*(?:提醒我?|通知我?)?`));

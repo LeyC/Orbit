@@ -8,7 +8,7 @@ const face=(s)=>clock(s.time);
 const faceNote=(x,s)=>s.done?ui('已完成',"Completed"):x.started?(s.running?'':ui('已暂停 · ',"Paused · "))+s.phase:x.kind==='loop'?`${x.rounds} ${ui("轮 · 休","rounds · rest")} ${durationText(x.rest)}`:modeNames[x.kind];
 function timers(){
  const two=pref().columns===2;
- return `${pageHead(ui('计时',"Timers"),`${allTimers().filter(x=>snap(x).running).length} ${ui("个进行中","active")} · ${db.timers.length} / 20`,searchButton('timer')+btn('sort',ui('计时器排序',"Reorder timers"),'timerOrderSheet()','ib light')+btn('history',ui('计时历史',"Timer history"),'historyForm()','ib light')+btn(two?'lines':'grid',two?ui('每行一个',"One column"):ui('每行两个',"Two columns"),'changeLayout()','ib light')+plus('timerForm()'))}
+ return `${pageHead(locale==='es'?tabName('timer'):ui('计时',"Timers"),`${allTimers().filter(x=>snap(x).running).length} ${ui("个进行中","active")} · ${db.timers.length} / 20`,searchButton('timer')+btn('sort',ui('计时器排序',"Reorder timers"),'timerOrderSheet()','ib light')+btn('history',ui('计时历史',"Timer history"),'historyForm()','ib light')+btn(two?'lines':'grid',two?ui('每行一个',"One column"):ui('每行两个',"Two columns"),'changeLayout()','ib light')+plus('timerForm()'))}
  ${instantPanel()}
  <div class="timers ${two?'pairs':''}">${db.timers.map(timerTile).join('')}</div>
  ${db.timers.length<20?`<button class="addmore" onclick="timerForm()">${icon('plus')}${ui("添加计时器","Add timer")}</button>`:''}
@@ -220,7 +220,7 @@ function historyForm(filter='',id=''){
  function remove(indices){
   if(!indices.length)return;
   const message=ui('只删除选中的历史，计时器预设会保留。删除后无法撤销。','Timer presets will be kept. This cannot be undone.');
-  askFirst(english?`Delete ${indices.length} ${indices.length===1?'session':'sessions'}?`:`删除 ${indices.length} 条计时记录？`,`<p>${message}</p>`,ui('确认删除','Delete'),()=>{
+  askFirst(english?msg('','Delete {0}?',countLabel(indices.length,'次','session')):`删除 ${indices.length} 条计时记录？`,`<p>${message}</p>`,ui('确认删除','Delete'),()=>{
    const keys=new Map();
    for(const j of indices){const k=key(data[j]);keys.set(k,1+(keys.get(k)||0))}
    const next=db.history.filter(x=>{const k=key(x),left=keys.get(k)||0;if(left)keys.set(k,left-1);return !left});
@@ -281,7 +281,7 @@ function historyForm(filter='',id=''){
  }
  $('logMore').onclick=()=>{
   for(const x of data.slice(i,i+40)){
-   let d=new Date(x.end),sub=x.kind==='loop'?`${english?"Round":ui("第","Day")} ${x.round} ${ui("轮 · 专注","· Focus")} ${durationText(Math.round(x.focus/1000))}`:modeNames[x.kind];
+   let d=new Date(x.end),sub=x.kind==='loop'?`${english?ui('','Round'):ui("第","Day")} ${x.round} ${ui("轮 · 专注","· Focus")} ${durationText(Math.round(x.focus/1000))}`:modeNames[x.kind];
    $('logRows').insertAdjacentHTML('beforeend',`<div class="logWrap" data-row="${rows.children.length}"><button class="logDelete" disabled>${ui('删除','Delete')}</button><button class="line log logFront" aria-expanded="false" aria-pressed="false"><i>${icon('check',15)}</i><b>${esc(x.name)}<small>${iso(d)}　${pad(d.getHours())}:${pad(d.getMinutes())}</small><small>${sub}${x.quick?` <span class="historyPin">${ui('命名并固定','Save timer')}</span>`:''}</small></b><div>${clock(Math.round(x.ms/1000))}<small>${x.done?ui('完成',"Done"):ui('手动结束',"Stopped manually")}</small></div></button></div>`);
    bind(rows.lastElementChild,rows.children.length-1);
   }
@@ -358,7 +358,7 @@ function dates(){
  let [word,n]=dayText(x),goal=targetOf(x);
  return `<section class="counter" style="${ink(x.color)}" data-id="${x.id}"><button class="counterMain" onclick="dayForm('${x.id}')">
  <div><span class="tag">${x.annual?ui('每年 · 倒计日',"Annual countdown"):x.mode==='up'?ui('正计日',"Days since"):ui('倒计日',"Countdown")}${x.alert?icon('bell',14):''}</span><h2>${esc(x.name)}</h2><small>${full(goal)}</small><small class="spanText">${spanText(x)}</small></div>
- <div class="number"><span>${word}</span>${n?`<strong>${n}</strong>${dayUnit(n,word)}`:''}</div></button>${sortDays?arrows(i,db.dates.length,'moveDay'):''}</section>`;
+ <div class="number">${largeDays(word,n)}</div></button>${sortDays?arrows(i,db.dates.length,'moveDay'):''}</section>`;
  }).join('')}</div>
  ${db.dates.length?`<button class="addmore" onclick="dayForm()">${icon('plus')}${ui("添加计日","Add date")}</button>`:''}
  <button class="line widgetLink" onclick="widgetForm('days')">${icon('widget')}<b>${ui("计日桌面小组件","Date widget")}</b>${icon('right',16)}</button>`;
@@ -385,7 +385,7 @@ function modeChange(){
  if(val('mode')==='down'&&val('date')<today())setDateField('date',add(today(),30));
  $('date').onchange();
 }
-function hintCount(){if(validDate(val('date'))){let f={date:val('date'),mode:val('mode'),annual:$('annual').checked,inclusive:$('inclusive').checked};let [w,n]=dayText(f);$('countHint').textContent=(n?w+' '+n+' '+dayUnit(n,w):ui('就是今天',"Today"))+' · '+spanText(f)+(f.annual?ui(' · 下次 '," · Next ")+targetOf(f):'')}}
+function hintCount(){if(validDate(val('date'))){let f={date:val('date'),mode:val('mode'),annual:$('annual').checked,inclusive:$('inclusive').checked};let [w,n]=dayText(f);$('countHint').textContent=dayPhrase(w,n)+' · '+spanText(f)+(f.annual?ui(' · 下次 '," · Next ")+targetOf(f):'')}}
 function saveDate(id){
  try{
  let date=val('date'),name=val('name'),mode=val('mode'),enabled=$('alertOn').checked,alertDate=val('alertDate'),alert=val('alert');

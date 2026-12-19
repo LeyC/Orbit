@@ -1,6 +1,6 @@
 'use strict';
 const {chromium}=require('playwright'),{pathToFileURL}=require('node:url'),path=require('node:path'),assert=require('node:assert/strict');
-const preview=pathToFileURL(process.env.PREVIEW||path.resolve('Xinghui-3.5.1-preview.html')).href;
+const preview=pathToFileURL(process.env.PREVIEW||path.resolve('Xinghui-3.6.0-preview.html')).href;
 const app=pathToFileURL(process.env.TEST_INDEX||path.join(__dirname,'../app/src/main/assets/index.html')).href;
 const todayTime=day=>new Date(day+'T16:30:00+08:00');
 (async()=>{
