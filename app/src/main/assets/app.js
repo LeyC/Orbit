@@ -73,7 +73,7 @@ function persist(protect=false){
   if(N){if(!(protect?N.restore(JSON.stringify(db),rev):N.save(JSON.stringify(db),rev)))return false;rev++}
   else{
    if(protect)localStorage.setItem(key+'-previous',JSON.stringify({at:Date.now(),data:localStorage.getItem(key)}));
-   localStorage.setItem(key,JSON.stringify(db));
+   localStorage.setItem(key,JSON.stringify(db));rev++;
   }
   if(!N&&window.refreshPreview)window.refreshPreview();
   return true;
@@ -86,13 +86,13 @@ function save(){
 function active(){return pref().order.filter(k=>!pref().hidden.includes(k))}
 let toastTimer;
 function toast(msg){$('toast').textContent=msg;$('toast').hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').hidden=true,2900)}
-function showSheet(kind,title,body,footer=''){
+function showSheet(kind,title,body,footer='',prepare=null){
  // Mount the dialog once. Swap form content (including its listeners) synchronously.
  const inside=document.createElement('div');
  inside.id='inside';inside.innerHTML=body;
  const previous=modalKind;
  let sheet=modal.firstElementChild;
- const fromHeight=previous&&previous!==kind&&sheet?sheet.getBoundingClientRect().height:0;
+ const from=previous&&previous!==kind&&sheet&&canMove()?sheet.getBoundingClientRect():null;
  if(!sheet){
   sheet=document.createElement('section');sheet.className='sheet';
   sheet.setAttribute('role','dialog');sheet.setAttribute('aria-modal','true');
@@ -102,12 +102,13 @@ function showSheet(kind,title,body,footer=''){
  const scroll=modalKind===kind?old.scrollTop:0;
  sheet.dataset.kind=kind;sheet.setAttribute('aria-label',title);
  sheet.querySelector('.sheethead h2').textContent=title;
+ if(prepare)prepare(inside);
  old.replaceWith(inside);
  bar.innerHTML=footer;bar.hidden=!footer;
  if(!sheet.parentNode)modal.appendChild(sheet);
  modalKind=kind;
  if(!previous)openLayer(modal);
- else if(previous!==kind)swapSheet(sheet,fromHeight,inside);
+ else if(previous!==kind)swapSheet(sheet,from,inside);
  if(scroll)inside.scrollTop=scroll;
 }
 function closeSheet(){if(modalKind==='restore'){staged=null;if(N)N.discard()}modalKind='';closeLayer(modal)}
@@ -159,6 +160,7 @@ function resumeApp(page='',day='',id=''){
  if($('permissions'))$('permissions').innerHTML=permissionRows();
  if(focusId&&N)N.focusMode(true);
  if(modalKind==='storage')storageForm();
+ if(modalKind==='widgetMenu')widgetMenu();
 }
 function move(array,i,step){if(i+step>=0&&i+step<array.length)[array[i],array[i+step]]=[array[i+step],array[i]]}
 const md=s=>`${local(s).getMonth()+1} 月 ${local(s).getDate()} 日`;

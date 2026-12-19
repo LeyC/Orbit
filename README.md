@@ -1,6 +1,12 @@
-# 日序 3.0.2
+# 日序 3.0.3
 
 ## 本次更新
+
+- 修复在「设置 → 桌面小组件」点「今日待办」或「我的计日」进入外观编辑时的卡顿。编辑器先完成布局，再整体滑入。列表和编辑器等高时，标题栏留在原位，只有下方内容轻微滑入。预览和下方选项在进场时保持固定高度。
+- 打开默认样式时沿用列表中的预览及本次查询的桌面组件信息。换了日期或数据时会重新生成预览。单独命名的桌面组件继续使用各自的样式。
+- 长列表只为当前预览页计算日期文案，排序和隐藏项目改为按编号查找。
+
+## 操作提示
 
 - 在应用内向左滑动前往底栏的下一页，向右滑动返回上一页。页面跟随手指移动，松手时根据距离和速度切页或回到原位。首页与末页之间不循环，隐藏的页面会自动跳过。也可以直接点底部标签。
 - 日历的日、周、月视图都有一排独立的日期切换按钮。日历区左右滑动保持当前日期，改为切换底部页面。长列表滚动时，日期按钮会停在屏幕上方。
@@ -12,11 +18,11 @@
 
 日序是一款个人离线日程应用，适用于 Android 8.0 及以上和可用的系统 WebView。安装包没有申请联网权限。记录、图片和字体都保存在本机。
 
-如果手机上已有日序 2.0、3.0 或 3.0.1，建议先在「设置 → 备份与恢复」导出一份完整备份。打开 Rixu-3.0.2.apk 选择更新，保留旧版和本地数据。**不要先卸载或清空数据**。如系统提示签名冲突，请保留原安装并核对来源。
+如果手机上已有日序 2.0、3.0、3.0.1 或 3.0.2，建议先在「设置 → 备份与恢复」导出一份完整备份。打开 Rixu-3.0.3.apk 选择更新，保留旧版和本地数据。**不要先卸载或清空数据**。如系统提示签名冲突，请保留原安装并核对来源。
 
-覆盖升级会保留已有首页卡片的顺序和显示状态。从 2.0 升级时，新增的「今日计时」「指定计日」初始隐藏。在「编辑首页」里打开即可。也可以先保存现在的布局，再切换到「日常」体验新版预设。2.0、3.0 和 3.0.1 的完整备份可以在 3.0.2 恢复。
+覆盖升级会保留已有首页卡片的顺序和显示状态。从 2.0 升级时，新增的「今日计时」「指定计日」初始隐藏。在「编辑首页」里打开即可。也可以先保存现在的布局，再切换到「日常」体验新版预设。2.0、3.0、3.0.1 和 3.0.2 的完整备份可以在 3.0.3 恢复。
 
-电脑上用浏览器打开 Rixu-3.0.2-preview.html 就能体验。日程、计时器和示例小组件可操作，数据单独保存在该浏览器，无法与手机同步。通知、系统常亮、自动备份和实际桌面小组件需在安卓端使用。
+电脑上用浏览器打开 Rixu-3.0.3-preview.html 就能体验。日程、计时器和示例小组件可操作，数据单独保存在该浏览器，无法与手机同步。通知、系统常亮、自动备份和实际桌面小组件需在安卓端使用。
 
 ## 日历与待办
 
@@ -65,7 +71,7 @@
 
 ## 构建和测试
 
-包名 cn.rixu.local，versionCode 5，versionName 3.0.2，目标 API 36。构建环境为 Windows、PowerShell 7、JDK 17、Android SDK Platform 36 和 Build Tools 36。设置 JAVA_HOME 与 ANDROID_HOME 后，在源码目录执行以下命令。
+包名 cn.rixu.local，versionCode 6，versionName 3.0.3，目标 API 36。构建环境为 Windows、PowerShell 7、JDK 17、Android SDK Platform 36 和 Build Tools 36。设置 JAVA_HOME 与 ANDROID_HOME 后，在源码目录执行以下命令。
 
 ```powershell
 ./build.ps1
@@ -75,5 +81,6 @@ node preview.cjs
 构建脚本使用本地 SDK，输出 build/Rixu.apk，支持 -Jdk、-Tools、-AndroidJar、-SigningFolder、-Output。首次使用空的签名目录会生成独立密钥，由此生成的安装包不能直接覆盖本次交付的 APK。原工作区继续发布时，需在同一 Windows 用户环境通过 -SigningFolder 指向原有 work/signing 目录。源码包不含签名私钥或密码。
 
 - tests/CalendarTest.java 和 tests/SessionTest.java 在 JDK 17 加 JVM 版 org.json 环境中，连同 CalendarRules.java、Session.java 编译，运行 cn.rixu.local.CalendarTest 和 cn.rixu.local.SessionTest。APK 使用安卓系统自带的 JSON API。
-- 交互测试依赖 Node.js、Playwright 和 Chrome。环境变量 CHROME 指向浏览器可执行文件，TEST_INDEX 可指定解包的 assets/index.html，PREVIEW 指向 3.0.2 预览文件。依次运行 node tests/browser.cjs、node tests/features.cjs、node tests/touch.cjs 和 node tests/transitions.cjs。运行 node tests/upgrade.cjs 另需将 PREVIOUS_PREVIEW 指向 2.0 交互预览。
-- 测试覆盖日期和计时规则、数据恢复、弹窗进出、触摸翻页、隐藏与重排导航、拖动排序、日期跳转和减少动态效果。已验证 APK 签名、对齐及与 3.0.1 的证书一致性。界面、触屏和数据迁移使用电脑浏览器模拟，未连接安卓真机或模拟器。系统桌面、锁屏时的通知送达及厂商省电行为仍需在目标手机核对。
+- 交互测试依赖 Node.js、Playwright 和 Chrome。环境变量 CHROME 指向浏览器可执行文件，TEST_INDEX 可指定解包的 assets/index.html，PREVIEW 指向 3.0.3 预览文件。依次运行 node tests/browser.cjs、node tests/features.cjs、node tests/touch.cjs、node tests/transitions.cjs 和 node tests/widget-entry.cjs。运行 node tests/upgrade.cjs 另需将 PREVIOUS_PREVIEW 指向 2.0 交互预览。
+- 小组件专项测试从设置实际点进两个编辑器，逐帧记录弹窗与控件区尺寸，检查重复读取及预览复用。用空列表、带背景图片的长列表、模拟桌面组件、横竖屏等场景验证。浏览器测试记录布局变化，无法测量手机上的真实帧率。
+- 测试覆盖日期和计时规则、数据恢复、弹窗进出、触摸翻页、隐藏与重排导航、拖动排序、日期跳转和减少动态效果。已验证 APK 签名、对齐及与 3.0.2 的证书一致性。界面、触屏和数据迁移使用电脑浏览器模拟，未连接安卓真机或模拟器。系统桌面、锁屏时的通知送达及厂商省电行为仍需在目标手机核对。

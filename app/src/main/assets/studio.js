@@ -85,7 +85,7 @@ function customForm(){
  showSheet('custom','自选配色',`<div class="two colors">${field('背景色',input('canvas',p.canvas||'#f5f6f1','color'))}${field('主题色',input('primary',p.primary||'#1d5947','color'))}</div><p class="tip">请选择明暗差异明显的两种颜色。</p>`,`<button class="primary" onclick="pref().canvas=val('canvas');pref().primary=val('primary');setPreference('theme',8);closeSheet()">应用</button>`);
 }
 function settings(){
- return `${pageHead('设置','日序 · 离线版 3.0.2',btn('archive','备份与恢复','storageForm()','ib light'))}
+ return `${pageHead('设置','日序 · 离线版 3.0.3',btn('archive','备份与恢复','storageForm()','ib light'))}
  <section class="card rows">${navLine('home','首页布局','homeForm()')}${navLine('book','日程分类','categoryManager()')}${navLine('widget','桌面小组件','widgetMenu()')}${navLine('palette','主题与字体','appearance()')}${navLine('sort','页面外观与顺序','navigationForm()')}</section>
  <h3 class="cap">本地数据</h3><section class="card rows">${navLine('archive','备份与恢复','storageForm()',N&&N.autoInfo()?'自动备份已开启':'')}${navLine('trash','回收站','trashForm()',db.trash.length+' 项')}${navLine('history','计时历史','historyForm()',db.history.length+' 条')}</section>
  <h3 class="cap">提醒自检</h3><section class="card rows"><div id="permissions">${permissionRows()}</div>${N?navLine('bell','发送 10 秒测试提醒','probe()'):''}</section><p class="tip" id="report">${N?esc(N.report()):'电脑预览使用独立的示例数据，可在此导出测试备份。'}</p>

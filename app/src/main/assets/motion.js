@@ -71,10 +71,18 @@ function closeLayer(layer){
  glide(layer,[{backgroundColor:background},{backgroundColor:'rgba(14,29,25,0)'}],ms);
  glide(box,[{transform:from,opacity:1},{transform:dest,opacity:centered?0:1}],ms,clear,'cubic-bezier(.42,0,.85,.56)')
 }
-function swapSheet(sheet,fromHeight,body){
- if(!canMove())return;
+function swapSheet(sheet,from,body){
  cancelMove(sheet);
- const h=sheet.offsetHeight;
+ if(!from||!canMove())return;
+ if(sheet.dataset.kind==='widget'){
+  // Lay out the final editor once. Move its surface without resizing the flex
+  // viewport or animating a second scroller underneath the preview.
+  const travel=from.top-sheet.getBoundingClientRect().top;
+  if(travel>1)arrive(sheet,0,travel,travel>24?215:165);
+  else arrive(body,0,8,155); // Equal heights: leave the frame and header still.
+  return
+ }
+ const fromHeight=from.height,h=sheet.offsetHeight;
  if(Math.abs(h-fromHeight)>1)glide(sheet,[{height:fromHeight+'px'},{height:h+'px'}],220);
  arrive(body,12,0,180)
 }
