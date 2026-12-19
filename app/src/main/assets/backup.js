@@ -79,7 +79,7 @@ function exportDoc(kind){
   assets[k]=url.split(',')[1];
  }
  const doc={format:'rixu-offline-2',kind,at:Date.now(),data:JSON.stringify(data),assets};
- const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(doc)],{type:'application/json'}));a.download=`Xinghui-${kind}-${today()}.json`;a.click();
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(doc)],{type:'application/json'}));a.download=`${ui('星回','Orbit')}-${kind}-${today()}.json`;a.click();
  setTimeout(()=>URL.revokeObjectURL(a.href),30000);
 }
 let staged=null;
@@ -90,7 +90,7 @@ function importDoc(kind){
   if(!f.files[0])return;
   try{
    const d=JSON.parse(await f.files[0].text());ensure(d.format==='rixu-offline-2'&&d.kind===kind);reviewImport(d);
-  }catch(e){toast(ui('请选择对应的星回文件',"Choose a matching Xinghui file."))}
+  }catch(e){toast(ui('请选择对应的星回文件',"Choose a matching Orbit file."))}
  };
  f.click();
 }

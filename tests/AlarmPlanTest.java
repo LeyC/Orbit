@@ -59,6 +59,15 @@ public final class AlarmPlanTest {
         check(AlarmPlan.valid(repeat.tag)&&!repeat.tag.equals(first.tag)&&!a.getString("id").equals(b.getString("id")));
         for(int m:new int[]{-1,0,61,100000})try{AlarmPlan.later(a,0,m);throw new AssertionError("Invalid snooze accepted");}
             catch(IllegalArgumentException expected){check(true);}
+        JSONObject current=new JSONObject().put("id","clock19").put("session",1900).put("name","19 s")
+            .put("final",true).put("full",true);
+        String key="end.clock19.1900";
+        check(AlarmPlan.posted(key,current.toString(),"Time is up")!=null);
+        check(AlarmPlan.posted("end.clock17.1700",current.toString(),"")==null);
+        check(AlarmPlan.posted(key,"bad","")==null);
+        check(AlarmPlan.posted(key,null,"")==null);
+        check(AlarmPlan.posted(key,current.put("stale",true).toString(),"")==null);
+        check(AlarmPlan.posted(key,current.put("stale",false).put("full",false).toString(),"")==null);
         System.out.println("Passed "+n+" alarm option, timing and presentation checks");
     }
 }

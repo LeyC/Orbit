@@ -10,6 +10,12 @@ public class LanguagesTest {
         checks++;
     }
     public static void main(String[] args){
+        String[] brands={"Orbit","Orbite","Umlaufbahn","Órbita","星巡り","별의 순환"};
+        int index=0;
+        for(String language:new String[]{"en","fr","de","es","ja","ko"}){
+            equal(brands[index],Translations.get(language,"Orbit"));
+            check(Translations.get(language,"Orbit · Timer alert").startsWith(brands[index++]));
+        }
         String[] codes={"zh","en","fr","de","es","ja","ko"};
         String[] today={"就是今天","Today","Aujourd’hui","Heute","Hoy","今日","오늘"};
         String[] dates={"2/29","2/29","29/02","29.2.","29/02","2月29日","2월 29일"};

@@ -143,7 +143,7 @@ function useSuggestion(){
  }
  if(r.repeat)$('repeat').value=r.repeat;
  if(r.every)$('every').value=r.every;
- document.querySelectorAll('[name=week]').forEach(el=>el.checked=(r.days||[weekDay(r.date)]).includes(+el.value));
+ taskWeekdays(r.date,r.repeat==='weekly'?r.days:null);
  repeatChange();
  if(r.group){$('category').value=r.group;groupChanged()}
  ignoreSuggestion();showOverlap();

@@ -30,7 +30,7 @@ final class NativeLabels {
             case "Dismiss all": return new String[]{"Tout fermer","Alle schließen","Cerrar todo","すべて閉じる","모두 닫기"};
             case "Don’t save": return new String[]{"Ne pas garder","Nicht speichern","No guardar","保存しない","저장 안 함"};
             case "Edit": return new String[]{"Modifier","Ändern","Editar","編集","편집"};
-            case "Enable permissions for Xinghui in system settings.": return new String[]{"Accordez les autorisations à Xinghui dans les réglages système.","Xinghui in Systemeinstellungen berechtigen.","Activa los permisos de Xinghui en los ajustes.","システム設定で星回を許可してください。","시스템 설정에서 Xinghui 권한을 허용하세요."};
+            case "Enable permissions for Orbit in system settings.": return new String[]{"Accordez les autorisations à Orbite dans les réglages système.","Umlaufbahn in Systemeinstellungen berechtigen.","Activa los permisos de Órbita en los ajustes.","システム設定で星巡りを許可してください。","시스템 설정에서 별의 순환 권한을 허용하세요."};
             case "Enable the system file picker first.": return new String[]{"Activez le sélecteur de fichiers système.","System-Dateiauswahl aktivieren.","Activa el selector de archivos del sistema.","端末のファイル選択機能を有効にしてください。","시스템 파일 선택기를 켜세요."};
             case "End session": return new String[]{"Terminer","Beenden","Finalizar","終了","종료"};
             case "Enter 1 sec to 60 min": return new String[]{"De 1 s à 60 min","1 Sek. bis 60 Min.","De 1 s a 60 min","1秒～60分を指定","1초~60분 입력"};
@@ -46,7 +46,7 @@ final class NativeLabels {
             case "Last test sent to Android. Offset: ": return new String[]{"Test envoyé. Écart ","Test gesendet. Abweichung ","Prueba enviada. Desfase ","テスト送信済み。ずれ ","테스트 전송됨. 오차 "};
             case "Local tone": return new String[]{"Son local","Lokaler Ton","Tono local","端末の音","로컬 소리"};
             case "Lock the screen and check the banner, sound and vibration.": return new String[]{"Verrouillez et vérifiez bannière, son et vibration.","Sperren und Banner, Ton und Vibration prüfen.","Bloquea la pantalla y revisa aviso, sonido y vibración.","画面をロックして表示、音、振動を確認してください。","화면을 잠그고 배너, 소리, 진동을 확인하세요."};
-            case "Long-press the home screen and choose Xinghui under Widgets.": return new String[]{"Maintenez l’accueil puis choisissez Xinghui sous Widgets.","Startbildschirm halten und Xinghui unter Widgets wählen.","Mantén pulsado Inicio y elige Xinghui en Widgets.","ホームを長押しし、ウィジェットから星回を選んでください。","홈을 길게 누르고 위젯에서 Xinghui를 선택하세요."};
+            case "Long-press the home screen and choose Orbit under Widgets.": return new String[]{"Maintenez l’accueil puis choisissez Orbite sous Widgets.","Startbildschirm halten und Umlaufbahn unter Widgets wählen.","Mantén pulsado Inicio y elige Órbita en Widgets.","ホームを長押しし、ウィジェットから星巡りを選んでください。","홈을 길게 누르고 위젯에서 별의 순환을 선택하세요."};
             case "Muted channels · ": return new String[]{"Canaux muets · ","Stumme Kanäle · ","Canales silenciados · ","消音チャンネル · ","무음 채널 · "};
             case "My dates": return new String[]{"Mes dates","Meine Tage","Mis fechas","記念日","내 기념일"};
             case "Name & save": return new String[]{"Nommer et garder","Benennen und speichern","Nombrar y guardar","名前を付けて保存","이름 지정 및 저장"};
@@ -90,11 +90,11 @@ final class NativeLabels {
             case "Unlock and save from Timer history": return new String[]{"Déverrouillez et enregistrez depuis l’historique","Entsperren und im Verlauf speichern","Desbloquea y guarda desde el historial","ロックを解除し履歴から保存","잠금을 풀고 기록에서 저장하세요"};
             case "Unlock to edit your preset.": return new String[]{"Déverrouillez pour modifier le préréglage.","Zum Bearbeiten entsperren.","Desbloquea para editar.","ロック解除後に編集できます。","잠금 해제 후 편집하세요."};
             case "Waiting for test…": return new String[]{"En attente du test…","Warte auf Test…","Esperando prueba…","テスト待機中…","테스트 대기 중…"};
-            case "Xinghui": return new String[]{"Xinghui","Xinghui","Xinghui","星回","Xinghui"};
-            case "Xinghui · Test reminder": return new String[]{"Xinghui · Test","Xinghui · Test","Xinghui · Prueba","星回・テスト通知","Xinghui · 테스트 알림"};
-            case "Xinghui · Timer alert": return new String[]{"Xinghui · Alerte","Xinghui · Timerhinweis","Xinghui · Alerta","星回・タイマー通知","Xinghui · 타이머 알림"};
-            case "Xinghui · Timer finished": return new String[]{"Xinghui · Fin du minuteur","Xinghui · Timer beendet","Xinghui · Temporizador finalizado","星回・タイマー終了","Xinghui · 타이머 종료"};
-            case "Xinghui · Timer test": return new String[]{"Xinghui · Test du minuteur","Xinghui · Timer-Test","Xinghui · Prueba de temporizador","星回・タイマーテスト","Xinghui · 타이머 테스트"};
+            case "Orbit": return new String[]{"Orbite","Umlaufbahn","Órbita","星巡り","별의 순환"};
+            case "Orbit · Test reminder": return new String[]{"Orbite · Test","Umlaufbahn · Test","Órbita · Prueba","星巡り・テスト通知","별의 순환 · 테스트 알림"};
+            case "Orbit · Timer alert": return new String[]{"Orbite · Alerte","Umlaufbahn · Timerhinweis","Órbita · Alerta","星巡り・タイマー通知","별의 순환 · 타이머 알림"};
+            case "Orbit · Timer finished": return new String[]{"Orbite · Fin du minuteur","Umlaufbahn · Timer beendet","Órbita · Temporizador finalizado","星巡り・タイマー終了","별의 순환 · 타이머 종료"};
+            case "Orbit · Timer test": return new String[]{"Orbite · Test du minuteur","Umlaufbahn · Timer-Test","Órbita · Prueba de temporizador","星巡り・タイマーテスト","별의 순환 · 타이머 테스트"};
             case "hr": return new String[]{"h","Std.","h","時間","시간"};
             case "min": return new String[]{"min","Min.","min","分","분"};
             case "sec": return new String[]{"s","Sek.","s","秒","초"};

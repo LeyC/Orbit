@@ -73,7 +73,7 @@ final class AlarmPanel {
         return dial;
     }
     private void heading(LinearLayout body,int width,TextView clock){
-        TextView brand=label(Lang.text(c,"星回","Xinghui"),16,look.fg);
+        TextView brand=label(Lang.text(c,"星回","Orbit"),16,look.fg);
         brand.setAlpha(.82f);brand.setVisibility(look.brand?View.VISIBLE:View.GONE);
         boolean visible=!"off".equals(look.digits),symbol=!"none".equals(look.mark);
         switch(look.layout){
@@ -151,8 +151,23 @@ final class AlarmPanel {
         less.setEnabled(delay>1);more.setEnabled(delay<60);
         less.setAlpha(delay>1?1f:.32f);more.setAlpha(delay<60?1f:.32f);
     }
+    void retain(Set<String> posted){
+        events.keySet().retainAll(posted);
+        alarms.keySet().retainAll(posted);
+        render();
+    }
+    // Overlay-only alerts still work if notifications are disabled. The lock
+    // screen, however, must also respect dismissals made while we were away.
+    boolean verifyPosted(){
+        if(c instanceof AlarmScreen){
+            Set<String> posted=TimerAlerts.postedEnds(c);
+            if(posted==null)return false;
+            if(!posted.containsAll(alarms.keySet()))retain(posted);
+        }
+        return !alarms.isEmpty();
+    }
     private void snooze(){
-        if(closing)return;
+        if(closing||!verifyPosted())return;
         org.json.JSONArray batch=new org.json.JSONArray();
         try{for(String s:events.values())batch.put(new org.json.JSONObject(s));}
         catch(Exception e){batch=new org.json.JSONArray();}
@@ -174,7 +189,8 @@ final class AlarmPanel {
         return ids;
     }
     private void pinTimers(){
-        List<String> ids=pinnable();if(ids.isEmpty()||closing)return;
+        if(closing||!verifyPosted())return;
+        List<String> ids=pinnable();if(ids.isEmpty())return;
         try{
             c.startActivity(Store.route(c,"pin","",String.join(".",ids)).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK));
             acknowledge();
@@ -289,7 +305,7 @@ final class AlarmPanel {
                 WindowManager.LayoutParams params=new WindowManager.LayoutParams(-1,-1,type,
                     WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE|WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON,
                     PixelFormat.OPAQUE);
-                params.setTitle(Lang.text(app,"星回 · 计时结束","Xinghui · Timer finished"));
+                params.setTitle(Lang.text(app,"星回 · 计时结束","Orbit · Timer finished"));
                 panel.manager.addView(panel.view,params);
                 overlay=panel;
             }

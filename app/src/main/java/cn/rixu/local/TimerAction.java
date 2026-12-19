@@ -98,7 +98,7 @@ public final class TimerAction extends Activity {
             outer.setPadding(dp(18),dp(54),dp(18),dp(54));scroll.addView(outer,-1,-2);
             content=new LinearLayout(this);content.setOrientation(LinearLayout.VERTICAL);
             outer.addView(content,Math.min(dp(338),getResources().getDisplayMetrics().widthPixels-dp(42)),-2);
-            text(t("星回","Xinghui")+"  ·  "+type,15,0xffa8f0e7);
+            text(t("星回","Orbit")+"  ·  "+type,15,0xffa8f0e7);
             TextView title=text(x.optString("name"),25,Color.WHITE);title.setTypeface(Typeface.DEFAULT_BOLD);
             if(running){
                 Chronometer time=new Chronometer(this);time.setTextSize(39);time.setTextColor(Color.WHITE);

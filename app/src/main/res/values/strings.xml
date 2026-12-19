@@ -1,1 +1,9 @@
-<resources><string name="app_name">星回</string><string name="today_widget">星回 · 今日待办</string><string name="date_widget">星回 · 我的计日</string></resources>
+<resources>
+    <string name="app_name">Orbit</string>
+    <string name="today_widget">Orbit · Today’s tasks</string>
+    <string name="date_widget">Orbit · My dates</string>
+    <string name="web_title">Android System WebView needed</string>
+    <string name="web_message">The system web component is missing, disabled or out of date. Enable or update Android System WebView or Chrome, then try again. Keep Orbit installed to preserve your local data.</string>
+    <string name="web_settings">Open app settings</string>
+    <string name="web_retry">Try again</string>
+</resources>

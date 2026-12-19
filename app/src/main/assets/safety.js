@@ -149,7 +149,7 @@ function recoveryPage(){
  let when='';
  if(lastHealthy)when=new Date(lastHealthy.at).toLocaleString(english?locale:'zh-CN');
  let undo=false;try{undo=!!previousBackup().at}catch(e){}
- root.innerHTML='<div class="lifeboat"><div class="row between"><b>'+ui('星回','Xinghui')+'</b>'+langButton()+'</div><h1>'+title+'</h1><p>'+note+'</p>'+
+ root.innerHTML='<div class="lifeboat"><div class="row between"><b>'+ui('星回','Orbit')+'</b>'+langButton()+'</div><h1>'+title+'</h1><p>'+note+'</p>'+
  (lastHealthy?'<button id="lastGood" class="primary" onclick="useCheckpoint()">'+ui('恢复最近正常副本','Restore last good copy')+'</button><small>'+esc(when)+'</small>':'<p>'+ui('没有可读取的正常副本，可从备份文件恢复。','No usable local copy. Restore a backup file instead.')+'</p>')+
  '<button id="rescueImport" class="secondary" onclick="importDoc(\'backup\')">'+ui('从文件恢复','Restore from file')+'</button>'+
  (undo?'<button class="secondary" onclick="undoImport()">'+ui('恢复上次覆盖前的数据','Use pre-restore copy')+'</button>':'')+
@@ -165,7 +165,7 @@ function exportOriginal(){
  if(!rescue||!originalData)return;
  if(N){N.exportDoc('original',originalData);return}
  const a=document.createElement('a');
- a.download='Xinghui-original-'+Date.now()+'.json';
+ a.download=ui('星回','Orbit')+'-original-'+Date.now()+'.json';
  a.href=URL.createObjectURL(new Blob([originalData],{type:'application/json'}));a.click();
  setTimeout(()=>URL.revokeObjectURL(a.href),30000);
 }

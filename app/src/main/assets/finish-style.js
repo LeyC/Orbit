@@ -14,7 +14,7 @@ const finishMarks=[
  ['planet','行星','Planet'],['hourglass','沙漏','Hourglass'],['leaf','新叶','Leaf']
 ];
 const finishEffects=[
- ['wave','水波','Ripple'],['breath','呼吸','Breathe'],['orbit','星轨','Orbit'],['float','悬浮','Float'],
+ ['wave','水波','Ripple'],['breath','呼吸','Breathe'],['orbit','星轨','Star trail'],['float','悬浮','Float'],
  ['swing','摇摆','Swing'],['bounce','轻跃','Bounce'],['flip','翻转','Flip']
 ];
 Object.assign(icons,{
@@ -91,7 +91,7 @@ function finishHeading(a,title,detail,brand){
  }
 }
 function previewFinish(inside=$('inside')){
- const box=inside?.querySelector('#finishDemo');if(!box)return;
+ const box=inside&&inside.querySelector('#finishDemo');if(!box)return;
  const a=arrivalDraft;
  // The slide uses the chosen palette. Read custom media only when it settles.
  const shown=box.deferMedia?{...a,pic:'',font:a.font==='local'?'sans':a.font}:a;
@@ -103,7 +103,7 @@ function previewFinish(inside=$('inside')){
  const content=JSON.stringify([a.layout,a.mark,a.brand,a.digits,a.message,a.delay,a.dismiss]);
  if(box.contentKey!==content){
   box.contentKey=content;
-  box.innerHTML=`<div class="finishSample">${finishHeading(a,`<strong>${ui('专注阅读','Reading')}</strong>`,endLabel('down'),ui('星回','Xinghui'))}</div><div class="sampleActions"><b>${msg('{0} 分钟后提醒我','Snooze {0} min',a.delay)}</b><span>${esc(a.dismiss||ui('知道了','Dismiss'))}</span></div>`;
+  box.innerHTML=`<div class="finishSample">${finishHeading(a,`<strong>${ui('专注阅读','Reading')}</strong>`,endLabel('down'),ui('星回','Orbit'))}</div><div class="sampleActions"><b>${msg('{0} 分钟后提醒我','Snooze {0} min',a.delay)}</b><span>${esc(a.dismiss||ui('知道了','Dismiss'))}</span></div>`;
  }
  const note=inside.querySelector('#contrastFinish');
  if(note)note.textContent=(!a.pic&&Math.min(contrastPair(a.fg,a.bg),contrastPair(a.fg,a.second))<3)?ui('文字对比度较低，建议调整文字或背景色。','Low text contrast. Try adjusting the text or background.'):''

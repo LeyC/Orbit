@@ -34,20 +34,34 @@ public final class AlarmScreen extends Activity {
         receive(getIntent());
     }
     @Override protected void onNewIntent(Intent i){super.onNewIntent(i);setIntent(i);wakeDisplay();receive(i);}
+    // Android may recreate an old singleTask instance with its original Intent
+    // before delivering the new one. Use that Intent only as a lookup key.
     private void receive(Intent i){
-        String tag=i.getStringExtra("tag");
-        if(!AlarmPlan.valid(tag)||!tag.startsWith("end.")){finish();return;}
-        String detail=i.getStringExtra("detail");
-        panel.add(tag,i.getStringExtra("name"),detail,i.getStringExtra("event"));
-        AlarmPanel.handOff(panel);
+        String requested=i.getStringExtra("tag");
+        long now=System.currentTimeMillis();
+        java.util.Set<String> posted=new java.util.HashSet<>();
         try{
             for(StatusBarNotification s:getSystemService(NotificationManager.class).getActiveNotifications()){
+                if(s.getId()!=TimerAlerts.END)continue;
                 Bundle extras=s.getNotification().extras;
-                if(s.getId()==TimerAlerts.END&&s.getTag()!=null&&extras.getBoolean("xinghuiFull")
-                    &&System.currentTimeMillis()-s.getPostTime()<=AlarmPlan.WINDOW_MS)
-                    panel.add(s.getTag(),extras.getString(Notification.EXTRA_TITLE,""),detail,extras.getString("timerEvent"));
+                if(extras==null||!extras.getBoolean("xinghuiFull"))continue;
+                String key=s.getTag();
+                AlarmPlan p=AlarmPlan.posted(key,extras.getString("timerEvent"),extras.getString(Notification.EXTRA_TEXT,""));
+                if(p==null)continue;
+                posted.add(key);
+                if(key.equals(requested)||now-s.getPostTime()<=AlarmPlan.WINDOW_MS)
+                    panel.add(key,p.name,p.detail,p.event);
             }
-        }catch(RuntimeException ignored){}
+        }catch(RuntimeException e){
+            android.util.Log.w("rixu","Could not read current alarms",e);
+            finishAndRemoveTask();return;
+        }
+        AlarmPanel.handOff(panel);
+        panel.retain(posted);
+    }
+    @Override protected void onResume(){
+        super.onResume();
+        if(!isFinishing()&&panel!=null)panel.verifyPosted();
     }
     static boolean appendIfVisible(AlarmPlan p){
         AlarmScreen a=current.get();

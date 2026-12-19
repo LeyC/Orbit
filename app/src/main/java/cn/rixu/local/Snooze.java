@@ -38,6 +38,8 @@ final class Snooze {
     static void shortcut(Context c,Intent action){
         String tag=action.getStringExtra("tag");
         if(!AlarmPlan.valid(tag))return;
+        java.util.Set<String> posted=TimerAlerts.postedEnds(c);
+        if(posted==null||!posted.contains(tag))return;
         try{
             JSONObject event=new JSONObject(action.getStringExtra("event"));
             if(!new AlarmPlan(event,"").tag.equals(tag))return;

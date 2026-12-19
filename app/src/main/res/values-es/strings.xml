@@ -1,5 +1,9 @@
 <resources>
-    <string name="app_name">星回</string>
-    <string name="today_widget">Xinghui · Tareas de hoy</string>
-    <string name="date_widget">Xinghui · Mis fechas</string>
+    <string name="app_name">Órbita</string>
+    <string name="today_widget">Órbita · Tareas de hoy</string>
+    <string name="date_widget">Órbita · Mis fechas</string>
+    <string name="web_title">Se necesita Android System WebView</string>
+    <string name="web_message">El componente web no está disponible o está obsoleto. Activa o actualiza Android System WebView o Chrome y vuelve a intentarlo. Conserva Órbita instalado para mantener tus datos locales.</string>
+    <string name="web_settings">Gestionar aplicaciones</string>
+    <string name="web_retry">Reintentar</string>
 </resources>

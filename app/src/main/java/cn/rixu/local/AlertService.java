@@ -65,7 +65,7 @@ public final class AlertService extends Service {
         PendingIntent mute=PendingIntent.getBroadcast(this,0,stop,PendingIntent.FLAG_IMMUTABLE);
         Notification.Builder b=new Notification.Builder(this,CHANNEL).setSmallIcon(R.drawable.notify)
             .setVisibility(Notification.VISIBILITY_PRIVATE).setOnlyAlertOnce(true).setOngoing(true)
-            .setContentTitle(Lang.text(this,"星回 · 计时提醒","Xinghui · Timer alert"))
+            .setContentTitle(Lang.text(this,"星回 · 计时提醒","Orbit · Timer alert"))
             .setContentText(Lang.text(this,"点按停止响铃和振动","Tap to silence sound and vibration"))
             .setContentIntent(mute);
         if(Build.VERSION.SDK_INT>=31)b.setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_DEFERRED);

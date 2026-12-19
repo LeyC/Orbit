@@ -36,6 +36,14 @@ final class AlarmPlan {
         if(src.has("quickId"))later.put("quickId",src.optString("quickId")).put("quickStart",src.optLong("quickStart"));
         return later;
     }
+    /** Only the payload of a still-posted full-screen notification can rebuild that alert. */
+    static AlarmPlan posted(String tag,String raw,String description){
+        if(!valid(tag)||raw==null||!tag.startsWith("end."))return null;
+        try{
+            AlarmPlan p=new AlarmPlan(new JSONObject(raw),description);
+            return p.full&&tag.equals(p.tag)?p:null;
+        }catch(Exception ex){return null;}
+    }
     static boolean valid(String tag){
         return tag!=null&&tag.matches("(end[.][a-z0-9]{1,48}[.][0-9]{1,16}|step[.][a-z0-9]{1,48}[.][0-9]{1,16}[.][0-9]{1,16})");
     }

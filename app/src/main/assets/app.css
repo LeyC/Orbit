@@ -17,19 +17,19 @@ small,.tip{font-size:.8rem;color:var(--muted);line-height:1.65}
 p{font-size:.88rem;color:var(--muted);line-height:1.6}
 #shell{height:100%;display:flex;flex-direction:column;position:relative;overflow:hidden;isolation:isolate}
 main,nav{touch-action:pan-y pinch-zoom}
-.pageSlide{position:absolute;inset:0 0 auto;overflow:hidden;pointer-events:none;will-change:transform}
+.pageSlide{position:absolute;top:0;right:0;bottom:auto;left:0;overflow:hidden;pointer-events:none;will-change:transform}
 .pageSlide .wrap{pointer-events:none}
 .dateRail,.shortcuts{overscroll-behavior-x:none}
 [data-exit]{pointer-events:none!important}
 /* A separate backdrop can fade without repainting the entire screen. */
-.layerTint{position:absolute;inset:0;z-index:-1;pointer-events:none;background:var(--scrim)}
+.layerTint{position:absolute;top:0;left:0;bottom:0;right:0;z-index:-1;pointer-events:none;background:var(--scrim)}
 #modal,#choices{overflow:hidden;isolation:isolate}
 .sheet,.choicePanel{will-change:transform;backface-visibility:hidden}
 .sheethead,.choiceHeading,.handle{touch-action:none;cursor:grab}
 .sheethead:active,.choiceHeading:active,.handle:active{cursor:grabbing}
 .sheet{overflow:hidden}
 nav button span{position:relative;isolation:isolate}
-.navMarker{position:absolute;inset:0;border-radius:inherit;background:var(--lime);z-index:-1;pointer-events:none}
+.navMarker{position:absolute;top:0;left:0;bottom:0;right:0;border-radius:inherit;background:var(--lime);z-index:-1;pointer-events:none}
 nav button,.segments.wide button{transition:color .16s ease,background-color .16s ease,box-shadow .16s ease}
 .noMotion *,.noMotion *::before{transition:none!important;animation:none!important}
 main{flex:1;min-height:0;overflow:auto;scrollbar-width:none;overscroll-behavior:contain}
@@ -151,7 +151,7 @@ header+.cap{margin-top:6px}
 .themes i{display:block;height:20px;width:20px;border-radius:50%}
 .themes i+i{margin-left:-5px}
 .footnote{padding:14px 10px;text-align:center}
-#modal{position:fixed;inset:0;--scrim:#0e1d1959;z-index:10;display:flex;justify-content:center;align-items:flex-end;overscroll-behavior:none}
+#modal{position:fixed;top:0;left:0;bottom:0;right:0;--scrim:#0e1d1959;z-index:10;display:flex;justify-content:center;align-items:flex-end;overscroll-behavior:none}
 .sheet{background:var(--paper);border-radius:26px 26px 0 0;max-height:95%;max-width:560px;width:100%;display:flex;flex-direction:column;box-shadow:0 -12px 45px #13211812;padding-bottom:env(safe-area-inset-bottom)}
 .handle{display:block;position:relative;width:100%;height:17px;margin:0;flex:none}
 .handle::after{content:'';position:absolute;top:9px;left:50%;margin-left:-21px;width:42px;height:4px;border-radius:4px;background:var(--muted);opacity:.36}
@@ -196,7 +196,7 @@ textarea{resize:vertical}
 .colors input[type=color]{height:46px;padding:4px;border:0}
 #toast{position:fixed;z-index:40;bottom:14%;left:50%;transform:translateX(-50%);max-width:90%;width:max-content;background:#192b26ef;color:white;font-size:.9rem;border-radius:18px;padding:12px 20px;box-shadow:0 4px 25px #131d2720;pointer-events:none}
 
-#wall{position:fixed;inset:0;pointer-events:none;z-index:0}
+#wall{position:fixed;top:0;left:0;bottom:0;right:0;pointer-events:none;z-index:0}
 button{touch-action:manipulation}
 header h1,.calhead b{font-size:1.64rem;letter-spacing:-.045em}
 header .solid,.calhead .solid{height:40px;width:40px}
@@ -229,7 +229,7 @@ button:not(.ib).link{min-height:34px}
 }
 @media(max-width:350px){html:not([lang="zh-CN"]) .pairs .tile h3{font-size:.78rem}}
 /* The rescue screen is independent of the planner and is available before draw(). */
-#rescue,#saveIssue{position:fixed;inset:0;overflow:auto;display:flex;align-items:center;justify-content:center;padding:20px}
+#rescue,#saveIssue{position:fixed;top:0;left:0;bottom:0;right:0;overflow:auto;display:flex;align-items:center;justify-content:center;padding:20px}
 #rescue{z-index:8;background:#edf4fb;color:#142948;--paper:white;--primary:#244ab2;--soft:#dbe7f9;--on:white;--muted:#405777}
 #saveIssue{z-index:65;background:#101c2f70;overscroll-behavior:none}
 #saveIssue .row button{white-space:normal;height:auto;min-height:48px;padding:10px}
@@ -349,7 +349,7 @@ html:not([lang="zh-CN"]) .datejump{gap:4px}
 .pairs .tile .play{width:40px;height:40px}
 .timers .ib{height:34px;width:30px}
 .timers+.addmore{margin-top:14px;border:1px dashed var(--muted);padding:13px}
-#focus{position:fixed;inset:0;background:#0d1918;color:#f5faee;z-index:9}
+#focus{position:fixed;top:0;left:0;bottom:0;right:0;background:#0d1918;color:#f5faee;z-index:9}
 #focus section{width:100%;height:100%;display:flex;flex-direction:column;justify-content:space-between;padding:6vh 22px 9vh}
 .focusTop{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .focusTop h2{text-align:center;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;flex:1}
@@ -395,8 +395,8 @@ html:not([lang="zh-CN"]) .iconSet{grid-template-columns:repeat(4,minmax(0,1fr))}
 .toolpicker select{padding:6px 10px;min-height:39px;font-size:.88rem}
 #sample{background:radial-gradient(ellipse at 80% 30%,#e7cfb3,transparent 66%),linear-gradient(150deg,#91acac,#e3e4d2);border-radius:19px;display:flex;justify-content:center;align-items:center;padding:9px;margin-bottom:10px;min-height:106px;max-height:30vh;overflow:auto;align-items:safe center}
 .widgetBox{overflow:hidden;display:flex;flex-direction:column;isolation:isolate;position:relative;text-align:left;line-height:1.24;flex-shrink:0}
-.wallPhoto{position:absolute;inset:0;background-size:cover;z-index:-1}
-.widgetBox:after{content:"";position:absolute;inset:0;pointer-events:none;box-shadow:inherit;border-radius:inherit}
+.wallPhoto{position:absolute;top:0;left:0;bottom:0;right:0;background-size:cover;z-index:-1}
+.widgetBox:after{content:"";position:absolute;top:0;left:0;bottom:0;right:0;pointer-events:none;box-shadow:inherit;border-radius:inherit}
 .pageTurn{cursor:pointer;padding:4px 0 4px 12px}.widgetCaption{height:36px;flex:none;font-size:14px;padding:4px 13px 0}
 .widgetGrid{display:grid;flex:1;min-height:0}
 .widgetCell{min-width:0;display:flex;gap:4px;padding:0 6%;align-items:center;justify-content:space-between;overflow:hidden}
@@ -474,7 +474,7 @@ html:not([lang="zh-CN"]) .iconSet{grid-template-columns:repeat(4,minmax(0,1fr))}
 
 
 /* Confirmation sheet and reversible actions */
-#question{position:fixed;inset:0;z-index:30;--scrim:#11272255;display:flex;align-items:center;justify-content:center;padding:18px;overscroll-behavior:none}
+#question{position:fixed;top:0;left:0;bottom:0;right:0;z-index:30;--scrim:#11272255;display:flex;align-items:center;justify-content:center;padding:18px;overscroll-behavior:none}
 .prompt{max-height:94%;width:100%;max-width:396px;background:var(--paper);border-radius:24px;box-shadow:0 15px 60px #14271e26;display:flex;flex-direction:column}
 .prompt h2{margin:21px 21px 14px;font-size:1.15rem}
 .promptBody{min-height:0;overflow:auto;padding:0 21px;overscroll-behavior:contain;overflow-wrap:anywhere}
@@ -647,7 +647,7 @@ header p{font-size:.82rem}
 .designs em{display:flex;align-items:center;justify-content:space-between;font-weight:600;font-size:.8rem;padding:6px 4px 2px;font-style:normal}
 .designMini{pointer-events:none;overflow:hidden;border-radius:10px;background:linear-gradient(130deg,#607f92,#39475b)}
 .designMini .widgetBox{zoom:.47}
-.widgetBox .ornament{position:absolute;inset:0;z-index:-1;pointer-events:none;overflow:hidden}
+.widgetBox .ornament{position:absolute;top:0;left:0;bottom:0;right:0;z-index:-1;pointer-events:none;overflow:hidden}
 .widgetBox .edgeTurn{position:absolute;right:0;top:0;bottom:0;width:22px;z-index:1;display:grid;place-items:center;color:var(--wc);font-size:21px;cursor:pointer}
 .edgeTurn+.widgetGrid{margin-right:15px}
 .widgetBox .cellValue{color:var(--wc);font-variant-numeric:tabular-nums}
@@ -719,7 +719,7 @@ header p{font-size:.82rem}
 @media(max-width:370px){.skin-air .stacked .cellValue{font-size:.85em}}
 
 /* The quote slides out above main. The bottom navigation stays fixed. */
-#pullNotice{position:absolute;inset:0 0 auto;top:0;left:0;right:0;height:90px;pointer-events:none;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:7px;padding:0 8px 13px;background:var(--paper);border-bottom:1px solid var(--line);transform:translate3d(0,calc(var(--pullY,0px) - 100%),0)}
+#pullNotice{position:absolute;top:0;right:0;bottom:auto;left:0;top:0;left:0;right:0;height:90px;pointer-events:none;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:7px;padding:0 8px 13px;background:var(--paper);border-bottom:1px solid var(--line);transform:translate3d(0,calc(var(--pullY,0px) - 100%),0)}
 #pullVerse{font-family:"Noto Serif CJK SC","Songti SC","SimSun",serif;font-size:clamp(15px,1.05rem,19px);letter-spacing:.06em;color:var(--text);line-height:1.45}
 #pullByline,#pullState,#pullMark{display:flex;align-items:center;justify-content:center}
 #pullByline{font-size:clamp(12px,.77rem,14px);color:var(--muted);gap:12px}
@@ -763,7 +763,7 @@ header p{font-size:.82rem}
 #tryTimerAlert{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;width:100%;gap:4px 10px;min-height:46px;margin:8px 0;padding:10px 13px;border-radius:15px;background:var(--soft);color:var(--muted);font-size:.76rem;text-align:left;font-weight:400;white-space:normal}
 #tryTimerAlert>span{display:flex;gap:6px;align-items:center;color:var(--primary);font-size:.88rem;font-weight:600}
 #permissions .line>span{flex-shrink:0}
-#arrivals{position:fixed;inset:0;z-index:60;pointer-events:none}
+#arrivals{position:fixed;top:0;left:0;bottom:0;right:0;z-index:60;pointer-events:none}
 #arrivals section{pointer-events:auto}
 #arrivals button{font-size:.94rem;font-weight:650;min-height:44px;border-radius:24px;padding:0 16px}
 .arrivalCopy{min-width:0;overflow-wrap:anywhere}
@@ -880,10 +880,10 @@ header p{font-size:.82rem}
 body span.choiceShell,.field>span.choiceShell{display:block;position:relative;min-width:0;margin:0;flex:1;font:inherit;color:inherit}
 body .choiceShell select,body .choiceShell input[type=time],#ringOptions .choiceShell select{pointer-events:none;-webkit-appearance:none;appearance:none;padding-right:32px;text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
 .choiceShell input::-webkit-calendar-picker-indicator{display:none}
-.choiceTap{position:absolute;inset:0;min-width:0;width:100%;height:100%;border-radius:14px;justify-content:flex-end;color:var(--primary);padding-right:9px}
+.choiceTap{position:absolute;top:0;left:0;bottom:0;right:0;min-width:0;width:100%;height:100%;border-radius:14px;justify-content:flex-end;color:var(--primary);padding-right:9px}
 .choiceTap:focus-visible{outline:2px solid var(--primary);outline-offset:1px}
 .choiceShell :disabled+.choiceTap{pointer-events:none;opacity:.5}
-#choices{position:fixed;inset:0;z-index:36;display:flex;justify-content:center;align-items:flex-end;--scrim:#10233764;overscroll-behavior:none}
+#choices{position:fixed;top:0;left:0;bottom:0;right:0;z-index:36;display:flex;justify-content:center;align-items:flex-end;--scrim:#10233764;overscroll-behavior:none}
 .choicePanel{display:flex;flex-direction:column;border-radius:28px 28px 0 0;max-height:88%;width:min(100%,505px);background:var(--paper);color:var(--text);box-shadow:0 -8px 38px #0e263929;padding:1px 0 max(17px,env(safe-area-inset-bottom));overflow:hidden}
 .choiceHeading{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 19px 13px}
 .choiceHeading h2{font-size:1.17rem;margin:0;overflow-wrap:anywhere}
@@ -1048,7 +1048,7 @@ body .choiceShell select,body .choiceShell input[type=time],#ringOptions .choice
 .demoMotion{--cycles:1}
 .effectChoice.demoMotion{--cycles:2}
 :is(.alarmMotion,.demoMotion)[data-effect=wave] .arrivalOrb::before,
-:is(.alarmMotion,.demoMotion)[data-effect=wave] .arrivalOrb::after{content:"";position:absolute;inset:0;border-radius:50%;border:1.5px solid var(--finishAccent);animation:alarmWave 2.4s linear var(--cycles)}
+:is(.alarmMotion,.demoMotion)[data-effect=wave] .arrivalOrb::after{content:"";position:absolute;top:0;left:0;bottom:0;right:0;border-radius:50%;border:1.5px solid var(--finishAccent);animation:alarmWave 2.4s linear var(--cycles)}
 :is(.alarmMotion,.demoMotion)[data-effect=wave] .arrivalOrb::after{animation-delay:-1.2s}
 :is(.alarmMotion,.demoMotion)[data-effect=wave] .arrivalOrb svg{transform-origin:50% 23%;animation:alarmBell 2.4s ease-in-out var(--cycles)}
 :is(.alarmMotion,.demoMotion)[data-effect=breath] .arrivalOrb{animation:finishBreath 2.6s ease-in-out var(--cycles)}
@@ -1177,4 +1177,45 @@ html:not([lang="zh-CN"]) .widgetCaption{gap:4px}
  html:not([lang="zh-CN"]) .widgetCaption b{font-size:.85em}
  html:not([lang="zh-CN"]) .calhead{gap:6px}
  html:not([lang="zh-CN"]) header{gap:6px}
+}
+
+/* Label lengths change with the locale. Keep all actions inside the content edge. */
+@media(max-width:450px){
+ html[lang="fr"] .calhead{gap:4px;flex-wrap:wrap}
+ html[lang="fr"] .calhead .datejump{gap:2px}
+ html[lang="fr"] .calhead .datejump b{font-size:18px;font-size:min(1.25rem,5.4vw)}
+ html[lang="fr"] .calhead>.row{margin-left:auto;gap:4px}
+ html[lang="fr"] .calhead .todayBtn{font-size:14px;font-size:min(.83rem,4vw);padding:7px 8px}
+}
+@media(max-width:350px){
+ html[lang="fr"] .calhead .todayBtn{padding:7px 5px}
+ html[lang="fr"] .calhead>.row{gap:3px}
+}
+@supports not (width:min(20px,30px)){
+ /* Old WebView can reuse a blank tile above the sheet after a language change.
+    The newly rendered page owns its raster while the old sheet slides away. */
+ main>.wrap{transform:translateZ(0)}
+ nav{padding:8px 10px 9px}
+ .line>svg:first-child,.langBtn svg,.todayBtn svg,.mini svg:first-child,.instantHeader h3 svg,.datejump svg{margin-right:6px}
+ .datejump svg{margin-left:4px}
+ .row>.link+.link,.row>.mini+.mini{margin-left:6px}
+ .sheet,.choicePanel,.dateDialog,.confirmBox{width:100%}
+ .dateDialog{--pickCell:38px}
+ .pickDay>i{height:32px;width:32px}
+ .quickClock{flex:0 0 47%;margin-right:8px}
+ .tile .dot,.quickAlertSettings svg,.instantOptions svg,.mini svg,.langRow small+svg,.sheethead button+button{margin-right:5px}
+ .quickAlertSettings{margin-left:8px}
+ .sheetfoot>button+button,.langRow small+svg{margin-left:8px}
+ .langRow small+svg{margin-right:0}
+ .quickAlertSettings,.instantHeader h3{white-space:normal}
+ .instantHeader h3{overflow-wrap:break-word}
+ .sheethead h2{overflow-wrap:break-word}
+ .instantHeader h3,.instantHeader>button{min-height:36px}
+ @media(max-width:370px){.instantHeader h3{font-size:.9rem}.instantHeader button{font-size:.8rem}.instantHeader h3 svg{display:none}}
+ .swatchGrid button{height:32px}
+ #shade{height:170px}
+ .tile .digits{font-size:1.85rem}
+ .pairs .tile .digits{font-size:1.36rem}
+ .pairs .tile .digits.long{font-size:1.04rem}
+ .calhead>.row>button+button,header>.row>button+button{margin-left:4px}
 }

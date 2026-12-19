@@ -3,7 +3,7 @@
 const assert=require('node:assert/strict'),{chromium}=require('playwright');
 const {pathToFileURL}=require('node:url'),path=require('node:path');
 const app=pathToFileURL(process.env.TEST_INDEX||path.join(__dirname,'../app/src/main/assets/index.html')).href;
-const demo=pathToFileURL(process.env.PREVIEW||path.resolve('Xinghui-3.6.0-preview.html')).href;
+const demo=pathToFileURL(process.env.PREVIEW||path.resolve('Xinghui-4.0.0-preview.html')).href;
 async function test(browser,file,isDemo){
  const p=await browser.newPage({locale:'zh-CN',viewport:{width:390,height:844},isMobile:true,hasTouch:true});
  p.setDefaultTimeout(5000);

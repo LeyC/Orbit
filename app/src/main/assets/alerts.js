@@ -2,7 +2,7 @@
 const stockTones=[
  ['bell','清钟','Chime',3750],['harp','星弦','Starlight',3410],['pulse','短笛','Pipes',3090],
  ['bamboo','竹影','Bamboo',3550],['dew','晨露','Dew',3930],['dawn','破晓','Dawn',4400],
- ['orbit','星轨','Orbit',4090],['echo','远山','Echo',4430],['beacon','灯塔','Beacon',3100]
+ ['orbit','星轨','Star trail',4090],['echo','远山','Echo',4430],['beacon','灯塔','Beacon',3100]
 ];
 const stockKeys=stockTones.map(x=>x[0]);
 const isAudioKey=k=>typeof k==='string'&&/^a[a-z0-9]{8,48}$/.test(k);
@@ -21,7 +21,7 @@ function loadTones(json){
  }catch(e){toneLibrary={items:[]}}
 }
 function toneMs(key){
- return Number(toneDurations[key]||stockTones.find(t=>t[0]===key)?.[3]||toneLibrary.items.find(t=>t.key===key)?.ms||toneLibrary[key]||0)
+ return Number(toneDurations[key]||(stockTones.find(t=>t[0]===key)||[])[3]||(toneLibrary.items.find(t=>t.key===key)||{}).ms||toneLibrary[key]||0)
 }
 function toneLength(key){
  const ms=toneMs(key);
@@ -49,7 +49,7 @@ function receiveToneLibrary(id,json){
  }else updateToneInfo()
 }
 function requestToneLengths(field){
- if(!N?.measureTones||field.measured)return;
+ if(!N||!N.measureTones||field.measured)return;
  field.measured=true;N.measureTones()
 }
 function receiveToneLengths(system,notice){
@@ -57,7 +57,7 @@ function receiveToneLengths(system,notice){
  updateToneInfo()
 }
 function prepareSounds(field){
- if(N?.requestToneLibrary&&!field.libraryId){
+ if(N&&N.requestToneLibrary&&!field.libraryId){
   field.libraryId=++toneRequest;
   N.requestToneLibrary(field.libraryId)
  }
@@ -93,7 +93,7 @@ function pickAudio(){
  if(N&&N.chooseAudio){N.chooseAudio();return}
  const input=document.createElement('input');input.type='file';input.accept='audio/*';
  input.onchange=async()=>{
-  const f=input.files?.[0];if(!f)return;
+  const f=input.files&&input.files[0];if(!f)return;
   if(f.size>16*1024*1024)return toast(ui('音频文件不能超过 16 MB','Maximum file size is 16 MB'));
   let decoded;
   try{decoded=await audioContext().decodeAudioData(await f.arrayBuffer())}
@@ -166,7 +166,7 @@ function timerOptions(x){
  return {vibrate:o.vibrate!==false,ring:o.ring!==false,tone:safeTone(o.tone)?o.tone:'bell',silentMedia:o.silentMedia!==false,full:o.full===true}
 }
 function alertFields(x){
- if(!N?.requestToneLibrary)loadTones();
+ if(!N||!N.requestToneLibrary)loadTones();
  const a=timerOptions(x);
  return `<section id="alertFields">
  <div class="row between arrivalTitle"><h3>${icon('bell',18)}${ui('到点提醒','When the timer ends')}</h3>
@@ -174,7 +174,7 @@ function alertFields(x){
  ${switcher('endVibrate',ui('振动','Vibrate'),a.vibrate,'syncAlertForm()')}
  ${switcher('endRing',ui('响铃','Play sound'),a.ring,'syncAlertForm()')}
  <div id="ringOptions" class="row">
- <label for="endTone">${ui('铃声','Tone')}</label>${dropdown('endTone',editorTones(a.tone,!!N?.requestToneLibrary),a.tone,'syncAlertForm()')}
+ <label for="endTone">${ui('铃声','Tone')}</label>${dropdown('endTone',editorTones(a.tone,!!(N&&N.requestToneLibrary)),a.tone,'syncAlertForm()')}
  <button id="listenTone" class="mini" onclick="playSample()" type="button"></button>
  </div>
  <div id="soundExtra">
@@ -200,7 +200,7 @@ function syncAlertForm(recheck=false){
  shown('ringOptions',a.ring);shown('soundExtra',a.ring);
  const fields=$('alertFields'),field=$('endTone');
  sampleIcon();
- if(!N?.requestAlertInfo){
+ if(!N||!N.requestAlertInfo){
   paintAlertInfo(N?directAccessInfo(false):{});
   if(a.ring)prepareSounds(field);
   return
@@ -224,7 +224,7 @@ function paintAlertInfo(info){
  const lines=[],access=[];
  if(val('kind')==='loop')lines.push(ui('换段短暂响铃或振动，全部循环结束后显示完成提醒。','Brief signals between intervals. The completion screen appears after the final round.'));
  if(a.full){
-  if(info.overlayAllowed===false)lines.push(ui('要在桌面或其他应用上全屏提醒，请允许「显示在其他应用上层」。如出现应用列表，请选「星回」。','For alerts over other apps, allow “Display over other apps”. Choose Xinghui in the list.'));
+  if(info.overlayAllowed===false)lines.push(ui('要在桌面或其他应用上全屏提醒，请允许「显示在其他应用上层」。如出现应用列表，请选「星回」。','For alerts over other apps, allow “Display over other apps”. Choose Orbit in the list.'));
   else lines.push(ui('全屏会显示计时器名称。锁屏和其他应用上的显示方式取决于系统授权。','Full-screen alerts show the timer name. The lock screen and other apps require separate system permissions.'));
  }
  if(!N&&a.ring&&['system','notice'].includes(a.tone))lines.push(ui('系统铃声请在手机上试听。','Preview system sounds on your phone.'));
@@ -253,7 +253,7 @@ function tryTimerAlert(){
   if(a.ring&&window.AudioContext){
    try{if(!soundContext)soundContext=new AudioContext();soundContext.resume().catch(()=>{})}catch(e){}
   }
-  timerTrial=setTimeout(()=>showArrival({...a,tag:'trial.'+Date.now(),name:ui('星回 · 计时测试','Xinghui · Timer test'),detail:endLabel('down')}),5000)
+  timerTrial=setTimeout(()=>showArrival({...a,tag:'trial.'+Date.now(),name:ui('星回 · 计时测试','Orbit · Timer test'),detail:endLabel('down')}),5000)
  }
  toast(N?ui('5 秒后按当前设置提醒，可切到桌面或锁屏','Test in 5 seconds. Go Home or lock the screen.'):ui('5 秒后演示，振动和跨应用显示需在手机测试','Demo in 5 seconds. Test vibration and overlays on Android.'))
 }
@@ -273,7 +273,7 @@ function browserChime(key){
 function playSample(key=val('endTone')){
  const same=playingSample&&sampleKey===key;
  stopSample();if(same)return;
- if(N&&N.previewTone)N.previewTone(key,$('quietMedia')?.checked!==false);
+ if(N&&N.previewTone)N.previewTone(key,($('quietMedia')||{}).checked!==false);
  else{
   sampleNode=audioNode(key);
   if(!sampleNode)return toast(ui('请在手机上试听','Listen on your phone'))
@@ -364,7 +364,7 @@ function paintArrivals(pickDelay=false){
  const title=items.map(a=>`<strong>${esc(a.name)}</strong>`).join('');
  const desc=many?msg('{0} 个计时已结束','{0} timers finished',items.length):items[0].detail;
  const dismiss=a.dismiss||(items.some(quickTarget)?ui('不固定','Don’t save'):many?ui('全部知道了','Dismiss all'):ui('知道了','Dismiss'));
- const label=sample?ui('提醒预览','Preview'):ui('星回','Xinghui');
+ const label=sample?ui('提醒预览','Preview'):ui('星回','Orbit');
  const pin=items.some(quickTarget)?`<button type="button" id="pinInstant" onclick="beginPin()">${icon('plus',17)}${ui('命名并固定','Name & save')}</button>`:'';
  const content=full?`${finishHeading(a,title,desc,label)}${pin}${snoozeControls()}`:`${icon('bell',23)}
  <div class="arrivalCopy">${title}<span>${esc(desc)}</span></div>${pin}

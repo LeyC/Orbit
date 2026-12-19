@@ -1,5 +1,9 @@
 <resources>
-    <string name="app_name">星回</string>
-    <string name="today_widget">Xinghui · 오늘의 할 일</string>
-    <string name="date_widget">Xinghui · 내 기념일</string>
+    <string name="app_name">별의 순환</string>
+    <string name="today_widget">별의 순환 · 오늘의 할 일</string>
+    <string name="date_widget">별의 순환 · 내 기념일</string>
+    <string name="web_title">Android 시스템 WebView가 필요합니다</string>
+    <string name="web_message">웹 구성요소가 없거나 사용 중지되었거나 너무 오래되었습니다. Android 시스템 WebView 또는 Chrome을 사용 설정하거나 업데이트한 후 다시 시도하세요. 기기 데이터를 유지하려면 별의 순환을 삭제하지 마세요.</string>
+    <string name="web_settings">앱 관리 열기</string>
+    <string name="web_retry">다시 시도</string>
 </resources>

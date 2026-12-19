@@ -1,5 +1,9 @@
 <resources>
-    <string name="app_name">星回</string>
-    <string name="today_widget">Xinghui · Tâches du jour</string>
-    <string name="date_widget">Xinghui · Mes dates</string>
+    <string name="app_name">Orbite</string>
+    <string name="today_widget">Orbite · Tâches du jour</string>
+    <string name="date_widget">Orbite · Mes dates</string>
+    <string name="web_title">Android System WebView requis</string>
+    <string name="web_message">Le composant Web est absent, désactivé ou trop ancien. Activez ou mettez à jour Android System WebView ou Chrome, puis réessayez. Gardez Orbite installé pour conserver vos données.</string>
+    <string name="web_settings">Gérer les applications</string>
+    <string name="web_retry">Réessayer</string>
 </resources>

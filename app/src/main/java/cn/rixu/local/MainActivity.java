@@ -83,6 +83,51 @@ public class MainActivity extends Activity {
     private Uri destination;
     private String home="file:///android_asset/index.html";
 
+    // The system can leave the provider disabled (or remove it during an update).
+    // Never load the data bridge, interpret startup as corruption, or write defaults in that case.
+    private WebView openRenderer(){
+        try{
+            android.content.pm.PackageInfo provider=WebView.getCurrentWebViewPackage();
+            if(provider==null)return null;
+            String version=provider.versionName;
+            if(version!=null&&version.matches("[0-9]+[.].*")&&Integer.parseInt(version.split("[.]")[0])<69)return null;
+            return new WebView(this);
+        }catch(RuntimeException|LinkageError e){
+            android.util.Log.w("rixu","System WebView unavailable",e);
+            return null;
+        }
+    }
+    private void showRendererHelp(){
+        android.content.res.Configuration config=new android.content.res.Configuration(getResources().getConfiguration());
+        config.setLocale(java.util.Locale.forLanguageTag(Lang.code(this)));
+        Context local=createConfigurationContext(config);
+        int unit=Math.round(8*getResources().getDisplayMetrics().density);
+        ScrollView scroll=new ScrollView(this);
+        scroll.setFillViewport(true);
+        LinearLayout stack=new LinearLayout(this);
+        stack.setOrientation(LinearLayout.VERTICAL);
+        stack.setGravity(Gravity.CENTER_VERTICAL);
+        stack.setPadding(unit*3,unit*4,unit*3,unit*4);
+        TextView brand=new TextView(this);
+        brand.setText(local.getString(R.string.app_name));brand.setTextSize(18);brand.setTextColor(0xff244ab2);
+        stack.addView(brand);
+        TextView title=new TextView(this);
+        title.setText(local.getString(R.string.web_title));title.setTextSize(23);
+        title.setTypeface(Typeface.DEFAULT_BOLD);title.setTextColor(0xff183342);title.setPadding(0,unit*2,0,unit);
+        stack.addView(title);
+        TextView body=new TextView(this);
+        body.setText(local.getString(R.string.web_message));body.setTextSize(16);body.setTextColor(0xff455866);
+        body.setLineSpacing(0,1.22f);body.setPadding(0,0,0,unit*3);stack.addView(body);
+        Button manage=new Button(this);manage.setAllCaps(false);manage.setText(local.getString(R.string.web_settings));
+        manage.setOnClickListener(v->systemScreen(new Intent(Settings.ACTION_MANAGE_APPLICATIONS_SETTINGS)));
+        stack.addView(manage);
+        Button again=new Button(this);again.setAllCaps(false);again.setText(local.getString(R.string.web_retry));
+        again.setOnClickListener(v->recreate());stack.addView(again);
+        scroll.addView(stack);
+        frame.addView(scroll,new FrameLayout.LayoutParams(-1,-1));
+        getWindow().getDecorView().setSystemUiVisibility(getWindow().getDecorView().getSystemUiVisibility()
+            |View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR|View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
+    }
     @Override protected void onCreate(Bundle state){
         super.onCreate(state);
         if(state!=null)picking=state.getString("picking","");
@@ -94,8 +139,6 @@ public class MainActivity extends Activity {
         }
         frame=new FrameLayout(this);
         frame.setBackgroundColor(0xfff6f7f2);
-        web=new WebView(this);web.setBackgroundColor(0xfff6f7f2);
-        frame.addView(web,new FrameLayout.LayoutParams(-1,-1));
         frame.setOnApplyWindowInsetsListener((v,in)->{
             if(Build.VERSION.SDK_INT>=30){
                 Insets b=in.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout()|WindowInsets.Type.ime());
@@ -104,6 +147,10 @@ public class MainActivity extends Activity {
             return in.consumeSystemWindowInsets();
         });
         setContentView(frame);
+        web=openRenderer();
+        if(web==null){showRendererHelp();return;}
+        web.setBackgroundColor(0xfff6f7f2);
+        frame.addView(web,new FrameLayout.LayoutParams(-1,-1));
         WebSettings s=web.getSettings();
         s.setJavaScriptEnabled(true);s.setAllowFileAccess(false);s.setAllowContentAccess(false);
         s.setBlockNetworkLoads(true);s.setAllowFileAccessFromFileURLs(false);s.setAllowUniversalAccessFromFileURLs(false);
@@ -122,9 +169,9 @@ public class MainActivity extends Activity {
     @Override public void onTopResumedActivityChanged(boolean onTop){
         super.onTopResumedActivityChanged(onTop);top=onTop;
     }
-    @Override protected void onResume(){super.onResume();current=new java.lang.ref.WeakReference<>(this);resumed=true;web.onResume();if(ready){Store.refresh(this,true);Snooze.refresh(this);}sync();}
-    @Override protected void onPause(){resumed=false;silenceSample();web.onPause();super.onPause();}
-    @Override protected void onDestroy(){if(current.get()==this)current.clear();ready=false;editorReads.shutdownNow();pending.clear();frame.removeAllViews();web.destroy();super.onDestroy();}
+    @Override protected void onResume(){super.onResume();if(web==null)return;current=new java.lang.ref.WeakReference<>(this);resumed=true;web.onResume();if(ready){Store.refresh(this,true);Snooze.refresh(this);}sync();}
+    @Override protected void onPause(){resumed=false;silenceSample();if(web!=null)web.onPause();super.onPause();}
+    @Override protected void onDestroy(){if(current.get()==this)current.clear();ready=false;editorReads.shutdownNow();pending.clear();frame.removeAllViews();if(web!=null)web.destroy();super.onDestroy();}
     @Override public void onBackPressed(){
         if(ready)web.evaluateJavascript("window.goBack && goBack()",v->{if(!"true".equals(v))moveTaskToBack(true);});
         else super.onBackPressed();
@@ -145,7 +192,7 @@ public class MainActivity extends Activity {
     }
     private void info(String text){Toast.makeText(this,text,Toast.LENGTH_LONG).show();}
     private void systemScreen(Intent i){
-        try{startActivity(i);}catch(Exception e){info(Lang.text(MainActivity.this,"请在系统设置中找到星回，手动开启权限","Enable permissions for Xinghui in system settings."));}
+        try{startActivity(i);}catch(Exception e){info(Lang.text(MainActivity.this,"请在系统设置中找到星回，手动开启权限","Enable permissions for Orbit in system settings."));}
     }
     private void notifications(){
         if(Build.VERSION.SDK_INT>=33&&checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED
@@ -274,7 +321,7 @@ public class MainActivity extends Activity {
                 try{
                     if(m.isRequestPinAppWidgetSupported()&&m.requestPinAppWidget(Widgets.provider(ctx,"plan".equals(kind)),null,null))return;
                 }catch(Exception ignored){}
-                info(Lang.text(MainActivity.this,"请长按桌面空白处，在小组件中选择星回","Long-press the home screen and choose Xinghui under Widgets."));
+                info(Lang.text(MainActivity.this,"请长按桌面空白处，在小组件中选择星回","Long-press the home screen and choose Orbit under Widgets."));
             });
         }
 
@@ -324,7 +371,7 @@ public class MainActivity extends Activity {
             runOnUiThread(()->{
                 fileKind=kind;fileData=body;
                 openFile(new Intent(Intent.ACTION_CREATE_DOCUMENT).setType("application/json").addCategory(Intent.CATEGORY_OPENABLE)
-                    .putExtra(Intent.EXTRA_TITLE,"Xinghui-"+kind+"-"+java.time.LocalDate.now()+".json"),23);
+                    .putExtra(Intent.EXTRA_TITLE,Lang.text(ctx,"星回","Orbit")+"-"+kind+"-"+java.time.LocalDate.now()+".json"),23);
             });
         }
         @JavascriptInterface public void importDoc(String kind){

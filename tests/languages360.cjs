@@ -1,7 +1,7 @@
 'use strict';
 const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),{pathToFileURL}=require('node:url');
 const app=pathToFileURL(process.env.TEST_INDEX||path.join(__dirname,'../app/src/main/assets/index.html')).href;
-const desktop=pathToFileURL(process.env.PREVIEW||path.resolve("Xinghui-3.6.0-preview.html")).href;
+const desktop=pathToFileURL(process.env.PREVIEW||path.resolve("Xinghui-4.0.0-preview.html")).href;
 const codes=['zh','en','fr','de','es','ja','ko'];
 const regions=['zh-CN','en-GB','fr-CA','de-AT','es-MX','ja-JP','ko-KR'];
 const settings=['设置','Settings','Réglages','Einstellungen','Ajustes','設定','설정'];
@@ -56,7 +56,7 @@ function ok(condition,message){assert.ok(condition,message);count++}
     return issues
   })()`);
   ok(!over.length,code+' overflow '+JSON.stringify(over));
-  await check(`main.querySelector('header p').textContent===ui('星回','Xinghui')+' · 3.6.0'`);
+  await check(`main.querySelector('header p').textContent===ui('星回','Orbit')+' · 4.0.0'`);
   const dialogs=await run(`(()=>{
    const list=[appearance,homeForm,navigationForm,categoryManager,widgetMenu,()=>widgetForm('plan'),()=>widgetForm('days'),arrivalStudio,()=>arrivalStudio('quick'),()=>arrivalStudio('text'),historyForm,storageForm,trashForm,groupMenu,timerOrderSheet];
    return list.map(f=>{f();const good=modalKind&&!!$('inside')&&!!modal.querySelector('h2').textContent&&!/undefined|NaN|\\{0\\}/.test(modal.innerText);closeSheet();return !!good})

@@ -2,7 +2,7 @@
 const templates=labels(()=>[
  [ui('霁蓝时序','Blue hour'),startStyle('plan')],
  [ui('透明浮字','Air'),{skin:'air',bg:'#26344b',fg:'#ffffff',accent:'#fcf5c2',opacity:0,showTitle:false,bold:true,align:'center',size:18,layout:'horizontal'}],
- [ui('星轨','Orbit'),{skin:'orbit',fill:'gradient',bg:'#111935',second:'#363d76',fg:'#f4f4ff',accent:'#ffe0a2',opacity:100,radius:24,layout:'grid',align:'center',bold:true,size:15}],
+ [ui('星轨','Star trail'),{skin:'orbit',fill:'gradient',bg:'#111935',second:'#363d76',fg:'#f4f4ff',accent:'#ffe0a2',opacity:100,radius:24,layout:'grid',align:'center',bold:true,size:15}],
  [ui('纸上手账','Notebook'),{skin:'paper',bg:'#fff7e4',fg:'#4c3a30',accent:'#a14028',font:'serif',tracking:3,radius:10,opacity:100,size:15}],
  [ui('远行票根','Boarding pass'),{skin:'ticket',bg:'#ffead3',fg:'#642a14',accent:'#ab3d16',opacity:100,radius:16,font:'monospace',layout:'single',size:17,bold:true}],
  [ui('紫藤清单','Lilac'),{skin:'capsule',bg:'#ede6ff',fg:'#322550',accent:'#6742bb',radius:24,opacity:98,size:15,fill:'gradient',second:'#e4edff'}],

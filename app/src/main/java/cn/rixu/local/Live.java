@@ -9,7 +9,7 @@ import java.util.*;
 final class Live {
     static int boot(Context c){return Settings.Global.getInt(c.getContentResolver(),Settings.Global.BOOT_COUNT,-1);}
     // Notification identity is (tag,id). Ordinary saves must never sweep follow-ups.
-    private static final int TIMER=2,LATER=5,VERSION=333;
+    private static final int TIMER=2,LATER=5,VERSION=400;
     static String channel(Context c){
         NotificationManager nm=c.getSystemService(NotificationManager.class);
         NotificationChannel old=nm.getNotificationChannel("live");
@@ -97,6 +97,7 @@ final class Live {
                 PendingIntent[] actions={s.action(c,"view"),s.toggle(c),s.action(c,"edit"),s.action(c,"stop")};
                 long base=mono+(s.anchor-now);
                 Notification.Builder b=new Notification.Builder(c,channel).setSmallIcon(R.drawable.notify)
+                    .setGroup("orbit.timer.running").setGroupAlertBehavior(Notification.GROUP_ALERT_ALL)
                     .setOngoing(true).setAutoCancel(false).setOnlyAlertOnce(true).setColor(0xff244ab2).setContentTitle(s.name)
                     .setVisibility(Notification.VISIBILITY_PUBLIC).setCategory(Notification.CATEGORY_STOPWATCH)
                     .setContentIntent(actions[0]).setContentText(description)
@@ -145,7 +146,7 @@ final class Live {
         if(session<=0||System.currentTimeMillis()-at>=300000)return;
         try{
             TimerAlerts.post(c,new JSONObject().put("id","test").put("session",session)
-                .put("at",at).put("final",true).put("name",Lang.text(c,"星回 · 计时测试","Xinghui · Timer test"))
+                .put("at",at).put("final",true).put("name",Lang.text(c,"星回 · 计时测试","Orbit · Timer test"))
                 .put("body","倒计时已结束").put("tone",i.getStringExtra("tone"))
                 .put("ring",i.getBooleanExtra("ring",false)).put("vibrate",i.getBooleanExtra("vibrate",false))
                 .put("full",i.getBooleanExtra("full",false)).put("silentMedia",i.getBooleanExtra("silentMedia",true)));
@@ -165,7 +166,7 @@ final class Live {
         try{
             String id="probe";
             if(!Store.allowed(c))return;
-            Store.show(c,new JSONObject().put("id",id).put("page","plan").put("name",Lang.text(c,"星回 · 提醒测试","Xinghui · Test reminder")).put("body",Lang.text(c,"测试提醒已触发，点按返回日历。","Test sent. Tap to open Calendar.")));
+            Store.show(c,new JSONObject().put("id",id).put("page","plan").put("name",Lang.text(c,"星回 · 提醒测试","Orbit · Test reminder")).put("body",Lang.text(c,"测试提醒已触发，点按返回日历。","Test sent. Tap to open Calendar.")));
             Store.prefs(c).edit().putLong("testSent",System.currentTimeMillis()).apply();
         }catch(Exception ignored){}
     }

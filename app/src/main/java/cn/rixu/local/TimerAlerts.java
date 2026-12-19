@@ -116,8 +116,11 @@ final class TimerAlerts {
         Intent verifyScreen=null;
         if(p.full&&!inApp){
             Intent screen=new Intent(c,AlarmScreen.class).setData(Uri.fromParts("rixu",p.tag,null))
-                .putExtra("tag",p.tag).putExtra("event",p.event).putExtra("name",p.name).putExtra("detail",p.detail)
+                .putExtra("tag",p.tag)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TOP);
+            // An unfinished progress card or a previous alert must not turn
+            // a fresh alarm into a silent child of an automatic summary.
+            b.setGroup("orbit.timer.finish").setGroupAlertBehavior(Notification.GROUP_ALERT_ALL);
             boolean lock=!p.useWindow(inApp,AlarmPanel.unlocked(c),AlarmPanel.allowed(c))&&p.useLockScreen(inApp,fullAllowed(c));
             PendingIntent open=lock?launchIntent(c,screen):PendingIntent.getActivity(c,0,screen,FLAGS);
             b.setContentIntent(open).setAutoCancel(false);
@@ -130,6 +133,17 @@ final class TimerAlerts {
         }
         nm.notify(p.end?p.tag:p.id,p.end?END:STEP,b.build());
         if(verifyScreen!=null)checkLocked(c,verifyScreen,p.tag);
+    }
+    static java.util.Set<String> postedEnds(Context c){
+        java.util.Set<String> keys=new java.util.HashSet<>();
+        try{
+            for(android.service.notification.StatusBarNotification n:c.getSystemService(NotificationManager.class).getActiveNotifications())
+                if(n.getId()==END&&AlarmPlan.valid(n.getTag()))keys.add(n.getTag());
+            return keys;
+        }catch(RuntimeException ex){
+            android.util.Log.w("rixu","Current notifications unavailable",ex);
+            return null;
+        }
     }
     static void dismiss(Context c,String tag){
         if(!AlarmPlan.valid(tag))return;

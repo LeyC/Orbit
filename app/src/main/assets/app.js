@@ -131,7 +131,7 @@ function go(p){
 // Keep full page titles and accessible labels. Use familiar shorter tab names on small screens.
 function tabName(p){
  const compact={de:{settings:'Optionen'},fr:{plan:'Agenda'},es:{plan:'Agenda',timer:'Reloj'}};
- return compact[locale]?.[p]||names[p]
+ return (compact[locale]||{})[p]||names[p]
 }
 function draw(top=false){
  if(rescue||failedWrite)return;
@@ -233,7 +233,7 @@ function directAccessInfo(settings){
  return data
 }
 function requestSettingsInfo(){
- if(N?.requestAlertInfo&&pg==='settings')N.requestAlertInfo(settingsRequest=++alertRequestId,true)
+ if(N&&N.requestAlertInfo&&pg==='settings')N.requestAlertInfo(settingsRequest=++alertRequestId,true)
 }
 function receiveAlertInfo(id,data){
  if(id===settingsRequest){
@@ -245,7 +245,7 @@ function receiveAlertInfo(id,data){
   return
  }
  const fields=$('alertFields');
- if(fields?.infoId!==id||!isShown(modal))return;
+ if(!fields||fields.infoId!==id||!isShown(modal))return;
  fields.accessInfo=data;
  if(!fields.hidden)paintAlertInfo(data)
 }

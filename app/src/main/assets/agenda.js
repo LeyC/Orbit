@@ -205,6 +205,15 @@ function detach(x,source,target,change){
  x.skip=[...(x.skip||[]),source];
  db.tasks.push({...x,date:target,id:makeId(),repeat:'none',until:'',skip:[],done:complete(x,source)?[target]:[],...change});
 }
+// Until a weekday is explicitly chosen, a new schedule follows the start date.
+// The flag belongs to this form so it cannot leak to the next schedule.
+function taskWeekdays(date,suggested){
+ const picker=$('weekly');
+ if(!picker||picker.dataset.explicit||!validDate(date))return;
+ const selectedDays=suggested&&suggested.length?suggested:[weekDay(date)];
+ picker.querySelectorAll('[name=week]').forEach(el=>el.checked=selectedDays.includes(+el.value));
+ if(suggested&&suggested.length)picker.dataset.explicit='1'
+}
 function taskForm(id='',timed=false,s=selected,minute){
  const x=byID(db.tasks,id)||{date:s,color:0},hasTime=!!x.start||timed;
  const now=new Date();
@@ -229,7 +238,10 @@ function taskForm(id='',timed=false,s=selected,minute){
  parsedTask=null;groupChanged();showOverlap();
  if(!id)$('name').oninput=watchInput;
  $('inside').addEventListener('change',showOverlap);
- if(!id)$('date').addEventListener('change',()=>{if(validDate(val('date')))document.querySelectorAll('[name=week]').forEach(e=>e.checked=+e.value===weekDay(val('date')))});
+ if(!id){
+  $('weekly').addEventListener('change',e=>{if(e.target.name==='week')e.currentTarget.dataset.explicit='1'});
+  $('date').addEventListener('change',()=>taskWeekdays(val('date')))
+ }
  repeatChange();shown('customLead',val('lead')==='other');
 }
 function adjustEnd(){if(val('start')&&(!val('finish')||val('start')>=val('finish')))$('finish').value=hm(Math.min(1439,minutes(val('start'))+60))}

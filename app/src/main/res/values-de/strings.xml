@@ -1,5 +1,9 @@
 <resources>
-    <string name="app_name">星回</string>
-    <string name="today_widget">Xinghui · Heute zu tun</string>
-    <string name="date_widget">Xinghui · Meine Tage</string>
+    <string name="app_name">Umlaufbahn</string>
+    <string name="today_widget">Umlaufbahn · Heute zu tun</string>
+    <string name="date_widget">Umlaufbahn · Meine Tage</string>
+    <string name="web_title">Android System WebView erforderlich</string>
+    <string name="web_message">Die Webkomponente fehlt, ist deaktiviert oder veraltet. Android System WebView oder Chrome aktivieren oder aktualisieren und erneut versuchen. Umlaufbahn bitte nicht deinstallieren, damit die lokalen Daten erhalten bleiben.</string>
+    <string name="web_settings">Apps verwalten</string>
+    <string name="web_retry">Erneut versuchen</string>
 </resources>

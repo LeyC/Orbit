@@ -32,7 +32,7 @@ function syncLanguage(){
  locale=next;english=locale!=='zh';
  if(changed)dateCache.clear();
  document.documentElement.lang=english?locale:'zh-CN';
- document.title=ui('星回','Xinghui');
+ document.title=ui('星回','Orbit');
  if(changed){
   languageListeners.forEach(fn=>fn());
   if(window.drawDesk)window.drawDesk()

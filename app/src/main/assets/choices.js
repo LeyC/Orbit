@@ -7,11 +7,12 @@ function choiceName(el){
  if(el.id==='endTone')return ui('铃声','Tone');
  if(el.id==='instance')return ui('桌面小组件','Home widget');
  if(el.id==='dim')return ui('预览尺寸','Preview size');
- return el.getAttribute('aria-label')||el.closest('.field')?.firstElementChild?.textContent.trim()||ui('请选择','Choose an option')
+ const field=el.closest('.field'),label=field&&field.firstElementChild;
+ return el.getAttribute('aria-label')||label&&label.textContent.trim()||ui('请选择','Choose an option')
 }
 function updateChoiceName(el){
- const button=el.parentElement?.querySelector('.choiceTap');
- if(button)button.setAttribute('aria-label',choiceName(el)+' · '+(el.selectedOptions?.[0]?.textContent||el.value))
+ const button=el.parentElement&&el.parentElement.querySelector('.choiceTap');
+ if(button)button.setAttribute('aria-label',choiceName(el)+' · '+(el.selectedOptions&&el.selectedOptions[0]&&el.selectedOptions[0].textContent||el.value))
 }
 function enhanceChoice(el){
  if(el.closest('.choiceShell'))return;
@@ -43,9 +44,10 @@ const choiceWatcher=new MutationObserver(records=>{
 for(const id of ['main','modal','question'])choiceWatcher.observe($(id),{subtree:true,childList:true});
 function closeChoices(){
  const el=choosing;choosing=null;
- if(el?.id==='endTone')stopSample();
+ if(el&&el.id==='endTone')stopSample();
  closeLayer(choiceLayer);
- if(el?.isConnected)el.parentElement.querySelector('.choiceTap')?.focus({preventScroll:true})
+ const trigger=el&&el.isConnected&&el.parentElement.querySelector('.choiceTap');
+ if(trigger)trigger.focus({preventScroll:true})
 }
 function applyChoice(value){
  const el=choosing;if(!el)return;
@@ -58,7 +60,7 @@ function applyChoice(value){
 function openChoices(el){
  if(!el.isConnected||el.disabled||choosing||failedWrite||rescue)return;
  stopSample();cancelCardTap();stopPull();
- document.activeElement?.blur();
+ if(document.activeElement)document.activeElement.blur();
  choosing=el;
  const time=el.type==='time',tone=el.id==='endTone',filter=!time&&!tone&&el.options.length>9;
  choiceLayer.innerHTML=`<section class="choicePanel" role="dialog" aria-modal="true" aria-labelledby="choiceHeading">
@@ -89,10 +91,10 @@ function renderChoices(el){
  let section='',html='';
  for(const [i,o] of [...el.options].entries()){
   const key=o.value;
-  const group=tone?isAudioKey(key)?ui('我的音频','My audio'):systemTone(key)?ui('手机系统','System'):ui('星回铃声','Xinghui tones'):'';
+  const group=tone?isAudioKey(key)?ui('我的音频','My audio'):systemTone(key)?ui('手机系统','System'):ui('星回铃声','Orbit tones'):'';
   if(group!==section){section=group;html+=`<h3 class="choiceGroup">${group}</h3>`}
   const layout=el.id==='fin_layout'?finishLayouts.find(row=>row[0]===key):null;
-  const graphic=el.id==='fin_mark'?key:layout?'view'+key[0].toUpperCase()+key.slice(1):mode?({up:'clock',down:'timer',loop:'reset'})[key]:el.id==='category'?groupBy(key)?.icon:'';
+  const graphic=el.id==='fin_mark'?key:layout?'view'+key[0].toUpperCase()+key.slice(1):mode?({up:'clock',down:'timer',loop:'reset'})[key]:el.id==='category'?(groupBy(key)||{}).icon:'';
   const hint=layout?ui(layout[3],layout[4]):mode?({down:ui('设定时长，到点提醒','Alert at the end'),up:ui('从零开始累计时间','Count up from zero'),loop:ui('按轮次交替专注和休息','Alternate focus and breaks')})[key]:'';
   const note=tone?`<small data-length="${esc(key)}">${esc(toneLength(key))}</small>`:hint?`<small>${esc(hint)}</small>`:'';
   html+=`<div class="choiceItem${o.selected?' pickedChoice':''}">
@@ -115,7 +117,7 @@ choiceLayer.onkeydown=e=>{
  const tabs=[...choiceLayer.querySelectorAll('button:enabled,input')].filter(b=>b.getClientRects().length);
  if(e.key==='Tab'){
   const next=tabs.indexOf(e.target)+(e.shiftKey?-1:1);
-  if(next>=tabs.length||next<0){e.preventDefault();tabs[next<0?tabs.length-1:0]?.focus()}
+  if(next>=tabs.length||next<0){e.preventDefault();const target=tabs[next<0?tabs.length-1:0];if(target)target.focus()}
  }else if(e.target.matches('.choiceRow')&&['ArrowDown','ArrowUp'].includes(e.key)){
   const items=tabs.filter(b=>b.matches('.choiceRow'));
   e.preventDefault();items[(items.indexOf(e.target)+(e.key==='ArrowDown'?1:-1)+items.length)%items.length].focus()

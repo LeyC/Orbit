@@ -1,5 +1,9 @@
 <resources>
-    <string name="app_name">星回</string>
-    <string name="today_widget">星回 · 今日のタスク</string>
-    <string name="date_widget">星回 · 記念日</string>
+    <string name="app_name">星巡り</string>
+    <string name="today_widget">星巡り · 今日のタスク</string>
+    <string name="date_widget">星巡り · 記念日</string>
+    <string name="web_title">Android システムの WebView が必要です</string>
+    <string name="web_message">WebView が見つからないか、無効または古いバージョンです。Android システムの WebView または Chrome を有効にするか更新して、もう一度お試しください。データを残すため、星巡りを削除しないでください。</string>
+    <string name="web_settings">アプリの管理を開く</string>
+    <string name="web_retry">再試行</string>
 </resources>

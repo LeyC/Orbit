@@ -208,7 +208,7 @@ function bindSheetPull(layer,dismiss){
  function start(e,p,id){
   if(!free()||drag||e.defaultPrevented)return;
   const box=layer.firstElementChild,hit=e.target;
-  if(!box?.contains(hit)||hit.closest('input,textarea,select,[contenteditable],[data-reorder],.grip,.resize,.wheel,.clockWheels,#shade,.logWrap,.sheetfoot,.choiceFoot'))return;
+  if(!box||!box.contains(hit)||hit.closest('input,textarea,select,[contenteditable],[data-reorder],.grip,.resize,.wheel,.clockWheels,#shade,.logWrap,.sheetfoot,.choiceFoot'))return;
   const header=hit.closest('.sheethead,.handle,.choiceHeading');
   const scroll=header?null:hit.closest('.tabbody,.choiceBody,#inside');
   if(!header&&(!scroll||scroll.scrollTop>0))return;
@@ -220,7 +220,7 @@ function bindSheetPull(layer,dismiss){
   if(!free()||layer.firstElementChild!==box||e.defaultPrevented||!e.cancelable){abort();return}
   const dy=p.clientY-d.y,dx=Math.abs(p.clientX-d.x);
   if(!d.active){
-   if(dy<-5||dx>8&&dx>=Math.abs(dy)||d.scroll?.scrollTop>0){drag=null;return}
+   if(dy<-5||dx>8&&dx>=Math.abs(dy)||d.scroll&&d.scroll.scrollTop>0){drag=null;return}
    if(dy<9||dy<dx*1.3)return;
    d.active=true;
    if(d.id!=='touch')layer.setPointerCapture(d.id);
@@ -238,8 +238,8 @@ function bindSheetPull(layer,dismiss){
  }
  function end(e,cancelled){
   const d=drag;drag=null;
-  if(!d?.active)return;
-  if(e?.cancelable)e.preventDefault();
+  if(!d||!d.active)return;
+  if(e&&e.cancelable)e.preventDefault();
   const {box,tint,dy}=d;
   if(!isShown(layer)||box!==layer.firstElementChild)return;
   blockClick=Date.now()+120;
@@ -258,19 +258,19 @@ function bindSheetPull(layer,dismiss){
   if(e.touches.length!==1)abort();else start(e,e.touches[0],'touch')
  },{passive:true});
  layer.addEventListener('touchmove',e=>{
-  if(drag?.id!=='touch')return;
+  if(!drag||drag.id!=='touch')return;
   if(e.touches.length!==1)abort();else move(e,e.touches[0])
  },{passive:false});
  for(const type of ['touchend','touchcancel']){
-  layer.addEventListener(type,e=>{if(drag?.id==='touch')end(e,type!=='touchend')},{passive:false})
+  layer.addEventListener(type,e=>{if(drag&&drag.id==='touch')end(e,type!=='touchend')},{passive:false})
  }
  layer.addEventListener('pointerdown',e=>{
   if(e.pointerType!=='touch'&&e.isPrimary&&e.button===0)start(e,e,e.pointerId)
  });
- layer.addEventListener('pointermove',e=>{if(drag?.id===e.pointerId)move(e,e)});
+ layer.addEventListener('pointermove',e=>{if(drag&&drag.id===e.pointerId)move(e,e)});
  for(const type of ['pointerup','pointercancel','lostpointercapture']){
   document.addEventListener(type,e=>{
-   if(drag?.id===e.pointerId&&(type!=='lostpointercapture'||e.target===layer))end(e,type!=='pointerup')
+   if(drag&&drag.id===e.pointerId&&(type!=='lostpointercapture'||e.target===layer))end(e,type!=='pointerup')
   })
  }
  for(const event of ['blur','resize'])window.addEventListener(event,abort);
