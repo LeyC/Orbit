@@ -27,6 +27,22 @@ final class Store {
           .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP|Intent.FLAG_ACTIVITY_CLEAR_TOP);
         return PendingIntent.getActivity(c,0,i,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
     }
+    // Keep a user-started countdown separate from calendar and maintenance alarms.
+    // An alarm-clock wakeup is visible in Android and can fire inside idle mode.
+    static boolean armTimer(Context c,PendingIntent wake,long at,String id){
+        AlarmManager am=c.getSystemService(AlarmManager.class);
+        if(at==Long.MAX_VALUE){am.cancel(wake);return false;}
+        if(exact(c)){
+            try{
+                am.setAlarmClock(new AlarmManager.AlarmClockInfo(at,open(c,"timer","",id)),wake);
+                return true;
+            }catch(RuntimeException ignored){}
+            try{am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,at,wake);return true;}
+            catch(RuntimeException ignored){}
+        }
+        am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,at,wake);
+        return false;
+    }
     static void show(Context c,JSONObject a) {
         if(!allowed(c))return;
         String page=a.optString("page"), day=a.optString("date"), id=a.optString("id");
@@ -134,8 +150,17 @@ final class Store {
                 }catch(RuntimeException ex){Log.w("rixu","Notification",ex);}
             }
         }
-        long next=Long.MAX_VALUE;
-        for(int i=0;i<queue.length();i++)next=Math.min(next,queue.getJSONObject(i).optLong("at"));
+        long next=Long.MAX_VALUE,timer=Long.MAX_VALUE;
+        String timerId="";
+        for(int i=0;i<queue.length();i++){
+            JSONObject row=queue.getJSONObject(i);
+            long at=row.optLong("at");
+            if(!"timer".equals(row.optString("page")))next=Math.min(next,at);
+            else if(at<timer){timer=at;timerId=row.optString("id");}
+        }
+        PendingIntent countdown=PendingIntent.getBroadcast(c,3,new Intent(c,Wake.class).setAction("cn.rixu.TIMER"),PendingIntent.FLAG_IMMUTABLE);
+        try{armTimer(c,countdown,timer,timerId);}
+        catch(RuntimeException e){Log.w("rixu","Timer scheduling",e);}
         AlarmManager am=c.getSystemService(AlarmManager.class);
         PendingIntent wake=PendingIntent.getBroadcast(c,1,new Intent(c,Wake.class).setAction("cn.rixu.TICK"),PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
         if(next==Long.MAX_VALUE)am.cancel(wake);

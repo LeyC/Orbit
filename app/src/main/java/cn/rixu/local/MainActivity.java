@@ -21,14 +21,13 @@ public class MainActivity extends Activity {
     private WebView web;
     private FrameLayout frame;
     private String picking="";
-    private volatile boolean ready,resumed;
+    private volatile boolean ready,resumed,top=true;
     private static volatile java.lang.ref.WeakReference<MainActivity> current=new java.lang.ref.WeakReference<>(null);
     private android.media.Ringtone listening;
     private final Handler soundHandler=new Handler(Looper.getMainLooper());
     static boolean arrived(JSONObject event){
         MainActivity a=current.get();
-        if(a==null||!a.ready||!a.resumed||a.getSystemService(KeyguardManager.class).isKeyguardLocked()
-                ||!a.getSystemService(PowerManager.class).isInteractive())return false;
+        if(a==null||!a.ready||!a.resumed||!a.top||!AlarmPanel.unlocked(a))return false;
         final String json=JSONObject.quote(event.toString());
         return a.web.post(()->{
             if(a.ready&&!a.isDestroyed())a.web.evaluateJavascript("window.showArrival && showArrival(JSON.parse("+json+"))",null);
@@ -98,6 +97,9 @@ public class MainActivity extends Activity {
     }
     @Override protected void onSaveInstanceState(Bundle b){b.putString("picking",picking);super.onSaveInstanceState(b);}
     @Override protected void onNewIntent(Intent intent){super.onNewIntent(intent);setIntent(intent);destination=intent.getData();sync();}
+    @Override public void onTopResumedActivityChanged(boolean onTop){
+        super.onTopResumedActivityChanged(onTop);top=onTop;
+    }
     @Override protected void onResume(){super.onResume();current=new java.lang.ref.WeakReference<>(this);resumed=true;web.onResume();if(ready)Store.refresh(this,true);sync();}
     @Override protected void onPause(){resumed=false;silenceSample();web.onPause();super.onPause();}
     @Override protected void onDestroy(){if(current.get()==this)current.clear();ready=false;pending.clear();frame.removeAllViews();web.destroy();super.onDestroy();}
@@ -168,15 +170,33 @@ public class MainActivity extends Activity {
         @JavascriptInterface public boolean allowed(){return Store.allowed(ctx);}
         @JavascriptInterface public void check(){Store.refresh(ctx,true);}
         @JavascriptInterface public boolean fullAllowed(){return TimerAlerts.fullAllowed(ctx);}
+        @JavascriptInterface public boolean overlayAllowed(){return AlarmPanel.allowed(ctx);}
+        @JavascriptInterface public boolean timerChannelHigh(){return TimerAlerts.important(ctx);}
+        @JavascriptInterface public boolean alarmMuted(){return TimerAlerts.muted(ctx);}
+        @JavascriptInterface public boolean hasMotor(){
+            Vibrator v=Build.VERSION.SDK_INT>=31?ctx.getSystemService(VibratorManager.class).getDefaultVibrator():ctx.getSystemService(Vibrator.class);
+            return v!=null&&v.hasVibrator();
+        }
+        @JavascriptInterface public int timerTest(String tone,boolean ring,boolean vibrate,boolean full){
+            if(!ready||!resumed)return -1;
+            try{return Live.timerTest(ctx,tone,ring,vibrate,full)?1:0;}
+            catch(RuntimeException ex){return -1;}
+        }
         @JavascriptInterface public void previewTone(String tone){runOnUiThread(()->playSample(tone));}
         @JavascriptInterface public void dismissAlert(String tag){TimerAlerts.dismiss(ctx,tag);}
         @JavascriptInterface public void authorize(String kind){
             runOnUiThread(()->{
                 if(kind.equals("notify"))notifications();
+                else if(kind.equals("overlay")){
+                    systemScreen(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,Uri.parse("package:"+getPackageName())));
+                }
+                else if(kind.equals("volume"))systemScreen(new Intent(Settings.ACTION_SOUND_SETTINGS));
+                else if(kind.equals("timerChannel"))systemScreen(new Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
+                    .putExtra(Settings.EXTRA_APP_PACKAGE,getPackageName()).putExtra(Settings.EXTRA_CHANNEL_ID,TimerAlerts.CHANNEL));
                 else if(kind.equals("full")){
                     if(Build.VERSION.SDK_INT>=34)systemScreen(new Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT,Uri.parse("package:"+getPackageName())));
                 }
-                else if(Build.VERSION.SDK_INT>=31)systemScreen(new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,Uri.parse("package:"+getPackageName())));
+                else if(kind.equals("exact")&&Build.VERSION.SDK_INT>=31)systemScreen(new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,Uri.parse("package:"+getPackageName())));
             });
         }
         @JavascriptInterface public void theme(String color,boolean dark){if(color.matches("#[a-fA-F0-9]{6}"))runOnUiThread(()->bars(color,dark));}

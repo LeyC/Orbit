@@ -7,6 +7,8 @@ public class Wake extends BroadcastReceiver {
         String a=intent.getAction();
         if("cn.rixu.CONTROL".equals(a)){Store.control(c,intent.getStringExtra("id"),intent.getStringExtra("op"),intent.getLongExtra("started",-1));return;}
         if("cn.rixu.ACK".equals(a)){TimerAlerts.dismiss(c,intent.getStringExtra("tag"));return;}
+        if("cn.rixu.SILENCE".equals(a)){AlertService.silenceAll();return;}
+        if("cn.rixu.TIMER_TEST".equals(a)){Live.sendTimerTest(c,intent);return;}
         if("cn.rixu.PROBE".equals(a)){Live.probe(c);return;}
         if("cn.rixu.BACKUP".equals(a)){
             PendingResult result=goAsync();

@@ -1,11 +1,14 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="cn.rixu.local"
-    android:versionCode="11" android:versionName="3.3.0">
+    android:versionCode="12" android:versionName="3.3.1">
     <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="36"/>
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM"/>
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
     <uses-permission android:name="android.permission.VIBRATE"/>
     <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
+    <uses-permission android:name="android.permission.WAKE_LOCK"/>
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW"/>
     <application android:label="@string/app_name" android:icon="@mipmap/icon" android:theme="@style/AppTheme"
         android:allowBackup="false" android:usesCleartextTraffic="false" android:enableOnBackInvokedCallback="false"
         android:supportsRtl="true">
@@ -19,6 +22,7 @@
         <activity android:name=".AlarmScreen" android:exported="false" android:launchMode="singleTask"
             android:taskAffinity="cn.rixu.local.alert" android:excludeFromRecents="true"
             android:showWhenLocked="true" android:turnScreenOn="true" android:theme="@style/AlertTheme"/>
+        <service android:name=".AlertService" android:exported="false" android:foregroundServiceType="shortService"/>
         <receiver android:name=".Wake" android:exported="false">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED"/>

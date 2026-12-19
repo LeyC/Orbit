@@ -12,7 +12,7 @@ function alertFields(x){
  return `<section id="alertFields">
  <div class="row between arrivalTitle"><h3>${icon('bell',18)}${ui('到点提醒','When the timer ends')}</h3>
  <button type="button" class="previewAlert" onclick="testArrival()">${ui('预览界面','Preview')}${icon('right',14)}</button></div>
- ${switcher('endVibrate',ui('振动','Vibrate'),a.vibrate,'')}
+ ${switcher('endVibrate',ui('振动','Vibrate'),a.vibrate,'syncAlertForm()')}
  ${switcher('endRing',ui('响铃','Play sound'),a.ring,'syncAlertForm()')}
  <div id="ringOptions" class="row">
  <label for="endTone">${ui('铃声','Tone')}</label>${dropdown('endTone',toneNames(),a.tone,'syncAlertForm()')}
@@ -21,6 +21,7 @@ function alertFields(x){
  ${switcher('endFull',ui('全屏提醒','Full-screen alert'),a.full,'syncAlertForm()')}
  <div id="arrivalHint"></div>
  <div id="arrivalAccess"></div>
+ <button type="button" id="tryTimerAlert" class="mini" onclick="tryTimerAlert()"><span>${icon('clock',17)}${ui('5 秒实测','Test in 5 s')}</span>${ui('使用当前设置，不计入历史','Uses these settings · No log')}</button>
  </section>`
 }
 function editedOptions(){
@@ -34,19 +35,42 @@ function syncAlertForm(){
  if(up)return;
  const a=editedOptions();
  shown('ringOptions',a.ring);
- const lines=[];
- if(val('kind')==='loop')lines.push(ui('每次换段按上方设置响铃或振动，全部循环结束后才显示完成提醒。','Sound and vibration apply to each interval. The completion screen appears after the last round.'));
- if(a.full)lines.push(ui('锁屏可显示名称，解锁时系统可能只弹横幅。','The name can appear on the lock screen. Android may use a banner while unlocked.'));
- if(!N&&a.ring&&['system','notice'].includes(a.tone))lines.push(ui('系统铃声请在手机上试听。','Preview system sounds on your phone.'));
- $('arrivalHint').textContent=lines.join(' ');
- const access=[];
- if(N){
-  if(!N.allowed())access.push(['notify',ui('允许通知和铃声','Allow notifications and sound')]);
-  if(!N.exact())access.push(['exact',ui('允许准时提醒','Allow exact alarms')]);
-  if(a.full&&N.fullAllowed&&!N.fullAllowed())access.push(['full',ui('允许锁屏全屏提醒','Allow lock-screen alerts')])
+ const lines=[],access=[];
+ if(val('kind')==='loop')lines.push(ui('换段短暂响铃或振动，全部循环结束后显示完成提醒。','Brief signals between intervals. The completion screen appears after the final round.'));
+ if(a.full){
+  if(N&&N.overlayAllowed&&!N.overlayAllowed())lines.push(ui('要在桌面或其他应用上全屏提醒，请允许「显示在其他应用上层」。如出现应用列表，请选「星回」。','For alerts over other apps, allow “Display over other apps”. Choose Xinghui in the list.'));
+  else lines.push(ui('全屏会显示计时器名称。锁屏和其他应用上的显示方式取决于系统授权。','Full-screen alerts show the timer name. The lock screen and other apps require separate system permissions.'));
  }
- $('arrivalAccess').innerHTML=access.map(([id,label])=>`<button class="line" onclick="N.authorize('${id}')"><b>${label}</b>${ui('去开启','Enable')}${icon('right',16)}</button>`).join('');
+ if(!N&&a.ring&&['system','notice'].includes(a.tone))lines.push(ui('系统铃声请在手机上试听。','Preview system sounds on your phone.'));
+ if(N){
+  if(!N.allowed())access.push(['notify',ui('允许计时通知','Allow notifications')]);
+  else if(N.timerChannelHigh&&!N.timerChannelHigh())access.push(['timerChannel',ui('将计时通知设为重要','Raise timer notification priority'),ui('去设置','Settings')]);
+  if(!N.exact())access.push(['exact',ui('允许准时提醒','Allow exact alarms')]);
+  if(a.full&&N.fullAllowed&&!N.fullAllowed())access.push(['full',ui('允许锁屏全屏提醒','Allow lock-screen alerts')]);
+  if(a.full&&N.overlayAllowed&&!N.overlayAllowed())access.push(['overlay',ui('允许在其他应用上层显示','Allow display over other apps')]);
+  if(a.ring&&N.alarmMuted&&N.alarmMuted())access.push(['volume',ui('闹钟音量为零','Alarm volume is off'),ui('去调整','Adjust')]);
+  if(a.vibrate&&N.hasMotor&&!N.hasMotor())lines.push(ui('未检测到振动马达。','No vibrator detected.'));
+ }
+ $('arrivalHint').textContent=lines.join(' ');
+ $('arrivalAccess').innerHTML=access.map(([id,label,act])=>`<button class="line" type="button" data-access="${id}" onclick="N.authorize('${id}')"><b>${label}</b>${act||ui('去开启','Enable')}${icon('right',16)}</button>`).join('');
  sampleIcon()
+}
+let timerTrial=0;
+function tryTimerAlert(){
+ stopSample();
+ const a=editedOptions();
+ if(N){
+  const result=N.timerTest(a.tone,a.ring,a.vibrate,a.full);
+  if(result<0)return toast(ui('无法启动测试，请检查闹钟权限','Could not start test. Check alarm access.'));
+  if(!result)return toast(ui('已安排测试，未允许精确闹钟，提醒可能延迟','Test set. Without exact alarm access it may be late.'));
+ }else{
+  clearTimeout(timerTrial);
+  if(a.ring&&window.AudioContext){
+   try{if(!soundContext)soundContext=new AudioContext();soundContext.resume().catch(()=>{})}catch(e){}
+  }
+  timerTrial=setTimeout(()=>showArrival({...a,tag:'trial.'+Date.now(),name:ui('星回 · 计时测试','Xinghui · Timer test'),detail:endLabel('down')}),5000)
+ }
+ toast(N?ui('5 秒后按当前设置提醒，可切到桌面或锁屏','Test in 5 seconds. Go Home or lock the screen.'):ui('5 秒后演示，振动和跨应用显示需在手机测试','Demo in 5 seconds. Test vibration and overlays on Android.'))
 }
 let soundContext=null,playingSample=false,sampleTimer=0,sampleNode=null;
 function sampleIcon(){

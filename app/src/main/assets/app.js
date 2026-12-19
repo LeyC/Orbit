@@ -200,7 +200,14 @@ function readRule(start){
 }
 function permissionRows(){
  if(!N)return ui('<p class="tip">电脑预览只演示界面，安卓安装版可开启系统通知和精确闹钟。</p>',"<p class=\"tip\">Use the Android app to enable notifications and exact alarms.</p>");
- return [['notify',ui('通知栏提醒',"Notifications"),N.allowed()],['exact',ui('闹钟和提醒',"Alarms & reminders"),N.exact()]].map(([kind,title,on])=>`<button class="line" onclick="N.authorize('${kind}')" ${on&&kind==='exact'?'disabled':''}>${icon(kind==='notify'?'bell':'clock')}<b>${title}</b><span class="${on?'':'warn'}">${on?ui('已允许',"Allowed"):ui('去开启',"Enable")}</span>${icon('right',16)}</button>`).join('');
+ const rows=[['notify',ui('通知栏提醒','Notifications'),N.allowed(),'bell'],['exact',ui('闹钟和提醒','Alarms & reminders'),N.exact(),'clock']];
+ if(pg==='settings'&&modalKind!=='access'){
+  if(N.fullAllowed)rows.push(['full',ui('锁屏全屏提醒','Lock-screen alerts'),N.fullAllowed(),'expand']);
+  if(N.overlayAllowed)rows.push(['overlay',ui('在其他应用上层显示','Display over other apps'),N.overlayAllowed(),'clone']);
+  if(N.allowed()&&N.timerChannelHigh&&!N.timerChannelHigh())rows.push(['timerChannel',ui('计时通知优先级','Timer alert priority'),false,'bell',ui('去设置','Settings')]);
+  if(N.alarmMuted&&N.alarmMuted())rows.push(['volume',ui('闹钟音量为零','Alarm volume is off'),false,'bell',ui('去调整','Adjust')]);
+ }
+ return rows.map(([kind,title,on,symbol,action])=>`<button class="line" data-access="${kind}" onclick="N.authorize('${kind}')" ${on&&['exact','full'].includes(kind)?'disabled':''}>${icon(symbol)}<b>${title}</b><span class="${on?'':'warn'}">${action||(on?ui('已允许','Allowed'):ui('去开启','Enable'))}</span>${icon('right',16)}</button>`).join('')
 }
 function ask(){
  if(N&&(!N.allowed()||!N.exact())&&!sessionAsked){

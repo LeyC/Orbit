@@ -82,6 +82,25 @@ final class Live {
         shown.removeAll(keep);for(String tag:shown)nm.cancel(tag,2);
         Store.prefs(c).edit().putStringSet("live",keep).apply();
     }
+    static boolean timerTest(Context c,String tone,boolean ring,boolean vibrate,boolean full){
+        long now=System.currentTimeMillis();
+        Intent i=new Intent(c,Wake.class).setAction("cn.rixu.TIMER_TEST")
+            .putExtra("tone",AlarmPlan.soundKey(tone)).putExtra("ring",ring)
+            .putExtra("vibrate",vibrate).putExtra("full",full).putExtra("session",now);
+        PendingIntent pi=PendingIntent.getBroadcast(c,11,i,PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT);
+        return Store.armTimer(c,pi,now+5000,"");
+    }
+    static void sendTimerTest(Context c,Intent i){
+        long session=i.getLongExtra("session",0),at=session+5000;
+        if(session<=0||System.currentTimeMillis()-at>=300000)return;
+        try{
+            TimerAlerts.post(c,new JSONObject().put("id","test").put("session",session)
+                .put("at",at).put("final",true).put("name",Lang.text(c,"星回 · 计时测试","Xinghui · Timer test"))
+                .put("body","倒计时已结束").put("tone",i.getStringExtra("tone"))
+                .put("ring",i.getBooleanExtra("ring",false)).put("vibrate",i.getBooleanExtra("vibrate",false))
+                .put("full",i.getBooleanExtra("full",false)));
+        }catch(Exception e){android.util.Log.w("rixu","Timer test unavailable",e);}
+    }
     static PendingIntent testIntent(Context c){
         return PendingIntent.getBroadcast(c,10,new Intent(c,Wake.class).setAction("cn.rixu.PROBE"),PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT);
     }
@@ -103,13 +122,9 @@ final class Live {
     static String report(Context c){
         long at=Store.prefs(c).getLong("testAt",0),sent=Store.prefs(c).getLong("testSent",0);
         ArrayList<String> muted=new ArrayList<>();
-        for(String id:new String[]{"live","timer","plan","days"}){
+        for(String id:new String[]{"live",TimerAlerts.CHANNEL,"plan","days"}){
             NotificationChannel ch=c.getSystemService(NotificationManager.class).getNotificationChannel(id);
             if(ch!=null&&ch.getImportance()==NotificationManager.IMPORTANCE_NONE)muted.add(ch.getName().toString());
-        }
-        for(NotificationChannel ch:c.getSystemService(NotificationManager.class).getNotificationChannels()){
-            if(ch.getId().startsWith("arrival.")&&ch.getImportance()==NotificationManager.IMPORTANCE_NONE)
-                muted.add(ch.getName().toString());
         }
         return (muted.isEmpty()?"":Lang.text(c,"已关闭渠道 · ","Muted channels · ")+String.join(Lang.text(c,"、",", "),muted)+Lang.text(c,"。",". "))+
             (at==0?Lang.text(c,"可锁屏检查横幅、声音和振动。","Lock the screen and check the banner, sound and vibration."):sent>0?Lang.text(c,"上次已向系统发送通知，偏差 ","Last test sent to Android. Offset: ")+Math.round((sent-at)/1000.0)+Lang.text(c," 秒。请核对是否收到。"," s. Check if it arrived."):

@@ -87,7 +87,8 @@ final class Session {
                 boolean crossed=a.has("boundary")?a.optLong("boundary")<=s.used:a.optLong("at")<=now;
                 if(!crossed)continue;
                 long late=a.has("boundary")?s.used-a.optLong("boundary"):now-a.optLong("at");
-                events.put(event(x,now,late>=1000?"当前 · "+s.label:a.optString("body"),false));
+                events.put(event(x,now,late>=1000?"当前 · "+s.label:a.optString("body"),false)
+                    .put("stale",late>=300000L));
                 break;
             }
         }

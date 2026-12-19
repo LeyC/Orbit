@@ -1,7 +1,7 @@
 const {chromium}=require('playwright'),assert=require('node:assert/strict');
 const {pathToFileURL}=require('node:url'),path=require('node:path');
 const apk=pathToFileURL(process.env.TEST_INDEX||path.join(__dirname,'../app/src/main/assets/index.html')).href;
-const preview=pathToFileURL(process.env.PREVIEW||path.resolve('Xinghui-3.3.0-preview.html')).href;
+const preview=pathToFileURL(process.env.PREVIEW||path.resolve('Xinghui-3.3.1-preview.html')).href;
 (async()=>{
  const browser=await chromium.launch({executablePath:process.env.CHROME,headless:true});
  try{
@@ -61,14 +61,27 @@ const preview=pathToFileURL(process.env.PREVIEW||path.resolve('Xinghui-3.3.0-pre
   window.Rixu={load:()=>localStorage.data||'',revision:()=>+(localStorage.rev||0),
    save:(s,r)=>{localStorage.data=s;localStorage.rev=r+1;return true},
    mono:()=>performance.now(),boot:()=>10,theme(){},night:()=>false,focusMode(){},widgetIds:()=>'[]',
-   allowed:()=>enabled,exact:()=>enabled,fullAllowed:()=>enabled,check(){},report:()=>'',autoInfo:()=>'',photo:()=>'',
+   allowed:()=>enabled,exact:()=>enabled,fullAllowed:()=>enabled,overlayAllowed:()=>enabled,timerChannelHigh:()=>window.high!==false,alarmMuted:()=>!enabled,hasMotor:()=>true,
+   timerTest:(...args)=>{events.push('test:'+args.join(','));return enabled?1:0},check(){},report:()=>'',autoInfo:()=>'',photo:()=>'',
    previewTone:t=>events.push('tone:'+t),dismissAlert:t=>events.push('dismiss:'+t),authorize:k=>events.push(k)}
  });
  await p.goto(apk);
  await run(`go('timer');timerForm(db.timers[2].id);$('name').value='Draft';$('endFull').click();$('endTone').value='system';syncAlertForm()`);
- await ok(`document.querySelectorAll('#arrivalAccess button').length===3&&$('inside').scrollWidth<=$('inside').clientWidth+1`);
- await click('#arrivalAccess button:last-child');await ok(`window.events.includes('full')`);
- await run('window.enabled=true;resumeApp()');
+ await ok(`document.querySelectorAll('#arrivalAccess button').length===5&&$('inside').scrollWidth<=$('inside').clientWidth+1`);
+ for(const kind of ['notify','exact','full','overlay','volume']){
+  await click(`#arrivalAccess [data-access="${kind}"]`);await ok(`window.events.includes('${kind}')`)
+ }
+ await ok(`$('arrivalHint').textContent.includes('Display over other apps')`);
+ await run(`window.original=JSON.stringify(db);$('endVibrate').click()`);
+ await click('#tryTimerAlert');
+ await ok(`events.includes('test:system,true,false,true')&&JSON.stringify(db)===original`);
+ await run(`$('endFull').click();$('endRing').click();$('endVibrate').click()`);
+ await ok(`!document.querySelector('#arrivalAccess [data-access=overlay]')&&!document.querySelector('#arrivalAccess [data-access=volume]')`);
+ await click('#tryTimerAlert');await ok(`events.includes('test:system,false,true,false')`);
+ await run(`$('endFull').click();$('endRing').click();window.enabled=true;window.high=false;resumeApp()`);
+ await ok(`!!document.querySelector('#arrivalAccess [data-access=timerChannel]')`);
+ await click('#arrivalAccess [data-access=timerChannel]');await ok(`events.includes('timerChannel')`);
+ await run('window.high=true;resumeApp()');
  await ok(`!$('arrivalAccess').children.length&&val('name')==='Draft'&&$('endFull').checked&&val('endTone')==='system'`);
  await click('#listenTone');await ok(`events.includes('tone:system')`);
  await run(`showArrival({name:'Alarm',detail:'Time is up',tag:'end.abc.107',full:true})`);
@@ -76,10 +89,21 @@ const preview=pathToFileURL(process.env.PREVIEW||path.resolve('Xinghui-3.3.0-pre
  await click('#dismissArrival');await ok(`events.includes('dismiss:end.abc.107')&&modalKind==='timer'&&val('name')==='Draft'`);
  await run(`showArrival({name:'A',detail:'Done',tag:'end.abc.108',full:false});clearArrival('end.abc.107')`);
  await ok(`pendingArrivals.size===1`);await run(`clearArrival('end.abc.108')`);await ok(`$('arrivals').hidden`);
+ await run(`closeSheet();window.enabled=false;go('settings')`);
+ await ok(`!!document.querySelector('#permissions [data-access=overlay]')&&!!document.querySelector('#permissions [data-access=full]')&&!!document.querySelector('#permissions [data-access=volume]')`);
+ await click('#permissions [data-access=overlay]');await ok(`events.at(-1)==='overlay'`);
+ await run(`window.enabled=true;resumeApp()`);
+ await ok(`document.querySelector('#permissions [data-access=overlay]').textContent.includes('Allowed')&&!document.querySelector('#permissions [data-access=volume]')`);
  await p.close();
  await fresh('zh-CN',1280);await p.goto(preview);
  await run(`go('timer');timerForm(db.timers[0].id);$('endFull').click();testArrival()`);
  await ok(`Math.abs($('arrivals').getBoundingClientRect().width-shell.getBoundingClientRect().width)<1&&$('dismissArrival').offsetHeight>=48`);
+ await click('#dismissArrival');
+ await run(`window.original=JSON.stringify(db);$('endRing').click()`);
+ await click('#tryTimerAlert');
+ await p.waitForSelector('.arrivalFull #dismissArrival',{timeout:8000});
+ await ok(`JSON.stringify(db)===original&&$('arrivals').innerText.includes('计时测试')`);
+ await click('#dismissArrival');await ok(`$('arrivals').hidden&&modalKind==='timer'`);
  assert.deepEqual(errors,[]);
  console.log(n,'timer alert, sound preview, simultaneous completion, permission and restore checks passed');
  }finally{await browser.close()}
