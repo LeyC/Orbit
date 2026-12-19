@@ -107,6 +107,10 @@ final class Live {
             NotificationChannel ch=c.getSystemService(NotificationManager.class).getNotificationChannel(id);
             if(ch!=null&&ch.getImportance()==NotificationManager.IMPORTANCE_NONE)muted.add(ch.getName().toString());
         }
+        for(NotificationChannel ch:c.getSystemService(NotificationManager.class).getNotificationChannels()){
+            if(ch.getId().startsWith("arrival.")&&ch.getImportance()==NotificationManager.IMPORTANCE_NONE)
+                muted.add(ch.getName().toString());
+        }
         return (muted.isEmpty()?"":Lang.text(c,"已关闭渠道 · ","Muted channels · ")+String.join(Lang.text(c,"、",", "),muted)+Lang.text(c,"。",". "))+
             (at==0?Lang.text(c,"可锁屏检查横幅、声音和振动。","Lock the screen and check the banner, sound and vibration."):sent>0?Lang.text(c,"上次已向系统发送通知，偏差 ","Last test sent to Android. Offset: ")+Math.round((sent-at)/1000.0)+Lang.text(c," 秒。请核对是否收到。"," s. Check if it arrived."):
              System.currentTimeMillis()>at+2000?Lang.text(c,"尚未发送，请检查权限和省电设置。","Not sent yet. Check permissions and battery settings."):Lang.text(c,"等待测试提醒…","Waiting for test…"));

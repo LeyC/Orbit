@@ -149,6 +149,12 @@ function safeItem(x,list,at){
  const t={...base,kind:choice(x.kind,['up','down','loop']),seconds:integer(x.seconds,0,359999),rounds:integer(x.rounds,2,99,4),rest:integer(x.rest,0,59999,300),
   bonus:integer(x.bonus,x.kind==='down'?1-x.seconds:0,1e8,0),finished:!!x.finished,started:integer(x.started,0,9e14,0)};
  ensure(t.seconds>0||t.kind==='up');
+ if(x.alert!=null){
+  const a=x.alert;
+  ensure(typeof a==='object'&&!Array.isArray(a));
+  for(const key of ['ring','vibrate','full'])ensure(a[key]==null||typeof a[key]==='boolean');
+  t.alert={ring:a.ring!==false,vibrate:a.vibrate!==false,full:a.full===true,tone:choice(a.tone,['bell','harp','pulse','system','notice'],'bell')}
+ }
  let elapsed=integer(x.elapsed,0,9e14,0);
  if(x.since)elapsed+=Math.max(0,at-integer(x.since,1,9e14));
  freeze(t,t.started?Math.min(elapsed,Math.max(0,timerLimit(t)-1)):0);

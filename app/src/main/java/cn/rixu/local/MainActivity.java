@@ -21,7 +21,42 @@ public class MainActivity extends Activity {
     private WebView web;
     private FrameLayout frame;
     private String picking="";
-    private boolean ready;
+    private volatile boolean ready,resumed;
+    private static volatile java.lang.ref.WeakReference<MainActivity> current=new java.lang.ref.WeakReference<>(null);
+    private android.media.Ringtone listening;
+    private final Handler soundHandler=new Handler(Looper.getMainLooper());
+    static boolean arrived(JSONObject event){
+        MainActivity a=current.get();
+        if(a==null||!a.ready||!a.resumed||a.getSystemService(KeyguardManager.class).isKeyguardLocked()
+                ||!a.getSystemService(PowerManager.class).isInteractive())return false;
+        final String json=JSONObject.quote(event.toString());
+        return a.web.post(()->{
+            if(a.ready&&!a.isDestroyed())a.web.evaluateJavascript("window.showArrival && showArrival(JSON.parse("+json+"))",null);
+        });
+    }
+    static void acknowledged(String tag){
+        MainActivity a=current.get();
+        if(a!=null)a.web.post(()->{
+            if(a.ready&&!a.isDestroyed())a.web.evaluateJavascript("window.clearArrival && clearArrival("+JSONObject.quote(tag)+")",null);
+        });
+    }
+    private void silenceSample(){
+        soundHandler.removeCallbacksAndMessages(null);
+        try{if(listening!=null)listening.stop();}catch(Exception ignored){}
+        listening=null;
+    }
+    private void playSample(String tone){
+        silenceSample();
+        if(tone==null||tone.isEmpty()||isFinishing()||isDestroyed())return;
+        try{
+            listening=android.media.RingtoneManager.getRingtone(this,TimerAlerts.sound(this,tone));
+            if(listening==null)throw new IllegalStateException();
+            listening.setAudioAttributes(TimerAlerts.AUDIO);
+            listening.play();
+            soundHandler.postDelayed(this::silenceSample,5000);
+        }catch(Exception ex){silenceSample();info(Lang.text(this,"无法试听，请检查系统铃声","Check the selected system sound."));}
+    }
+
     private String fileKind="",fileData="";
     private final Backup.Staged pending=new Backup.Staged();
     private Uri destination;
@@ -63,9 +98,9 @@ public class MainActivity extends Activity {
     }
     @Override protected void onSaveInstanceState(Bundle b){b.putString("picking",picking);super.onSaveInstanceState(b);}
     @Override protected void onNewIntent(Intent intent){super.onNewIntent(intent);setIntent(intent);destination=intent.getData();sync();}
-    @Override protected void onResume(){super.onResume();web.onResume();if(ready)Store.refresh(this,true);sync();}
-    @Override protected void onPause(){web.onPause();super.onPause();}
-    @Override protected void onDestroy(){ready=false;pending.clear();frame.removeAllViews();web.destroy();super.onDestroy();}
+    @Override protected void onResume(){super.onResume();current=new java.lang.ref.WeakReference<>(this);resumed=true;web.onResume();if(ready)Store.refresh(this,true);sync();}
+    @Override protected void onPause(){resumed=false;silenceSample();web.onPause();super.onPause();}
+    @Override protected void onDestroy(){if(current.get()==this)current.clear();ready=false;pending.clear();frame.removeAllViews();web.destroy();super.onDestroy();}
     @Override public void onBackPressed(){
         if(ready)web.evaluateJavascript("window.goBack && goBack()",v->{if(!"true".equals(v))moveTaskToBack(true);});
         else super.onBackPressed();
@@ -132,9 +167,15 @@ public class MainActivity extends Activity {
         @JavascriptInterface public boolean exact(){return Store.exact(ctx);}
         @JavascriptInterface public boolean allowed(){return Store.allowed(ctx);}
         @JavascriptInterface public void check(){Store.refresh(ctx,true);}
+        @JavascriptInterface public boolean fullAllowed(){return TimerAlerts.fullAllowed(ctx);}
+        @JavascriptInterface public void previewTone(String tone){runOnUiThread(()->playSample(tone));}
+        @JavascriptInterface public void dismissAlert(String tag){TimerAlerts.dismiss(ctx,tag);}
         @JavascriptInterface public void authorize(String kind){
             runOnUiThread(()->{
                 if(kind.equals("notify"))notifications();
+                else if(kind.equals("full")){
+                    if(Build.VERSION.SDK_INT>=34)systemScreen(new Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT,Uri.parse("package:"+getPackageName())));
+                }
                 else if(Build.VERSION.SDK_INT>=31)systemScreen(new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,Uri.parse("package:"+getPackageName())));
             });
         }

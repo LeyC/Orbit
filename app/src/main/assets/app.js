@@ -69,6 +69,7 @@ function showSheet(kind,title,body,footer='',prepare=null){
  const inside=document.createElement('div');
  inside.id='inside';inside.innerHTML=body;
  const previous=modalKind;
+ if(previous==='timer')closeAlertEditor();
  let sheet=modal.firstElementChild;
  const from=previous&&previous!==kind&&sheet&&canMove()?sheet.getBoundingClientRect():null;
  if(!sheet){
@@ -89,10 +90,11 @@ function showSheet(kind,title,body,footer='',prepare=null){
  else if(previous!==kind)swapSheet(sheet,from,inside);
  if(scroll)inside.scrollTop=scroll;
 }
-function closeSheet(){if(failedWrite)return;if(modalKind==='restore'){staged=null;if(N)N.discard()}modalKind='';closeLayer(modal)}
+function closeSheet(){if(failedWrite)return;if(modalKind==='timer')closeAlertEditor();if(modalKind==='restore'){staged=null;if(N)N.discard()}modalKind='';closeLayer(modal)}
 modal.onclick=e=>{if(e.target===modal)closeSheet()};
 
 function goBack(){
+ if(!$('arrivals').hidden){dismissArrivals();return true}
  if(failedWrite)return true;
  if(rescue&&!modalKind)return false;
  if(isShown($('question'))){decide(false);return true}
@@ -145,6 +147,7 @@ function resumeApp(page='',day='',id=''){
   if(row)row.scrollIntoView({block:'center'});
  }else draw();
  if($('permissions'))$('permissions').innerHTML=permissionRows();
+ if(modalKind==='timer')syncAlertForm();
  if(focusId&&N)N.focusMode(true);
  if(modalKind==='storage')storageForm();
  if(modalKind==='widgetMenu')widgetMenu();

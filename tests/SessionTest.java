@@ -61,6 +61,41 @@ public class SessionTest {
     day.put("mode","up").put("inclusive",true);
     check(CalendarRules.counterText(day,LocalDate.parse("2024-02-29")).equals("第 1 天"));
     check(CalendarRules.counterText(day,LocalDate.parse("2024-03-01")).equals("第 2 天"));
+    // The monotonic finish can be earlier than the scheduled wall timestamp.
+    JSONObject settings=new JSONObject().put("tone","harp").put("vibrate",false).put("ring",true).put("full",true);
+    JSONObject down=create("down").put("alert",settings);
+    JSONObject second=create("down").put("id","b");
+    JSONArray out=new JSONArray(),old=new JSONArray();
+    db=new JSONObject().put("timers",new JSONArray().put(down).put(second).put(create("up").put("id","c")));
+    check(!Session.schedule(db,old,109990,11990,7,null,out)&&out.length()==0&&old.length()==2);
+    check(Session.schedule(db,new JSONArray(),109999,12000,7,old,out));
+    check(out.length()==2&&db.getJSONArray("history").length()==2);
+    JSONObject event=out.getJSONObject(0);
+    check(event.getBoolean("full")&&event.getBoolean("ring")&&!event.getBoolean("vibrate"));
+    check(event.getString("tone").equals("harp")&&event.getLong("session")==100000);
+    check(out.getJSONObject(1).getBoolean("ring")&&out.getJSONObject(1).getBoolean("vibrate")&&!out.getJSONObject(1).getBoolean("full"));
+    check(!Session.schedule(db,new JSONArray(),110700,12700,7,old,out)&&out.length()==2);
+    x=create("loop").put("alert",new JSONObject().put("full",true).put("vibrate",true).put("ring",false));
+    db=new JSONObject().put("timers",new JSONArray().put(x));out=new JSONArray();old=new JSONArray();
+    Session.schedule(db,old,100000,2000,7,null,out);
+    queue=new JSONArray();
+    Session.schedule(db,queue,110000,12000,7,old,out);
+    check(out.length()==1&&!out.getJSONObject(0).getBoolean("final")&&!out.getJSONObject(0).getBoolean("full"));
+    check(out.getJSONObject(0).getBoolean("vibrate")&&!out.getJSONObject(0).getBoolean("ring"));
+    Session.schedule(db,new JSONArray(),110700,12700,7,queue,out);
+    check(out.length()==1);
+    Session.schedule(db,new JSONArray(),140000,42000,7,queue,out);
+    check(out.length()==2&&out.getJSONObject(1).getBoolean("full")&&out.getJSONObject(1).getBoolean("final"));
+    out=new JSONArray();
+    db=new JSONObject().put("timers",new JSONArray().put(create("down").put("alert",settings)));
+    Session.schedule(db,new JSONArray(),510000,412000,7,null,out);
+    check(out.length()==1&&out.getJSONObject(0).getBoolean("stale"));
+    db=new JSONObject().put("timers",new JSONArray().put(create("down").put("since",0)));
+    Session.schedule(db,new JSONArray(),510000,412000,7,null,out);
+    check(out.length()==1);
+    db=new JSONObject().put("timers",new JSONArray().put(create("down")));
+    Session.schedule(db,new JSONArray(),100000000,100000000,7,null,out);
+    check(out.length()==1);
     System.out.println("Passed "+checks+" session and anniversary checks");
  }
 }

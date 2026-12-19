@@ -686,3 +686,38 @@ header p{font-size:.82rem}
 #pullNotice[data-state=ready] #pullMark{transform:rotate(180deg)}
 #shell.pulling main{transform:translate3d(0,var(--pullY,0px),0)}
 #shell.settling main,#shell.settling #pullNotice{transition:transform .2s cubic-bezier(.2,.75,.25,1)}
+
+/* Per-timer notification preferences and local completion display. */
+#alertFields{margin:16px 0 5px;border-top:1px solid var(--line)}
+.arrivalTitle{padding:7px 0 0}
+.arrivalTitle h3,.previewAlert{display:flex;gap:6px;align-items:center}
+.arrivalTitle h3{margin:0;font-size:.97rem;font-weight:650}
+.previewAlert{min-height:38px;color:var(--primary);font-size:.82rem;font-weight:600;gap:1px}
+#alertFields .switchrow{min-height:46px}
+#ringOptions{margin:3px 0 6px;padding:5px 6px 5px 12px;background:var(--bg);border-radius:14px;gap:5px}
+#ringOptions label{font-size:.82rem;color:var(--muted);flex-shrink:0}
+#ringOptions select{min-width:0;min-height:38px;flex:1;font-size:.9rem;padding:5px 3px;border:0}
+#listenTone{color:var(--primary);background:var(--soft);min-height:38px;padding:6px 11px;gap:4px}
+#listenTone:disabled{opacity:.45}
+#arrivalHint:not(:empty){color:var(--muted);font-size:.8rem;line-height:1.6;padding:0 0 5px}
+#arrivalAccess .line{min-height:42px;color:var(--primary);font-size:.83rem}
+#arrivals{position:fixed;inset:0;z-index:60;pointer-events:none}
+#arrivals section{pointer-events:auto}
+#arrivals button{font-size:.94rem;font-weight:650;min-height:44px;border-radius:24px;padding:0 16px}
+.arrivalCopy{min-width:0;overflow-wrap:anywhere}
+.arrivalCopy strong,.arrivalCopy span{display:block}
+.arrivalBanner section{display:flex;align-items:center;gap:11px;background:var(--paper);color:var(--text);margin:max(12px,env(safe-area-inset-top)) auto 0;padding:15px;width:calc(100% - 24px);max-width:470px;border-radius:21px;box-shadow:0 7px 32px #0c264f33;border:1px solid var(--line)}
+.arrivalBanner svg{color:var(--primary)}
+.arrivalBanner .arrivalCopy{flex:1;max-height:30vh;overflow:auto}
+.arrivalBanner span{font-size:.84rem;color:var(--muted);margin-top:2px}
+.arrivalBanner button{background:var(--primary);color:var(--on)}
+#arrivals.arrivalFull{pointer-events:auto;background:radial-gradient(ellipse at 50% 38%,#1f477d,#0e2143 75%);color:white;overflow:auto;overscroll-behavior:none}
+.arrivalFull section{display:flex;min-height:100%;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:40px 24px}
+.arrivalOrb{display:grid;place-items:center;background:#dfedff;color:#244ab2;width:76px;height:76px;border-radius:50%;box-shadow:0 0 0 10px #81c4ff17,0 0 0 24px #81c4ff0c}
+.arrivalBrand{margin:30px 0 44px;font-size:.93rem;color:#c1dafd;letter-spacing:.12em}
+.arrivalFull .arrivalCopy{width:100%;font-size:1.65rem}
+.arrivalFull .arrivalCopy span{margin-top:9px;color:#9aece3;font-size:1.07rem}
+.zeroFace{margin:16px 0 48px;font-variant-numeric:tabular-nums;font-size:clamp(36px,11vw,50px);letter-spacing:.025em;font-weight:350;line-height:1.25}
+#arrivals.arrivalFull button{background:#dcedff;color:#10274a;height:56px;width:min(90%,235px);font-size:1.08rem;border-radius:28px}
+@media(max-height:495px){.arrivalFull section{padding:18px}.arrivalFull .arrivalOrb{width:52px;height:52px}.arrivalBrand{margin:14px 0}.zeroFace{margin:4px 0 14px}}
+#arrivals.arrivalFull button:focus-visible{outline:2px solid #88e3da;outline-offset:4px}

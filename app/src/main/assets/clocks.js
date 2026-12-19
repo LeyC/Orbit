@@ -61,11 +61,12 @@ function timerForm(id=''){
  <div class="row quick">${[1,5,10,15,25,45].map(n=>`<button onclick="quick(${n})">${n} ${ui("分","min")}</button>`).join('')}</div></div>
  <div id="loopFields"><div class="three">${field(ui('专注轮数',"Rounds"),input('rounds',x.rounds||4,'number','min=2 max=99'))}${field(ui('休息 · 分',"Rest · min"),input('restM',x.rest==null?5:Math.floor(x.rest/60),'number','min=0 max=999'))}${field(ui('休息 · 秒',"Rest · sec"),input('restS',(x.rest||0)%60,'number','min=0 max=59'))}</div>
  <p class="tip">${ui("上方时长为每轮专注时间。两轮之间自动休息，休息设为 0 可连续循环。最后一轮后结束。","Set the focus length per round. Use zero rest for continuous rounds. The last round ends the timer.")}</p></div>
+ ${alertFields(x)}
  ${x.started?ui('<p class="tip warn">变更计时方式或时长将记录并结束当前计时。</p>',"<p class=\"tip warn\">Changing mode or duration will log and end this session.</p>"):''}`,
  actionBar(`saveTimer('${id}')`,id,`confirmRemove('timers','${id}')`));
  switchTimer();
 }
-function switchTimer(){shown('spanFields',val('kind')!=='up');shown('loopFields',val('kind')==='loop')}
+function switchTimer(){shown('spanFields',val('kind')!=='up');shown('loopFields',val('kind')==='loop');syncAlertForm()}
 function quick(n){$('n0').value='00';$('n1').value=pad(n);$('n2').value='00'}
 function saveTimer(id,approved=false){
  let x=byID(db.timers,id),kind=val('kind'),name=val('name');
@@ -80,7 +81,7 @@ function saveTimer(id,approved=false){
   if(x.started)endSession(db,x,snap(x).done,Date.now(),monoNow(),boot);
   freeze(x);x.finished=false;
  }
- Object.assign(x,{name,seconds,color:tone(),kind,rounds:kind==='loop'?rounds:4,rest:kind==='loop'?rest:300});
+ Object.assign(x,{name,seconds,color:tone(),kind,alert:editedOptions(),rounds:kind==='loop'?rounds:4,rest:kind==='loop'?rest:300});
  if(!save())return;closeSheet();draw();
 }
 function run(id){
@@ -305,20 +306,25 @@ function tick(){
  const minute=Math.floor(now/60000);
  if(minute!==lastMinute){lastMinute=minute;if((pg==='plan'||pg==='home')&&!document.querySelector('.ghost'))redraw=true}
  let changed=false,check=false;
+ const completed=[];
  for(const x of db.timers){
   if(!x.since){delete phaseKeys[x.id];continue}
   const s=snap(x),phase=x.started+':'+s.phase;
   if(s.done){
    if(N)check=true;
-   else{endSession(db,x,true,now);changed=true}
-   toast(x.name+ui(' 计时结束'," Time is up"));
-  }else if(phaseKeys[x.id]&&phaseKeys[x.id]!==phase){
+   else{
+    completed.push({...timerOptions(x),name:x.name,tag:'end.'+x.id+'.'+x.started,detail:endLabel(x.kind)});
+    endSession(db,x,true,now);changed=true
+   }
+  }else if(phaseKeys[x.id]&&phaseKeys[x.id]!==phase&&phaseKeys[x.id].startsWith(x.started+':')){
+   if(!N&&timerOptions(x).ring)browserChime(timerOptions(x).tone);
    toast(x.name+' · '+s.phase);check=true;
   }
   phaseKeys[x.id]=phase;
  }
  if(N&&check){N.check();if(!read())return;redraw=true}
  if(changed){if(!save())return;redraw=true}
+ for(const a of completed)showArrival(a)
  if(redraw&&!sorting)draw();else paintClocks();
 }
 function dates(){

@@ -1,7 +1,7 @@
 
 const {chromium}=require('playwright'),{pathToFileURL}=require('node:url'),path=require('path'),assert=require('node:assert/strict'),fs=require('node:fs');
 const url=pathToFileURL(process.env.TEST_INDEX||path.join(__dirname,'../app/src/main/assets/index.html')).href;
-const preview=pathToFileURL(process.env.PREVIEW||path.resolve('Xinghui-3.1.1-preview.html')).href;
+const preview=pathToFileURL(process.env.PREVIEW||path.resolve('Xinghui-3.2.0-preview.html')).href;
 (async()=>{
  const browser=await chromium.launch({executablePath:process.env.CHROME,headless:true,args:['--disable-background-networking','--disable-component-update']});
  let n=0,logs=[];
@@ -55,7 +55,7 @@ const preview=pathToFileURL(process.env.PREVIEW||path.resolve('Xinghui-3.1.1-pre
  await click('.sampleHead .segments button:nth-child(2)');await choose('#fill','gradient');
  const fc=page.waitForEvent('filechooser');await click('.chooseImage button');
  await (await fc).setFiles({name:'x.png',mimeType:'image/png',buffer:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=','base64')});
- await page.waitForFunction('!!draft.pic');
+ await page.waitForFunction(()=>!!draft.pic);
  await click('.sampleHead .segments button:nth-child(3)');await choose('#font','monospace');
  await click('.sampleHead .segments button:nth-child(4)');await click('#hideDone + i');
  await check(`pref().instances.w101.hideDone&&pref().instances.w101.pic&&pref().instances.w101.layout==='grid'&&pref().instances.w101.font==='monospace'&&pref().instances.w101.fill==='gradient'`);

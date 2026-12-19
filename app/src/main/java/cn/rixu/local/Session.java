@@ -52,6 +52,12 @@ final class Session {
         return true;
     }
     static boolean schedule(JSONObject data,JSONArray queue,long now,long mono,int boot) throws JSONException {
+        return schedule(data,queue,now,mono,boot,null,null);
+    }
+    // Detect the transition before finish() clears the running session. An old
+    // wall-clock alarm can differ from the elapsed clock by a few milliseconds.
+    static boolean schedule(JSONObject data,JSONArray queue,long now,long mono,int boot,
+                            JSONArray previous,JSONArray events) throws JSONException {
         boolean changed=false;
         JSONArray list=data.optJSONArray("timers");
         if(list==null)return false;
@@ -59,13 +65,40 @@ final class Session {
             JSONObject x=list.getJSONObject(i);
             if(x.optLong("since")==0)continue;
             Session s=new Session(x,now,mono,boot);
-            if(s.done){s.finish(data,x);changed=true;}
-            else if(!s.up){
-                String msg=s.phaseEnd==s.total?(s.loop?"全部循环已完成":"倒计时已结束"):
-                  s.rest?"休息结束，开始下一轮":x.optInt("rest")==0?"开始下一轮":"专注完成，开始休息";
-                queue.put(CalendarRules.alarm(x,"timer","",s.next(),msg));
+            if(s.up)continue;
+            String ended=s.loop?"全部循环已完成":"倒计时已结束";
+            if(s.done){
+                long late=s.raw-s.total;
+                if(events!=null&&late<86400000L){
+                    events.put(event(x,now-late,ended,true).put("stale",late>=300000L));
+                }
+                s.finish(data,x);changed=true;
+                continue;
+            }
+            String msg=s.phaseEnd==s.total?ended:
+              s.rest?"休息结束，开始下一轮":x.optInt("rest")==0?"开始下一轮":"专注完成，开始休息";
+            queue.put(CalendarRules.alarm(x,"timer","",s.next(),msg)
+                .put("session",x.optLong("started")).put("boundary",s.phaseEnd));
+            if(!s.loop||previous==null||events==null)continue;
+            for(int j=0;j<previous.length();j++){
+                JSONObject a=previous.optJSONObject(j);
+                if(a==null||!"timer".equals(a.optString("page"))||!x.optString("id").equals(a.optString("id")))continue;
+                if(a.has("session")&&a.optLong("session")!=x.optLong("started"))continue;
+                boolean crossed=a.has("boundary")?a.optLong("boundary")<=s.used:a.optLong("at")<=now;
+                if(!crossed)continue;
+                long late=a.has("boundary")?s.used-a.optLong("boundary"):now-a.optLong("at");
+                events.put(event(x,now,late>=1000?"当前 · "+s.label:a.optString("body"),false));
+                break;
             }
         }
         return changed;
+    }
+    private static JSONObject event(JSONObject x,long at,String body,boolean end) throws JSONException {
+        JSONObject opts=x.optJSONObject("alert");
+        if(opts==null)opts=new JSONObject();
+        return CalendarRules.alarm(x,"timer","",at,body).put("final",end)
+             .put("session",x.optLong("started")).put("ring",opts.optBoolean("ring",true))
+             .put("tone",opts.optString("tone","bell")).put("vibrate",opts.optBoolean("vibrate",true))
+             .put("full",end&&opts.optBoolean("full",false));
     }
 }

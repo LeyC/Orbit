@@ -69,7 +69,9 @@ final class Store {
             for(int i=0;i<list.length();i++){
                 JSONObject x=list.getJSONObject(i);
                 if(x.optString("id").equals(id)&&x.optLong("started")==started&&("PAUSE".equals(op)||"RESUME".equals(op))){
-                    if(new Session(x,now,mono,boot).control(d,x,op,mono,boot))update(c,d,true,true);
+                    Session s=new Session(x,now,mono,boot);
+                    if(s.done)update(c,d,false,true);
+                    else if(s.control(d,x,op,mono,boot))update(c,d,true,true);
                     break;
                 }
             }
@@ -107,7 +109,8 @@ final class Store {
         ZoneId zone=ZoneId.systemDefault();
         JSONArray queue=CalendarRules.upcoming(db,now,zone);
         long mono=android.os.SystemClock.elapsedRealtime();int boot=Live.boot(c);
-        if(Session.schedule(db,queue,now,mono,boot))changed=true;
+        JSONArray arrivals=new JSONArray();
+        if(Session.schedule(db,queue,now,mono,boot,old,restore?null:arrivals))changed=true;
         SharedPreferences.Editor edit=p.edit().putString("queue",queue.toString());
         if(changed)edit.putString("data",db.toString()).putInt("revision",p.getInt("revision",0)+1);
         if(restore&&!Safety.blocked())edit.putLong("undoAt",now).putString("undo",p.getString("data",""));
@@ -117,22 +120,16 @@ final class Store {
         // the editor retry the same insert.
         try {
         try{Live.render(c,db,now,mono,boot);}catch(Exception e){Log.w("rixu","Progress",e);}
+        for(int i=0;i<arrivals.length();i++){
+            try{TimerAlerts.post(c,arrivals.getJSONObject(i));}
+            catch(Exception ex){Log.w("rixu","Timer alert",ex);}
+        }
         if(deliver)for(int i=0;i<old.length();i++){
             JSONObject a=old.optJSONObject(i);
+            if(a==null||"timer".equals(a.optString("page")))continue;
             long late=now-a.optLong("at");
             if(late>=0&&late<86400000L){
                 try{
-                    // An idle device can deliver an alarm after several loop boundaries.
-                    if("timer".equals(a.optString("page"))&&late>=1000){
-                        JSONArray clocks=db.optJSONArray("timers");
-                        if(clocks!=null)for(int k=0;k<clocks.length();k++){
-                            JSONObject x=clocks.getJSONObject(k);
-                            if(x.optString("id").equals(a.optString("id"))&&"loop".equals(x.optString("kind"))){
-                                if(x.optBoolean("finished"))a.put("body","全部循环已完成");
-                                else if(x.optLong("since")>0)a.put("body","当前 · "+new Session(x,now,mono,boot).label);
-                            }
-                        }
-                    }
                     show(c,a);
                 }catch(RuntimeException ex){Log.w("rixu","Notification",ex);}
             }
