@@ -14,7 +14,7 @@
   <a href="https://github.com/LeyC/Orbit/releases/download/v4.0.1/Orbit-4.0.1-preview.html"><img src="docs/readme/zh/demo.png" width="145" alt="交互预览 · HTML"></a>
 </p>
 
-<p align="center"><a href="https://github.com/LeyC/Orbit/releases/tag/v4.0.1">v4.0.1</a> &ensp;·&ensp; Android 8.0+ &ensp;·&ensp; 1.95 MB &ensp;·&ensp; <a href="https://github.com/LeyC/Orbit/releases/download/v4.0.1/SHA256SUMS.txt">SHA-256</a></p>
+<p align="center"><sub><a href="https://github.com/LeyC/Orbit/releases/tag/v4.0.1">v4.0.1</a> · Android 8.0+ · 1.95 MB · <a href="https://github.com/LeyC/Orbit/releases/download/v4.0.1/SHA256SUMS.txt">SHA‑256</a></sub></p>
 
 ## 用一句话安排明天
 
@@ -22,15 +22,15 @@
 
 <p align="center"><img width="100%" src="docs/readme/zh/screens.webp" alt="日历 · 计时 · 计日"></p>
 
-## 把想看的事放到桌面
+## 在桌面看清单和倒数
 
 长按安卓桌面，添加星回的「今日待办」和「我的计日」。解锁手机就能看到今天要做什么、离下次旅行还有几天。
 
-<p align="center"><img width="100%" src="docs/readme/zh/feature.webp" alt="把想看的事放到桌面"></p>
+<p align="center"><img width="100%" src="docs/readme/zh/feature.webp" alt="在桌面看清单和倒数"></p>
 
 ## 使用说明
 
-下载 HTML 后在电脑浏览器打开，页面使用示例数据。
+下载预览文件，用电脑浏览器打开即可。
 
 <details>
 <summary><b>应用语言</b></summary>
@@ -82,7 +82,7 @@ node preview.cjs Orbit-4.0.1-preview.html
 
 </details>
 
-[版本与校验值](https://github.com/LeyC/Orbit/releases/tag/v4.0.1) · [版本记录](HISTORY.md) · [开发与测试](DEVELOPMENT.md) · [归档清单](archives.json)
+[发布说明](https://github.com/LeyC/Orbit/releases/tag/v4.0.1) · [版本记录](HISTORY.md) · [开发文档](DEVELOPMENT.md) · [归档](archives.json)
 
 ---
 

@@ -14,7 +14,7 @@
   <a href="https://github.com/LeyC/Orbit/releases/download/v4.0.1/Orbit-4.0.1-preview.html"><img src="readme/de/demo.png" width="145" alt="Interaktive Demo · HTML"></a>
 </p>
 
-<p align="center"><a href="https://github.com/LeyC/Orbit/releases/tag/v4.0.1">v4.0.1</a> &ensp;·&ensp; Android 8.0+ &ensp;·&ensp; 1.95 MB &ensp;·&ensp; <a href="https://github.com/LeyC/Orbit/releases/download/v4.0.1/SHA256SUMS.txt">SHA-256</a></p>
+<p align="center"><sub><a href="https://github.com/LeyC/Orbit/releases/tag/v4.0.1">v4.0.1</a> · Android 8.0+ · 1.95 MB · <a href="https://github.com/LeyC/Orbit/releases/download/v4.0.1/SHA256SUMS.txt">SHA‑256</a></sub></p>
 
 ## Plane morgen mit einem Satz
 
