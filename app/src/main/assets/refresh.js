@@ -70,14 +70,16 @@ const stopPull=(()=>{
    drag.active=true;
    if(drag.id!=='touch')main.setPointerCapture(drag.id);
    const [line,source,translation,book,chapter]=verses[pg];
-   $('pullVerse').textContent=line;
+   const traditional=locale==='zh-Hant';
+   $('pullVerse').lang=traditional?'zh-Hant':'zh-CN';
+   $('pullVerse').textContent=traditional?ui(line,translation):line;
    $('pullTranslation').lang=locale;
    $('pullTranslation').textContent=ui('',translation);
-   $('pullTranslation').hidden=!english;
-   $('pullSource').textContent=ui(source,book);
+   $('pullTranslation').hidden=!english||traditional;
+   $('pullSource').textContent=ui(source,traditional?chapter:book);
    $('pullSource').title=ui(source,chapter);
    $('pullSource').setAttribute('aria-label',ui(source,chapter));
-   notice.classList.toggle('bilingual',english);
+   notice.classList.toggle('bilingual',english&&!traditional);
    notice.hidden=false;shell.classList.add('pulling');
    state('ready');
    drag.height=notice.offsetHeight

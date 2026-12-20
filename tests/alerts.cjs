@@ -1,7 +1,7 @@
 const {chromium}=require('playwright'),assert=require('node:assert/strict');
 const {pathToFileURL}=require('node:url'),path=require('node:path');
 const apk=pathToFileURL(process.env.TEST_INDEX||path.join(__dirname,'../app/src/main/assets/index.html')).href;
-const preview=pathToFileURL(process.env.PREVIEW||path.resolve('Xinghui-4.0.0-preview.html')).href;
+const preview=pathToFileURL(process.env.PREVIEW||path.resolve('Xinghui-4.0.1-preview.html')).href;
 (async()=>{
  const browser=await chromium.launch({executablePath:process.env.CHROME,headless:true});
  try{

@@ -7,7 +7,7 @@ import java.util.regex.Pattern;
 
 // No Android dependencies. Localize generated text only, never a user title or note.
 final class Translations {
-    private static final String[] CODES={"fr","de","es","ja","ko"};
+    private static final String[] CODES={"fr","de","es","ja","ko","zh-Hant"};
     static int index(String code){
         for(int i=0;i<CODES.length;i++)if(CODES[i].equals(code))return i;
         return -1;
@@ -31,7 +31,7 @@ final class Translations {
         switch(code){
             case "de": pattern="d.M.";break;
             case "fr": case "es": pattern="dd/MM";break;
-            case "ja": pattern="M月d日";break;
+            case "zh-Hant": case "ja": pattern="M月d日";break;
             case "ko": pattern="M월 d일";break;
             default: return month+"/"+day;
         }

@@ -51,7 +51,7 @@ function periodTitle(){
  return md(selected);
 }
 function periodNav(){
- const unit=localized()?(locale==='ja'?{day:'日',week:'週',month:'月'}[view]:''):english?view:view==='day'?ui('一天',"day"):view==='week'?ui('一周',"week"):ui('个月',"mo");
+ const unit=localized()?(['ja','zh-Hant'].includes(locale)?{day:'日',week:'週',month:'月'}[view]:''):english?view:view==='day'?ui('一天',"day"):view==='week'?ui('一周',"week"):ui('个月',"mo");
  return `<div class="periodNav" role="group" aria-label="${ui("切换日期","Change date")}">
  <button class="periodStep" onclick="shift(-1)" aria-label="${ui("上","Prev ")}${unit}">${icon('left',19)}${ui("上","Prev ")}${unit}</button>
  <button class="periodTitle" onclick="jump()" aria-label="${ui("前往日期","Go to date")}"><span aria-live="polite">${periodTitle()}</span>${icon('down',14)}</button>

@@ -1,6 +1,6 @@
 'use strict';
 let english=false,locale='zh';
-const localeCodes=['fr','de','es','ja','ko'];
+const localeCodes=['fr','de','es','ja','ko','zh-Hant'];
 const localized=()=>locale!=='zh'&&locale!=='en';
 function ui(zh,en){
  if(!english)return zh;
@@ -34,7 +34,7 @@ function largeDays(w,n){
 function countLabel(n,zh,en){
  if(!localized())return n+' '+ui(zh,en+(n===1?'':'s'));
  const label=ui('',en+(n===1?'':'s'));
- return n+(locale==='ja'||locale==='ko'?'':' ')+label
+ return n+(locale==='zh-Hant'||locale==='ja'||locale==='ko'?'':' ')+label
 }
 const pad = n => String(n).padStart(2,'0');
 const iso = d => d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());

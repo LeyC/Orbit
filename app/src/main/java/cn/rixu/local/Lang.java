@@ -4,7 +4,12 @@ import android.content.*;
 /** Language belongs to this device and stays usable during emergency recovery. */
 final class Lang {
     static String system(Context c){
-        return c.getResources().getConfiguration().getLocales().get(0).getLanguage();
+        java.util.Locale locale=c.getResources().getConfiguration().getLocales().get(0);
+        if("zh".equals(locale.getLanguage())){
+            String script=locale.getScript();
+            if("Hant".equals(script)||(script.isEmpty()&&java.util.Arrays.asList("TW","HK","MO").contains(locale.getCountry())))return "zh-Hant";
+        }
+        return locale.getLanguage();
     }
     private static SharedPreferences prefs(Context c){return c.getSharedPreferences("display",0);}
     static String mode(Context c){return prefs(c).getString("language","system");}

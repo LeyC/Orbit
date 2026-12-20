@@ -1,6 +1,13 @@
-# 星回 · Orbit 4.0.0
+# 星回 · Orbit 4.0.1
 
-安卓本地版，包名 cn.rixu.local，版本号 22。延续 3.6.0 的应用签名及存储格式，不申请联网权限。直接使用签名 APK 覆盖安装。源码包未附签名材料。
+安卓本地版，包名 cn.rixu.local，版本号 23。延续 4.0.0 的应用签名及存储格式，不申请联网权限。直接使用签名 APK 覆盖安装。源码包未附签名材料。
+
+## 4.0.1 繁体中文
+
+- 可在设置的地球菜单选择「繁體中文」，也可跟随系统。系统使用 zh-Hant、台湾、香港或澳门繁体中文时，界面和提醒会采用繁体资源。用户填写的标题、分类与备注不做转换。
+- 简体中文仍使用原来的 zh 偏好值。新增 zh-Hant 列位于韩语之后。更新界面词条时同步检查 NativeLabels 和小组件资源。
+- 智能输入支持「下週二下午兩點到三點，週報與時鐘校對，提前十分鐘提醒」。仅在临时副本中识别时间，提取标题时保留原字形。
+- 使用 Node.js 和 Playwright 运行 tests/languages360.cjs、tests/language-bridge360.cjs、tests/launch400.cjs。语言测试读取 PREVIEW 指定的预览文件，CHROME 指向浏览器。原生文本测试见 tests/LanguagesTest.java。
 
 ## 4.0.0 发布说明
 
@@ -154,7 +161,7 @@
 ## 升级和语言
 
 1. 建议先在原应用的「设置 → 备份与恢复」中导出完整备份。选择个人可访问、不会随应用卸载而清除的文件夹。
-2. 在手机上打开 Xinghui-4.0.0.apk，选择「更新」。**不要先卸载旧版，也不要清除应用数据。** 若系统提示签名冲突，请保留现有安装并核对来源。
+2. 在手机上打开 Orbit-4.0.1.apk，选择「更新」。**不要先卸载旧版，也不要清除应用数据。** 若系统提示签名冲突，请保留现有安装并核对来源。
 3. 第一次进入后，确认日程、计时器、计日、首页布局和桌面组件。去「设置 → 备份与恢复」查看紧急恢复副本的状态。
 4. 点「设置」右上角地球图标，可选「跟随系统」「简体中文」「English」「Français」「Deutsch」「Español」「日本語」「한국어」。默认跟随系统，未支持的系统语言回退到英文。偏好单独保存，导入旧备份时保留。桌面应用名保持「星回」。系统文件选择器等安卓系统界面使用设备语言。
 
@@ -180,7 +187,7 @@
 
 覆盖升级会保留已有首页卡片的顺序和显示状态。从 2.0 升级时，新增的「今日计时」「指定计日」初始隐藏。在「编辑首页」里打开即可。也可以先保存现在的布局，再切换到「日常」体验新版预设。支持从日序 2.0 至 3.0.3 的完整备份恢复。
 
-电脑上用浏览器打开 Xinghui-4.0.0-preview.html 就能体验。日程、计时器和示例小组件可操作，数据单独保存在该浏览器，无法与手机同步。通知、系统常亮、自动备份和实际桌面小组件需在安卓端使用。
+电脑上用浏览器打开 Orbit-4.0.1-preview.html 就能体验。日程、计时器和示例小组件可操作，数据单独保存在该浏览器，无法与手机同步。通知、系统常亮、自动备份和实际桌面小组件需在安卓端使用。
 
 ## 日历与待办
 
@@ -229,7 +236,7 @@
 
 ## 构建和测试
 
-包名 cn.rixu.local，versionCode 22，versionName 4.0.0，目标 API 36。构建环境为 Windows、PowerShell 7、JDK 17、Android SDK Platform 36 和 Build Tools 36。设置 JAVA_HOME 与 ANDROID_HOME 后，在源码目录执行以下命令。
+包名 cn.rixu.local，versionCode 23，versionName 4.0.1，目标 API 36。构建环境为 Windows、PowerShell 7、JDK 17、Android SDK Platform 36 和 Build Tools 36。设置 JAVA_HOME 与 ANDROID_HOME 后，在源码目录执行以下命令。
 
 ```powershell
 ./build.ps1
@@ -241,9 +248,9 @@ node preview.cjs
 - 将 tests/AlarmPlanTest.java 与 AlarmPlan.java 一同加入下述编译，在相同类路径下运行 cn.rixu.local.AlarmPlanTest，覆盖九种内置音、两种系统音、自选铃声、三个独立开关、前台与后台显示、延迟补发、循环换段和防重复。
 - tests/CalendarTest.java 和 tests/SessionTest.java 在 JDK 17 加 JVM 版 org.json 环境中，连同 CalendarRules.java、Session.java 编译，运行 cn.rixu.local.CalendarTest 和 cn.rixu.local.SessionTest。APK 使用安卓系统自带的 JSON API。
 - 新增 tests/LanguagesTest.java，与 Translations.java 和 NativeLabels.java 一同用 UTF-8 编译后运行 cn.rixu.local.LanguagesTest，验证系统语言回退、计时、日程、计日及备份状态文案。修改 assets/locales.js 时同步更新 NativeLabels.java 中的原生文案。
-- node tests/language-bridge360.cjs 使用模拟的安卓接口，检查七种语言下的系统语言变化、偏好保存失败时保留原选项、手动覆盖、快速重绘和重载。
+- node tests/language-bridge360.cjs 使用模拟的安卓接口，检查八种语言下的系统语言变化、偏好保存失败时保留原选项、手动覆盖、快速重绘和重载。
 - node tests/languages360.cjs 对照界面和原生文案，逐一测试系统语言、选择与保存、重启、日期和日程识别、计时进行中切换、五页下拉、窄屏、数据损坏保护及电脑预览。测试使用临时浏览器环境，无需访问手机数据。
-- 交互测试依赖 Node.js、Playwright 和 Chrome。环境变量 CHROME 指向浏览器可执行文件，TEST_INDEX 可指定解包的 assets/index.html，PREVIEW 指向 4.0.0 预览文件。依次运行 node tests/browser.cjs、node tests/features.cjs、node tests/touch.cjs、node tests/transitions.cjs、node tests/widget-entry.cjs 和 node tests/release.cjs。运行 node tests/upgrade.cjs 另需将 PREVIOUS_PREVIEW 指向 2.0 交互预览。
+- 交互测试依赖 Node.js、Playwright 和 Chrome。环境变量 CHROME 指向浏览器可执行文件，TEST_INDEX 可指定解包的 assets/index.html，PREVIEW 指向 4.0.1 预览文件。依次运行 node tests/browser.cjs、node tests/features.cjs、node tests/touch.cjs、node tests/transitions.cjs、node tests/widget-entry.cjs 和 node tests/release.cjs。运行 node tests/upgrade.cjs 另需将 PREVIOUS_PREVIEW 指向 2.0 交互预览。
 - node tests/picker330.cjs 覆盖两页下拉引文、滑动翻月、直接选年月、数字输入和闰日校验、保留表单草稿、日程调整、重复截止日、历史筛选、首页暂停与停止、小屏英文和电脑预览。
 - node tests/preview351.cjs 检查窄窗口旧记录升级、首页首屏、连续八天日程、重开、手动补充、跨天、损坏数据和五页双语下拉显示。
 - node tests/calendar350.cjs 检查有日程的前后日期、重复规则、触摸长按、分类筛选、日视图时间轴、搜索、旧备份兼容性、窄屏和电脑示例日程。

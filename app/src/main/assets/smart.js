@@ -74,15 +74,26 @@ function interpret(text,base=today(),reference=today(),groups=[]){
  let str=text.trim().replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248)).replace(/：/g,':').replace(/，/g,',');
  if(!str)return null;
  let r={date:base},hit=false;
- const take=m=>{str=str.slice(0,m.index)+' '+str.slice(m.index+m[0].length);hit=true};
+ // Keep the unmodified title alongside the one-to-one time-token view.
+ let original=null;
+ const take=m=>{
+  const omit=s=>s.slice(0,m.index)+' '+s.slice(m.index+m[0].length);
+  str=omit(str);if(original!==null)original=omit(original);hit=true
+ };
  const fail=error=>({error});
  const valid=s=>/^\d{4}-\d\d-\d\d$/.test(s)&&s>='1900-01-01'&&iso(local(s))===s;
  let m;
  for(const g of [...groups].sort((a,b)=>b.name.length-a.name.length)){
   if(str.includes('#'+g.name)){str=str.replace('#'+g.name,' ');r.group=g.id;hit=true;break}
  }
- if(localized())str=localSchedule(str);
- if(english)str=englishSchedule(str);
+ if(locale==='zh-Hant'){
+  original=str;
+  const tokens={兩:'两',個:'个',點:'点',時:'时',鐘:'钟',頭:'头',後:'后',週:'周',間:'间',禮:'礼',號:'号',這:'这',無:'无',開:'开',準:'准',續:'续',長:'长',請:'请',裡:'里',於:'于'};
+  str=str.replace(/[兩個點時鐘頭後週間禮號這無開準續長請裡於]/g,c=>tokens[c]);
+ }else{
+  if(localized())str=localSchedule(str);
+  if(english)str=englishSchedule(str);
+ }
  const durationExp=`(?:半个?小时|${numberPattern}\\s*(?:个?小时|钟头)(?:半|${numberPattern}\\s*分(?:钟)?)?|${numberPattern}\\s*(?:分钟|分|刻钟|天))`;
  m=str.match(new RegExp(`(?:提醒我?\\s*)?提前\\s*(${durationExp})\\s*(?:提醒我?|通知我?)?`));
  if(m){
@@ -160,7 +171,7 @@ function interpret(text,base=today(),reference=today(),groups=[]){
   r.start=hm(start);r.finish=hm(finish);
  }else if(r.lead>=0)return fail(ui('提前提醒还需要一个开始时间',"Add a start time for this reminder"));
  if(!hit)return null;
- let title=str.replace(/^[\s,、。;；：:]+|[\s,、。;；：:]+$/g,'').replace(/\s+/g,' ');
+ let title=(original===null?str:original).replace(/^[\s,、。;；：:]+|[\s,、。;；：:]+$/g,'').replace(/\s+/g,' ');
  if(!title)return fail(ui('识别到时间，请再写一个事项名称',"Add a title for this event"));
  if(!valid(r.date))return fail(ui('请检查日期',"Check the date"));
  r.name=title;return r;

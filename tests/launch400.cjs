@@ -2,7 +2,7 @@
 const {chromium}=require('playwright'),{pathToFileURL}=require('node:url'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const main=path.join(__dirname,'../app/src/main');
 const app=pathToFileURL(process.env.TEST_INDEX||path.join(main,'assets/index.html')).href;
-const names={zh:'星回',en:'Orbit',fr:'Orbite',de:'Umlaufbahn',es:'Órbita',ja:'星巡り',ko:'별의 순환'};
+const names={zh:'星回',en:'Orbit',fr:'Orbite',de:'Umlaufbahn',es:'Órbita',ja:'星巡り',ko:'별의 순환','zh-Hant':'星回'};
 const errors=[];
 (async()=>{
  const b=await chromium.launch({executablePath:process.env.CHROME,headless:true});
@@ -17,12 +17,12 @@ const errors=[];
   };
   const screenshot=async(p,key)=>{if(process.env.SHOTS_400)await p.screenshot({path:path.join(process.env.SHOTS_400,key+'.png')})};
   for(const [code,name] of Object.entries(names)){
-   const resource=fs.readFileSync(path.join(main,'res/values-'+code+'/strings.xml'),'utf8');
+   const resource=fs.readFileSync(path.join(main,'res/values-'+(code==='zh-Hant'?'b+zh+Hant':code)+'/strings.xml'),'utf8');
    for(const n of ['app_name','date_widget','today_widget'])assert.ok(resource.includes(`name="${n}">${name}`),code+' '+n);
    const p=await page(code,320);
    await p.evaluate(()=>{pref().pages.settings={scale:120};pref().autoTheme=true;go('settings')});
    assert.equal(await p.title(),name);
-   assert.equal(await p.locator('main header p').first().innerText(),name+' · 4.0.0');
+   assert.equal(await p.locator('main header p').first().innerText(),name+' · 4.0.1');
    assert.equal(await p.evaluate(()=>document.querySelector('main header').scrollWidth<=document.querySelector('main header').clientWidth+1),true,code);
    await screenshot(p,'brand-'+code);
    await p.close()
@@ -58,6 +58,6 @@ const errors=[];
   assert.deepEqual(await days(),[1,4]);
   await p.close();
   assert.deepEqual(errors,[]);
-  console.log('4.0 regression passed: 7 localized app and widget names, 15 French calendar widths/views, manual and suggested weekly schedules, persistence.')
+  console.log('4.0.1 regression passed: 8 localized app and widget names, 15 French calendar widths/views, manual and suggested weekly schedules, persistence.')
  }finally{await b.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

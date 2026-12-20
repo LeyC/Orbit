@@ -1,0 +1,9 @@
+<resources>
+    <string name="app_name">星回</string>
+    <string name="today_widget">星回 · 今日待辦</string>
+    <string name="date_widget">星回 · 我的計日</string>
+    <string name="web_title">需要可用的 Android 系統 WebView</string>
+    <string name="web_message">裝置的網頁元件缺失、停用或版本過舊，暫時無法顯示星回。請在系統設定中啟用或更新 Android 系統 WebView 或 Chrome，然後重試。無需解除安裝應用，原有紀錄仍保留在本機。</string>
+    <string name="web_settings">開啟應用程式管理</string>
+    <string name="web_retry">重試</string>
+</resources>

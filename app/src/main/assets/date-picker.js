@@ -164,7 +164,7 @@ function pickDate(field=null){
   const arrow=n=>`<button class="pickArrow" type="button" data-shift="${n}" aria-label="${(n<0?ui('上一','Previous '):ui('下一','Next '))+navLabel}" ${navTarget(n)==null?'disabled':''}>${icon(n<0?'left':'right',19)}</button>`;
   const year=`<button class="pickPeriod" data-mode="years" aria-expanded="${years}">${years?`${yearPage} – ${yearPage+19}`:yr()+ui('年','')}${icon(years?'up':'down',15)}</button>`;
   const month=years?'':`<button class="pickPeriod" data-mode="months" aria-expanded="${!days}">${english?monthName(viewMonth):+viewMonth.slice(5)+'月'}${icon(days?'down':'up',15)}</button>`;
-  nav.innerHTML=`<div aria-live="polite">${english&&!['ko','ja'].includes(locale)?month+year:year+month}</div>${arrow(-1)}${arrow(1)}`;
+  nav.innerHTML=`<div aria-live="polite">${english&&!['ko','ja','zh-Hant'].includes(locale)?month+year:year+month}</div>${arrow(-1)}${arrow(1)}`;
   area.dataset.mode=mode;
   if(days)area.innerHTML=dayGrid();
   else{

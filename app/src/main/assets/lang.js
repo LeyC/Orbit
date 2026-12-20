@@ -1,11 +1,13 @@
 'use strict';
 const languageKey='xinghui-language';
-const languages={zh:'简体中文',en:'English',fr:'Français',de:'Deutsch',es:'Español',ja:'日本語',ko:'한국어'};
+const languages={zh:'简体中文','zh-Hant':'繁體中文',en:'English',fr:'Français',de:'Deutsch',es:'Español',ja:'日本語',ko:'한국어'};
 const supported=mode=>mode==='system'||Object.prototype.hasOwnProperty.call(languages,mode);
 let languageMode='system';
 function systemLang(){
  try{
-  const code=String((window.Rixu&&window.Rixu.systemLanguage&&window.Rixu.systemLanguage())||navigator.language||'zh').toLowerCase().split(/[-_]/)[0];
+  const tag=String((window.Rixu&&window.Rixu.systemLanguage&&window.Rixu.systemLanguage())||navigator.language||'zh').toLowerCase().replace(/_/g,'-');
+  const code=tag.split('-')[0];
+  if(code==='zh'&&(/^zh-hant(?:-|$)/.test(tag)||/^zh-(tw|hk|mo)(?:-|$)/.test(tag)))return 'zh-Hant';
   return supported(code)&&code!=='system'?code:'en'
  }catch(e){return 'zh'}
 }
@@ -41,7 +43,7 @@ function syncLanguage(){
 }
 syncLanguage();
 function langButton(){
- return `<button class="langBtn" id="language" aria-label="${ui('切换语言','Change language')}" onclick="languageSheet()"><svg viewBox="0 0 24 24" fill="none" width="18" height="18" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg>${locale.toUpperCase()}</button>`
+ return `<button class="langBtn" id="language" aria-label="${ui('切换语言','Change language')}" onclick="languageSheet()"><svg viewBox="0 0 24 24" fill="none" width="18" height="18" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg>${locale==='zh-Hant'?'繁中':locale.toUpperCase()}</button>`
 }
 function languageSheet(){
  const choices=[['system',ui('跟随系统','Follow system'),languages[systemLang()]],...Object.entries(languages).map(([id,title])=>[id,title,''])];

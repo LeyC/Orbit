@@ -1,11 +1,11 @@
 'use strict';
 const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),{pathToFileURL}=require('node:url');
 const app=pathToFileURL(process.env.TEST_INDEX||path.join(__dirname,'../app/src/main/assets/index.html')).href;
-const desktop=pathToFileURL(process.env.PREVIEW||path.resolve("Xinghui-4.0.0-preview.html")).href;
-const codes=['zh','en','fr','de','es','ja','ko'];
-const regions=['zh-CN','en-GB','fr-CA','de-AT','es-MX','ja-JP','ko-KR'];
-const settings=['设置','Settings','Réglages','Einstellungen','Ajustes','設定','설정'];
-const sample=['开会','Meeting','Réunion','Besprechung','Reunión','会議','회의'];
+const desktop=pathToFileURL(process.env.PREVIEW||path.resolve("Xinghui-4.0.1-preview.html")).href;
+const codes=['zh','en','fr','de','es','ja','ko','zh-Hant'];
+const regions=['zh-CN','en-GB','fr-CA','de-AT','es-MX','ja-JP','ko-KR','zh-TW'];
+const settings=['设置','Settings','Réglages','Einstellungen','Ajustes','設定','설정','設定'];
+const sample=['开会','Meeting','Réunion','Besprechung','Reunión','会議','회의','開會'];
 const nativeSrc=fs.readFileSync(path.join(__dirname,'../app/src/main/java/cn/rixu/local/NativeLabels.java'),'utf8');
 const rows=Object.fromEntries([...nativeSrc.matchAll(/case ("[^"]+"): return new String\[\]\{(.+)\};/g)].map(m=>[JSON.parse(m[1]),JSON.parse('['+m[2]+']')]));
 assert.ok(Object.keys(rows).length>=100);
@@ -22,16 +22,21 @@ function ok(condition,message){assert.ok(condition,message);count++}
   const run=s=>p.evaluate(s);
   async function check(expr){ok(await run(`!!(${expr})`),code+' '+expr)}
   await p.goto(app);
-  await check(`readyUI&&!rescue&&!failedWrite&&languageMode==='system'&&locale==='${code}'&&document.documentElement.lang.split('-')[0]===locale`);
+  await check(`readyUI&&!rescue&&!failedWrite&&languageMode==='system'&&locale==='${code}'&&document.documentElement.lang===(locale==='zh'?'zh-CN':locale)`);
   await check(`names.settings===${JSON.stringify(settings[i])}&&db.tasks.length===0`);
   if(i===0){
    const table=await run("catalog");
    for(const [k,v] of Object.entries(table)){
-    assert.ok(v.length===5&&v.every(s=>s.trim().length>0),k);
+    assert.ok(v.length===6&&v.every(s=>s.trim().length>0),k);
     for(const s of v)assert.deepEqual((s.match(/\{\d+\}/g)||[]).sort(),(k.match(/\{\d+\}/g)||[]).sort(),k);
    }
    for(const [key,v] of Object.entries(rows))assert.deepEqual(v,table[key],key);
    console.log(Object.keys(table).length,'translated entries and',Object.keys(rows).length,'native rows verified');
+  }
+  if(code==='zh-Hant'){
+   const task=await run("interpret('下週二下午兩點到三點，週報與時鐘校對，提前十分鐘提醒','2028-02-28','2028-02-28')");
+   assert.equal(task.name,'週報與時鐘校對');assert.equal(task.lead,10);
+   assert.equal(task.date,'2028-03-07');assert.equal(task.start,'14:00');assert.equal(task.finish,'15:00');
   }
   const parsed=await run(`interpret(ui('明天下午3点开会，提前15分钟提醒','Meeting tomorrow at 3pm, 15 min before'),'2028-02-28','2028-02-28')`);
   ok(parsed?.name===sample[i]&&parsed.date==='2028-02-29'&&parsed.start==='15:00'&&parsed.finish==='16:00'&&parsed.lead===15,code+' '+JSON.stringify(parsed));
@@ -56,7 +61,7 @@ function ok(condition,message){assert.ok(condition,message);count++}
     return issues
   })()`);
   ok(!over.length,code+' overflow '+JSON.stringify(over));
-  await check(`main.querySelector('header p').textContent===ui('星回','Orbit')+' · 4.0.0'`);
+  await check(`main.querySelector('header p').textContent===ui('星回','Orbit')+' · 4.0.1'`);
   const dialogs=await run(`(()=>{
    const list=[appearance,homeForm,navigationForm,categoryManager,widgetMenu,()=>widgetForm('plan'),()=>widgetForm('days'),arrivalStudio,()=>arrivalStudio('quick'),()=>arrivalStudio('text'),historyForm,storageForm,trashForm,groupMenu,timerOrderSheet];
    return list.map(f=>{f();const good=modalKind&&!!$('inside')&&!!modal.querySelector('h2').textContent&&!/undefined|NaN|\\{0\\}/.test(modal.innerText);closeSheet();return !!good})
@@ -64,7 +69,7 @@ function ok(condition,message){assert.ok(condition,message);count++}
   ok(dialogs.every(Boolean),code+' dialogs '+JSON.stringify(dialogs));
   await check(`!failedWrite&&!rescue&&refreshLocal()`);
   await p.locator('#language').click();
-  await check(`document.querySelectorAll('.langRow').length===8&&document.querySelector('[data-lang=system]').getAttribute('aria-pressed')==='true'`);
+  await check(`document.querySelectorAll('.langRow').length===9&&document.querySelector('[data-lang=system]').getAttribute('aria-pressed')==='true'`);
   const other=(i+1)%codes.length;
   await p.locator('[data-lang='+codes[other]+']').click();
   await check(`locale==='${codes[other]}'&&names.settings==='${settings[other]}'&&snap(db.timers[0]).running`);
@@ -80,7 +85,7 @@ function ok(condition,message){assert.ok(condition,message);count++}
   for(const page of pages){
    await p.evaluate(id=>{stopPull();go(id);main.scrollTop=0},page);
    await move('Start',57);await move('Move',91);await move('Move',176);
-   await check(`$('pullNotice').dataset.state==='ready'&&!$('pullVerse').hidden&&$('pullSource').innerText&&$('pullTranslation').hidden===!english&&(!english||($('pullTranslation').lang===locale&&$('pullTranslation').innerText&&$('pullTranslation').scrollWidth<=$('pullTranslation').clientWidth+1))`);
+   await check(`$('pullNotice').dataset.state==='ready'&&!$('pullVerse').hidden&&$('pullSource').innerText&&$('pullTranslation').hidden===(!english||locale==='zh-Hant')&&(!english||locale==='zh-Hant'||($('pullTranslation').lang===locale&&$('pullTranslation').innerText&&$('pullTranslation').scrollWidth<=$('pullTranslation').clientWidth+1))`);
    await move('End');
    await check(`$('pullNotice').dataset.state==='done'&&pg==='${page}'&&locale==='${code}'&&!rescue&&!failedWrite`);
   }
@@ -92,7 +97,7 @@ function ok(condition,message){assert.ok(condition,message);count++}
   demo.on('pageerror',e=>errors.push(code+' preview '+e.message));
   await demo.goto(desktop);
   ok(await demo.evaluate(code=>locale===code&&readyUI&&!rescue&&range(8).every(i=>itemsOn(db.tasks,add(today(),i)).length>0)&&!!document.getElementById('deskNote').textContent,code),code+' samples');
-  ok(await demo.evaluate(()=>{const n=db.tasks.length;go('settings');for(const code of ['en','fr','de','es','ja','ko','zh','system']){chooseLanguage(code);addWeekExamples();if(db.tasks.length!==n||rescue||failedWrite)return false}return true}),code+' no duplicated sample events');
+  ok(await demo.evaluate(()=>{const n=db.tasks.length;go('settings');for(const code of ['en','fr','de','es','ja','ko','zh-Hant','zh','system']){chooseLanguage(code);addWeekExamples();if(db.tasks.length!==n||rescue||failedWrite)return false}return true}),code+' no duplicated sample events');
   await demo.close();
   console.log(code,'passed');
  }
@@ -100,6 +105,6 @@ function ok(condition,message){assert.ok(condition,message);count++}
  await otherPage.goto(app);ok(await otherPage.evaluate(()=>locale==='en'&&languageMode==='system'),'unsupported language');
  await otherPage.close();
  assert.deepEqual(errors,[]);
- console.log(count,'seven-language checks passed');
+ console.log(count,'eight-language checks passed');
  }finally{await b.close()}
 })().catch(e=>{console.error(e);process.exit(1)})

@@ -18,7 +18,7 @@ const {chromium}=require("playwright"),{pathToFileURL}=require("node:url"),asser
   };
   });
   await p.goto(pathToFileURL(process.env.TEST_INDEX||require('node:path').join(__dirname,'../app/src/main/assets/index.html')).href);
-  const codes=['fr','de','es','ja','ko','zh','en'];
+  const codes=['fr','de','es','ja','ko','zh-Hant','zh','en'];
   for(let i=0;i<codes.length;i++){
    const result=await p.evaluate(([curr,next])=>{
     if(!readyUI||rescue||failedWrite||!N)return ['bad UI'];
@@ -34,7 +34,7 @@ const {chromium}=require("playwright"),{pathToFileURL}=require("node:url"),asser
      chooseLanguage(next);go('timer');go('days');go('plan');go('home');go('settings');chooseLanguage(curr)
     }
     return [locale,N.language(),localStorage.raw===old]
-   },[codes[i],codes[(i+1)%7]]);
+   },[codes[i],codes[(i+1)%codes.length]]);
    assert.deepEqual(result,[codes[i],codes[i],true]);await p.reload();
    assert.equal(await p.evaluate(()=>readyUI&&!rescue&&!failedWrite&&locale),codes[i]);
    console.log(codes[i],'OS change, blocked write, manual change, rapid redraw, reload OK')
