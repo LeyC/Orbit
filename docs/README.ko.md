@@ -1,50 +1,68 @@
-<p align="center"><a href="../README.md">简体中文</a> &nbsp;·&nbsp; <a href="README.zh-Hant.md">繁體中文</a> &nbsp;·&nbsp; <a href="README.en.md">English</a> &nbsp;·&nbsp; <a href="README.fr.md">Français</a> &nbsp;·&nbsp; <a href="README.de.md">Deutsch</a> &nbsp;·&nbsp; <a href="README.es.md">Español</a> &nbsp;·&nbsp; <a href="README.ja.md">日本語</a> &nbsp;·&nbsp; <strong>한국어</strong></p>
-
-<div align="center">
-  <img src="../docs/images/orbit.svg" width="88" alt="Orbit">
-  <h1>Orbit</h1>
-  <p><b>오늘 일정과 실행 중인 타이머, 기념일까지 남은 날을 한눈에 확인하세요.</b></p>
-  <p>
-    <a href="https://github.com/LeyC/Orbit/releases/tag/v4.0.0"><img alt="v4.0.0" src="https://img.shields.io/badge/Release-v4.0.0-215e52?style=flat-square"></a>
-    <img alt="Android 8.0+" src="https://img.shields.io/badge/Android-8.0%2B-32805b?style=flat-square&amp;logo=android&amp;logoColor=white">
-    <a href="../LICENSE"><img alt="MIT" src="https://img.shields.io/badge/License-MIT-56647a?style=flat-square"></a>
-  </p>
-  <p><a href="https://github.com/LeyC/Orbit/releases/download/v4.0.0/Orbit-4.0.0.apk"><b>APK 다운로드</b></a> &nbsp; · &nbsp; <a href="https://github.com/LeyC/Orbit/releases/download/v4.0.0/Orbit-4.0.0-preview.html"><b>체험판</b></a> &nbsp; · &nbsp; <a href="https://github.com/LeyC/Orbit/releases/tag/v4.0.0"><b>버전 및 체크섬</b></a></p>
-</div>
-
-## ✨ 주요 기능
-
-| 기능 | 사용 방법 |
-| :--- | :--- |
-| **홈** | 카드와 Android 위젯에서 할 일과 기념일까지 남은 날짜를 확인하세요. |
-| **캘린더** | 일정에 시간을 지정하고 완료한 항목을 체크하세요. |
-| **타이머** | 여러 타이머를 동시에 실행하거나 집중과 휴식을 번갈아 반복하세요. |
-
-## 📸 화면 미리 보기
+<p align="center"><a href="../README.md">简体中文</a> &ensp; <a href="README.zh-Hant.md">繁體中文</a> &ensp; <a href="README.en.md">English</a> &ensp; <a href="README.fr.md">Français</a> &ensp; <a href="README.de.md">Deutsch</a> &ensp; <a href="README.es.md">Español</a> &ensp; <a href="README.ja.md">日本語</a> &ensp; <strong>한국어</strong></p>
 
 <p align="center">
-  <a href="../docs/images/overview.png"><img width="31%" src="../docs/images/overview.png" alt="홈"></a>
-  <a href="../docs/images/detail.png"><img width="31%" src="../docs/images/detail.png" alt="캘린더"></a>
-  <a href="../docs/images/tools.png"><img width="31%" src="../docs/images/tools.png" alt="타이머"></a>
+  <picture>
+    <source media="(max-width: 620px)" srcset="readme/ko/compact.webp">
+    <img src="readme/ko/cover.webp" width="100%" alt="Orbit · Android">
+  </picture>
 </p>
-<p align="center"><sub>홈 · 캘린더 · 타이머 &nbsp; / &nbsp; 예시 데이터 · v4.0.0</sub></p>
 
-## 🚀 시작하기
+<p align="center"><strong>일정, 타이머, 기념일을 Android 기기 안에서 관리하세요.</strong></p>
 
-1. 캘린더에 일정을 추가하고 짧은 타이머를 시작하세요.
-2. 화면을 잠가 알림을 시험하세요. 알림, 알람 및 백그라운드 실행 권한을 확인하세요.
-3. 데이터는 기기에 저장되며 인터넷 권한을 요청하지 않습니다. 기기를 바꾸기 전에 설정에서 백업을 내보내세요.
+<p align="center">
+  <a href="https://github.com/LeyC/Orbit/releases/download/v4.0.1/Orbit-4.0.1.apk"><img src="readme/ko/download.png" width="145" alt="APK 다운로드 · Orbit 4.0.1"></a>
+  <a href="https://github.com/LeyC/Orbit/releases/download/v4.0.1/Orbit-4.0.1-preview.html"><img src="readme/ko/demo.png" width="145" alt="체험판 · HTML"></a>
+</p>
 
-> Android System WebView가 필요합니다. 체험판에서는 잠금 화면 알림을 확인할 수 없습니다.
+<p align="center"><a href="https://github.com/LeyC/Orbit/releases/tag/v4.0.1">v4.0.1</a> &ensp;·&ensp; Android 8.0+ &ensp;·&ensp; 1.95 MB &ensp;·&ensp; <a href="https://github.com/LeyC/Orbit/releases/download/v4.0.1/SHA256SUMS.txt">SHA-256</a></p>
 
-## 🛠️ 소스에서 빌드하기
+## 한 문장으로 내일 일정 잡기
+
+“내일 오후 3시 회의, 15분 전 알림”을 입력해 보세요. 날짜와 알림을 확인하고 저장하세요. 회의를 준비할 때는 25분 집중과 5분 휴식을 반복해 보세요.
+
+<p align="center"><img width="100%" src="readme/ko/screens.webp" alt="캘린더 · 타이머 · 기념일"></p>
+
+## 오늘 할 일 옆에 다음 여행까지 남은 날을
+
+Android 홈 화면을 길게 눌러 별의 순환 위젯을 찾아보세요. 오늘의 할 일 목록과 여행까지 남은 일수를 나란히 볼 수 있어요.
+
+<p align="center"><img width="100%" src="readme/ko/feature.webp" alt="오늘 할 일 옆에 다음 여행까지 남은 날을"></p>
+
+## 사용 안내
+
+HTML 파일을 내려받아 PC 브라우저에서 예시 데이터를 살펴보세요.
 
 <details>
-<summary>Windows · PowerShell 7 · JDK 17 · Android SDK 36</summary>
+<summary><b>앱 언어</b></summary>
 
-- Android SDK Platform 36 · Build Tools 36.0.0
-- <code>JAVA_HOME</code> → JDK 17 · <code>ANDROID_HOME</code> → Android SDK
-- <code>cn.rixu.local</code> · Android 8.0+
+중국어 번체가 추가되어 8개 언어를 지원합니다. 설정 오른쪽 위의 지구본을 눌러 시스템 언어나 원하는 언어를 선택하세요. 기존 이름과 메모는 유지됩니다.
+
+</details>
+
+<details>
+<summary><b>잠금 화면에 알림이 뜨지 않나요?</b></summary>
+
+화면을 잠가 알림을 시험하세요. 알림, 알람 및 백그라운드 실행 권한을 확인하세요. Android System WebView가 필요합니다. 체험판에서는 잠금 화면 알림을 확인할 수 없습니다.
+
+</details>
+
+<details>
+<summary><b>휴대폰을 바꾸려면 어떻게 하나요?</b></summary>
+
+인터넷 권한을 요청하지 않습니다. 설정에서 백업을 내보내 새 기기로 복사한 후 가져오세요. 일정과 기념일이 잘 옮겨졌는지 확인하세요.
+
+</details>
+
+## 빌드와 소스
+
+<details>
+<summary><b>소스에서 빌드하기</b></summary>
+
+Windows · PowerShell 7 · JDK 17 · Android SDK Platform 36 · Build Tools 36.0.0
+
+- `JAVA_HOME` → JDK 17
+- `ANDROID_HOME` → Android SDK
+- `cn.rixu.local` · Android 8.0+
 
 ```powershell
 ./build.ps1
@@ -57,17 +75,15 @@ APK → `build/Xinghui.apk`
 **체험판 · Node.js**
 
 ```sh
-node preview.cjs
+node preview.cjs Orbit-4.0.1-preview.html
 ```
-
-</details>
-
-## 📚 버전 기록
-
-[버전 기록](../HISTORY.md) · [개발 문서](../DEVELOPMENT.md) · [보관 목록](../archives.json)
 
 과거 태그는 보관된 소스에서 복원했습니다. 커밋 날짜는 가져온 날짜입니다.
 
+</details>
+
+[버전 및 체크섬](https://github.com/LeyC/Orbit/releases/tag/v4.0.1) · [버전 기록](../HISTORY.md) · [개발 및 테스트](../DEVELOPMENT.md) · [보관 목록](../archives.json)
+
 ---
 
-자체 코드 © LeyC · [MIT](../LICENSE)
+자체 코드 © [LeyC](https://github.com/LeyC) · [MIT](../LICENSE)

@@ -1,50 +1,68 @@
-<p align="center"><a href="../README.md">简体中文</a> &nbsp;·&nbsp; <a href="README.zh-Hant.md">繁體中文</a> &nbsp;·&nbsp; <a href="README.en.md">English</a> &nbsp;·&nbsp; <a href="README.fr.md">Français</a> &nbsp;·&nbsp; <strong>Deutsch</strong> &nbsp;·&nbsp; <a href="README.es.md">Español</a> &nbsp;·&nbsp; <a href="README.ja.md">日本語</a> &nbsp;·&nbsp; <a href="README.ko.md">한국어</a></p>
-
-<div align="center">
-  <img src="../docs/images/orbit.svg" width="88" alt="Orbit">
-  <h1>Orbit</h1>
-  <p><b>Tagesplan, laufende Timer und die Tage bis zum nächsten Ereignis auf einen Blick.</b></p>
-  <p>
-    <a href="https://github.com/LeyC/Orbit/releases/tag/v4.0.0"><img alt="v4.0.0" src="https://img.shields.io/badge/Release-v4.0.0-215e52?style=flat-square"></a>
-    <img alt="Android 8.0+" src="https://img.shields.io/badge/Android-8.0%2B-32805b?style=flat-square&amp;logo=android&amp;logoColor=white">
-    <a href="../LICENSE"><img alt="MIT" src="https://img.shields.io/badge/License-MIT-56647a?style=flat-square"></a>
-  </p>
-  <p><a href="https://github.com/LeyC/Orbit/releases/download/v4.0.0/Orbit-4.0.0.apk"><b>APK herunterladen</b></a> &nbsp; · &nbsp; <a href="https://github.com/LeyC/Orbit/releases/download/v4.0.0/Orbit-4.0.0-preview.html"><b>Interaktive Demo</b></a> &nbsp; · &nbsp; <a href="https://github.com/LeyC/Orbit/releases/tag/v4.0.0"><b>Version und Prüfsummen</b></a></p>
-</div>
-
-## ✨ Funktionen
-
-| Funktion | Verwendung |
-| :--- | :--- |
-| **Startseite** | Karten und Android-Widgets zeigen Aufgaben und verbleibende Tage an. |
-| **Kalender** | Plane Zeitfenster für Termine und hake erledigte Aufgaben ab. |
-| **Timer** | Starte mehrere Timer gleichzeitig oder wechsle zwischen Fokusphasen und Pausen. |
-
-## 📸 Einblicke
+<p align="center"><a href="../README.md">简体中文</a> &ensp; <a href="README.zh-Hant.md">繁體中文</a> &ensp; <a href="README.en.md">English</a> &ensp; <a href="README.fr.md">Français</a> &ensp; <strong>Deutsch</strong> &ensp; <a href="README.es.md">Español</a> &ensp; <a href="README.ja.md">日本語</a> &ensp; <a href="README.ko.md">한국어</a></p>
 
 <p align="center">
-  <a href="../docs/images/overview.png"><img width="31%" src="../docs/images/overview.png" alt="Startseite"></a>
-  <a href="../docs/images/detail.png"><img width="31%" src="../docs/images/detail.png" alt="Kalender"></a>
-  <a href="../docs/images/tools.png"><img width="31%" src="../docs/images/tools.png" alt="Timer"></a>
+  <picture>
+    <source media="(max-width: 620px)" srcset="readme/de/compact.webp">
+    <img src="readme/de/cover.webp" width="100%" alt="Orbit · Android">
+  </picture>
 </p>
-<p align="center"><sub>Startseite · Kalender · Timer &nbsp; / &nbsp; Beispieldaten · v4.0.0</sub></p>
 
-## 🚀 Erste Schritte
+<p align="center"><strong>Kalender, Timer und Tageszähler für Android. Deine Daten bleiben auf dem Gerät.</strong></p>
 
-1. Trage einen Termin ein und starte einen kurzen Timer.
-2. Sperre das Display und teste die Erinnerung. Prüfe die Berechtigungen für Benachrichtigungen, Alarme und Hintergrundaktivität.
-3. Die Daten bleiben auf dem Gerät. Orbit fordert keinen Internetzugriff an. Exportiere vor einem Gerätewechsel ein Backup in den Einstellungen.
+<p align="center">
+  <a href="https://github.com/LeyC/Orbit/releases/download/v4.0.1/Orbit-4.0.1.apk"><img src="readme/de/download.png" width="145" alt="APK herunterladen · Orbit 4.0.1"></a>
+  <a href="https://github.com/LeyC/Orbit/releases/download/v4.0.1/Orbit-4.0.1-preview.html"><img src="readme/de/demo.png" width="145" alt="Interaktive Demo · HTML"></a>
+</p>
 
-> Android System WebView ist erforderlich. Die Demo kann Hinweise auf dem Sperrbildschirm nicht testen.
+<p align="center"><a href="https://github.com/LeyC/Orbit/releases/tag/v4.0.1">v4.0.1</a> &ensp;·&ensp; Android 8.0+ &ensp;·&ensp; 1.95 MB &ensp;·&ensp; <a href="https://github.com/LeyC/Orbit/releases/download/v4.0.1/SHA256SUMS.txt">SHA-256</a></p>
 
-## 🛠️ Aus dem Quellcode bauen
+## Plane morgen mit einem Satz
+
+Probiere „Besprechung morgen um 15 Uhr, 15 Min. vorher“. Prüfe Datum und Erinnerung vor dem Speichern. Wechsle für die Vorbereitung zwischen 25 Minuten Fokus und 5 Minuten Pause.
+
+<p align="center"><img width="100%" src="readme/de/screens.webp" alt="Kalender · Timer · Tageszähler"></p>
+
+## Die nächste Reise neben den heutigen Aufgaben
+
+Drücke lange auf den Android-Startbildschirm und suche die Orbit-Widgets. Lege die Aufgabenliste neben den Countdown bis zur Reise.
+
+<p align="center"><img width="100%" src="readme/de/feature.webp" alt="Die nächste Reise neben den heutigen Aufgaben"></p>
+
+## Anleitung
+
+Lade die HTML-Datei herunter und öffne die Beispieldaten im PC-Browser.
 
 <details>
-<summary>Windows · PowerShell 7 · JDK 17 · Android SDK 36</summary>
+<summary><b>Sprache der App</b></summary>
 
-- Android SDK Platform 36 · Build Tools 36.0.0
-- <code>JAVA_HOME</code> → JDK 17 · <code>ANDROID_HOME</code> → Android SDK
-- <code>cn.rixu.local</code> · Android 8.0+
+Mit traditionellem Chinesisch stehen acht Sprachen zur Verfügung. Tippe in den Einstellungen auf die Weltkugel. Wähle die Systemsprache oder eine andere Sprache. Namen und Notizen bleiben unverändert.
+
+</details>
+
+<details>
+<summary><b>Warum fehlt die Erinnerung auf dem Sperrbildschirm?</b></summary>
+
+Sperre das Display und teste die Erinnerung. Prüfe die Berechtigungen für Benachrichtigungen, Alarme und Hintergrundaktivität. Android System WebView ist erforderlich. Die Demo kann Hinweise auf dem Sperrbildschirm nicht testen.
+
+</details>
+
+<details>
+<summary><b>Wie wechsle ich das Smartphone?</b></summary>
+
+Orbit fordert keinen Internetzugriff an. Exportiere in den Einstellungen eine Sicherung, kopiere sie auf das neue Gerät, importiere sie und prüfe deine Termine.
+
+</details>
+
+## Build und Quellcode
+
+<details>
+<summary><b>Aus dem Quellcode bauen</b></summary>
+
+Windows · PowerShell 7 · JDK 17 · Android SDK Platform 36 · Build Tools 36.0.0
+
+- `JAVA_HOME` → JDK 17
+- `ANDROID_HOME` → Android SDK
+- `cn.rixu.local` · Android 8.0+
 
 ```powershell
 ./build.ps1
@@ -57,17 +75,15 @@ Beim ersten Build werden lokale Signaturschlüssel erzeugt. Veröffentliche wede
 **Interaktive Demo · Node.js**
 
 ```sh
-node preview.cjs
+node preview.cjs Orbit-4.0.1-preview.html
 ```
-
-</details>
-
-## 📚 Verlauf
-
-[Verlauf](../HISTORY.md) · [Entwicklerhinweise](../DEVELOPMENT.md) · [Archivliste](../archives.json)
 
 Frühere Tags stammen aus archivierten Quellständen. Die Commit-Daten zeigen den Importzeitpunkt.
 
+</details>
+
+[Version und Prüfsummen](https://github.com/LeyC/Orbit/releases/tag/v4.0.1) · [Verlauf](../HISTORY.md) · [Entwicklung und Tests](../DEVELOPMENT.md) · [Archivliste](../archives.json)
+
 ---
 
-Projektcode © LeyC · [MIT](../LICENSE)
+Projektcode © [LeyC](https://github.com/LeyC) · [MIT](../LICENSE)

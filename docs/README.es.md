@@ -1,50 +1,68 @@
-<p align="center"><a href="../README.md">简体中文</a> &nbsp;·&nbsp; <a href="README.zh-Hant.md">繁體中文</a> &nbsp;·&nbsp; <a href="README.en.md">English</a> &nbsp;·&nbsp; <a href="README.fr.md">Français</a> &nbsp;·&nbsp; <a href="README.de.md">Deutsch</a> &nbsp;·&nbsp; <strong>Español</strong> &nbsp;·&nbsp; <a href="README.ja.md">日本語</a> &nbsp;·&nbsp; <a href="README.ko.md">한국어</a></p>
-
-<div align="center">
-  <img src="../docs/images/orbit.svg" width="88" alt="Orbit">
-  <h1>Orbit</h1>
-  <p><b>Consulta tu agenda de hoy, los temporizadores activos y los días que faltan para tu próximo evento.</b></p>
-  <p>
-    <a href="https://github.com/LeyC/Orbit/releases/tag/v4.0.0"><img alt="v4.0.0" src="https://img.shields.io/badge/Release-v4.0.0-215e52?style=flat-square"></a>
-    <img alt="Android 8.0+" src="https://img.shields.io/badge/Android-8.0%2B-32805b?style=flat-square&amp;logo=android&amp;logoColor=white">
-    <a href="../LICENSE"><img alt="MIT" src="https://img.shields.io/badge/License-MIT-56647a?style=flat-square"></a>
-  </p>
-  <p><a href="https://github.com/LeyC/Orbit/releases/download/v4.0.0/Orbit-4.0.0.apk"><b>Descargar APK</b></a> &nbsp; · &nbsp; <a href="https://github.com/LeyC/Orbit/releases/download/v4.0.0/Orbit-4.0.0-preview.html"><b>Demo interactiva</b></a> &nbsp; · &nbsp; <a href="https://github.com/LeyC/Orbit/releases/tag/v4.0.0"><b>Versión y sumas de verificación</b></a></p>
-</div>
-
-## ✨ Funciones
-
-| Función | Uso |
-| :--- | :--- |
-| **Inicio** | Consulta tareas y cuentas atrás en tarjetas o widgets de Android. |
-| **Calendario** | Asigna una franja horaria a cada actividad y márcala al terminar. |
-| **Temporizadores** | Usa varios temporizadores a la vez o alterna sesiones de concentración y descansos. |
-
-## 📸 Capturas
+<p align="center"><a href="../README.md">简体中文</a> &ensp; <a href="README.zh-Hant.md">繁體中文</a> &ensp; <a href="README.en.md">English</a> &ensp; <a href="README.fr.md">Français</a> &ensp; <a href="README.de.md">Deutsch</a> &ensp; <strong>Español</strong> &ensp; <a href="README.ja.md">日本語</a> &ensp; <a href="README.ko.md">한국어</a></p>
 
 <p align="center">
-  <a href="../docs/images/overview.png"><img width="31%" src="../docs/images/overview.png" alt="Inicio"></a>
-  <a href="../docs/images/detail.png"><img width="31%" src="../docs/images/detail.png" alt="Calendario"></a>
-  <a href="../docs/images/tools.png"><img width="31%" src="../docs/images/tools.png" alt="Temporizadores"></a>
+  <picture>
+    <source media="(max-width: 620px)" srcset="readme/es/compact.webp">
+    <img src="readme/es/cover.webp" width="100%" alt="Orbit · Android">
+  </picture>
 </p>
-<p align="center"><sub>Inicio · Calendario · Temporizadores &nbsp; / &nbsp; Datos de ejemplo · v4.0.0</sub></p>
 
-## 🚀 Primeros pasos
+<p align="center"><strong>Calendario, temporizadores y cuentas atrás para Android. Los datos se quedan en tu dispositivo.</strong></p>
 
-1. Añade un evento al calendario e inicia una cuenta atrás breve.
-2. Bloquea la pantalla para probar los avisos. Revisa los permisos de notificaciones, alarmas y actividad en segundo plano.
-3. Los datos se guardan en el dispositivo. Orbit no solicita acceso a Internet. Exporta una copia desde Ajustes antes de cambiar de teléfono.
+<p align="center">
+  <a href="https://github.com/LeyC/Orbit/releases/download/v4.0.1/Orbit-4.0.1.apk"><img src="readme/es/download.png" width="145" alt="Descargar APK · Orbit 4.0.1"></a>
+  <a href="https://github.com/LeyC/Orbit/releases/download/v4.0.1/Orbit-4.0.1-preview.html"><img src="readme/es/demo.png" width="145" alt="Demo interactiva · HTML"></a>
+</p>
 
-> Requiere Android System WebView. La demo no permite probar los avisos en la pantalla de bloqueo.
+<p align="center"><a href="https://github.com/LeyC/Orbit/releases/tag/v4.0.1">v4.0.1</a> &ensp;·&ensp; Android 8.0+ &ensp;·&ensp; 1.95 MB &ensp;·&ensp; <a href="https://github.com/LeyC/Orbit/releases/download/v4.0.1/SHA256SUMS.txt">SHA-256</a></p>
 
-## 🛠️ Compilar desde el código fuente
+## Organiza mañana en una frase
+
+Prueba «Reunión mañana a las 15:00, 15 min antes». Revisa la fecha y el aviso antes de guardar. Para prepararte, alterna 25 minutos de concentración con 5 de descanso.
+
+<p align="center"><img width="100%" src="readme/es/screens.webp" alt="Calendario · Temporizadores · Días"></p>
+
+## Tu próximo viaje junto a las tareas de hoy
+
+Mantén pulsada la pantalla de inicio de Android y busca los widgets de Orbit. Coloca la lista de hoy junto a la cuenta atrás para el viaje.
+
+<p align="center"><img width="100%" src="readme/es/feature.webp" alt="Tu próximo viaje junto a las tareas de hoy"></p>
+
+## Guía práctica
+
+Descarga el HTML y ábrelo en el navegador del ordenador para explorar los datos de ejemplo.
 
 <details>
-<summary>Windows · PowerShell 7 · JDK 17 · Android SDK 36</summary>
+<summary><b>Idioma de la aplicación</b></summary>
 
-- Android SDK Platform 36 · Build Tools 36.0.0
-- <code>JAVA_HOME</code> → JDK 17 · <code>ANDROID_HOME</code> → Android SDK
-- <code>cn.rixu.local</code> · Android 8.0+
+Con el chino tradicional ya hay ocho idiomas disponibles. Pulsa el globo en Ajustes para usar el idioma del sistema o elegir otro. Se conservan los nombres y las notas originales.
+
+</details>
+
+<details>
+<summary><b>¿Por qué no aparece el aviso en la pantalla bloqueada?</b></summary>
+
+Bloquea la pantalla para probar los avisos. Revisa los permisos de notificaciones, alarmas y actividad en segundo plano. Requiere Android System WebView. La demo no permite probar los avisos en la pantalla de bloqueo.
+
+</details>
+
+<details>
+<summary><b>¿Cómo cambio de móvil?</b></summary>
+
+Orbit no solicita acceso a Internet. Exporta una copia desde Ajustes, pásala al nuevo móvil e impórtala. Comprueba los eventos y las fechas.
+
+</details>
+
+## Compilación y código
+
+<details>
+<summary><b>Compilar desde el código fuente</b></summary>
+
+Windows · PowerShell 7 · JDK 17 · Android SDK Platform 36 · Build Tools 36.0.0
+
+- `JAVA_HOME` → JDK 17
+- `ANDROID_HOME` → Android SDK
+- `cn.rixu.local` · Android 8.0+
 
 ```powershell
 ./build.ps1
@@ -57,17 +75,15 @@ La primera compilación genera claves de firma locales. No publiques claves ni c
 **Demo interactiva · Node.js**
 
 ```sh
-node preview.cjs
+node preview.cjs Orbit-4.0.1-preview.html
 ```
-
-</details>
-
-## 📚 Historial
-
-[Historial](../HISTORY.md) · [Notas de desarrollo](../DEVELOPMENT.md) · [Archivos](../archives.json)
 
 Las etiquetas históricas se reconstruyeron a partir del código archivado. Las fechas de los commits reflejan la importación.
 
+</details>
+
+[Versión y sumas de verificación](https://github.com/LeyC/Orbit/releases/tag/v4.0.1) · [Historial](../HISTORY.md) · [Desarrollo y pruebas](../DEVELOPMENT.md) · [Archivos](../archives.json)
+
 ---
 
-Código propio © LeyC · [MIT](../LICENSE)
+Código propio © [LeyC](https://github.com/LeyC) · [MIT](../LICENSE)

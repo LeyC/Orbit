@@ -1,50 +1,68 @@
-<p align="center"><a href="../README.md">简体中文</a> &nbsp;·&nbsp; <a href="README.zh-Hant.md">繁體中文</a> &nbsp;·&nbsp; <strong>English</strong> &nbsp;·&nbsp; <a href="README.fr.md">Français</a> &nbsp;·&nbsp; <a href="README.de.md">Deutsch</a> &nbsp;·&nbsp; <a href="README.es.md">Español</a> &nbsp;·&nbsp; <a href="README.ja.md">日本語</a> &nbsp;·&nbsp; <a href="README.ko.md">한국어</a></p>
-
-<div align="center">
-  <img src="../docs/images/orbit.svg" width="88" alt="Orbit">
-  <h1>Orbit</h1>
-  <p><b>See today’s plans, running timers and the days until your next big event at a glance.</b></p>
-  <p>
-    <a href="https://github.com/LeyC/Orbit/releases/tag/v4.0.0"><img alt="v4.0.0" src="https://img.shields.io/badge/Release-v4.0.0-215e52?style=flat-square"></a>
-    <img alt="Android 8.0+" src="https://img.shields.io/badge/Android-8.0%2B-32805b?style=flat-square&amp;logo=android&amp;logoColor=white">
-    <a href="../LICENSE"><img alt="MIT" src="https://img.shields.io/badge/License-MIT-56647a?style=flat-square"></a>
-  </p>
-  <p><a href="https://github.com/LeyC/Orbit/releases/download/v4.0.0/Orbit-4.0.0.apk"><b>Download APK</b></a> &nbsp; · &nbsp; <a href="https://github.com/LeyC/Orbit/releases/download/v4.0.0/Orbit-4.0.0-preview.html"><b>Interactive demo</b></a> &nbsp; · &nbsp; <a href="https://github.com/LeyC/Orbit/releases/tag/v4.0.0"><b>Release & checksums</b></a></p>
-</div>
-
-## ✨ Features
-
-| Feature | How it works |
-| :--- | :--- |
-| **Home** | Keep tasks and countdowns on home cards or Android widgets. |
-| **Calendar** | Give events a time slot and check them off as you go. |
-| **Timers** | Run several countdowns at once or alternate focus and break sessions. |
-
-## 📸 Screenshots
+<p align="center"><a href="../README.md">简体中文</a> &ensp; <a href="README.zh-Hant.md">繁體中文</a> &ensp; <strong>English</strong> &ensp; <a href="README.fr.md">Français</a> &ensp; <a href="README.de.md">Deutsch</a> &ensp; <a href="README.es.md">Español</a> &ensp; <a href="README.ja.md">日本語</a> &ensp; <a href="README.ko.md">한국어</a></p>
 
 <p align="center">
-  <a href="../docs/images/overview.png"><img width="31%" src="../docs/images/overview.png" alt="Home"></a>
-  <a href="../docs/images/detail.png"><img width="31%" src="../docs/images/detail.png" alt="Calendar"></a>
-  <a href="../docs/images/tools.png"><img width="31%" src="../docs/images/tools.png" alt="Timers"></a>
+  <picture>
+    <source media="(max-width: 620px)" srcset="readme/en/compact.webp">
+    <img src="readme/en/cover.webp" width="100%" alt="Orbit · Android">
+  </picture>
 </p>
-<p align="center"><sub>Home · Calendar · Timers &nbsp; / &nbsp; Sample data · v4.0.0</sub></p>
 
-## 🚀 Get started
+<p align="center"><strong>A calendar, timers and date counters that keep your plans on your Android device.</strong></p>
 
-1. Add an event to the calendar and start a short timer.
-2. Lock your phone to test reminders. Check notification, alarm and background permissions.
-3. Data stays on your device. Orbit requests no internet permission. Export a backup in Settings before switching phones.
+<p align="center">
+  <a href="https://github.com/LeyC/Orbit/releases/download/v4.0.1/Orbit-4.0.1.apk"><img src="readme/en/download.png" width="145" alt="Download APK · Orbit 4.0.1"></a>
+  <a href="https://github.com/LeyC/Orbit/releases/download/v4.0.1/Orbit-4.0.1-preview.html"><img src="readme/en/demo.png" width="145" alt="Interactive demo · HTML"></a>
+</p>
 
-> Requires Android System WebView. The demo cannot test lock screen alerts.
+<p align="center"><a href="https://github.com/LeyC/Orbit/releases/tag/v4.0.1">v4.0.1</a> &ensp;·&ensp; Android 8.0+ &ensp;·&ensp; 1.95 MB &ensp;·&ensp; <a href="https://github.com/LeyC/Orbit/releases/download/v4.0.1/SHA256SUMS.txt">SHA-256</a></p>
 
-## 🛠️ Build from source
+## Plan tomorrow in a sentence
+
+Try “Meeting tomorrow at 3pm, 15 min before”. Check the suggested date and reminder before saving. To prepare, start a 25-minute focus session and follow it with a five-minute break.
+
+<p align="center"><img width="100%" src="readme/en/screens.webp" alt="Calendar · Timers · Day counter"></p>
+
+## Put the next trip beside today’s tasks
+
+Long-press the Android home screen and find Orbit under Widgets. Pin today’s list beside a countdown to your trip, then adjust each widget separately.
+
+<p align="center"><img width="100%" src="readme/en/feature.webp" alt="Put the next trip beside today’s tasks"></p>
+
+## Using the app
+
+Download the HTML file and open it in a desktop browser to explore sample data.
 
 <details>
-<summary>Windows · PowerShell 7 · JDK 17 · Android SDK 36</summary>
+<summary><b>App language</b></summary>
 
-- Android SDK Platform 36 · Build Tools 36.0.0
-- <code>JAVA_HOME</code> → JDK 17 · <code>ANDROID_HOME</code> → Android SDK
-- <code>cn.rixu.local</code> · Android 8.0+
+Traditional Chinese brings the total to eight languages. Tap the globe in Settings to follow the system or choose a language. Saved names and notes stay as you wrote them.
+
+</details>
+
+<details>
+<summary><b>Why didn’t the reminder appear on my lock screen?</b></summary>
+
+Lock your phone to test reminders. Check notification, alarm and background permissions. Requires Android System WebView. The demo cannot test lock screen alerts.
+
+</details>
+
+<details>
+<summary><b>How do I move to a new phone?</b></summary>
+
+Orbit requests no internet permission. Export a backup in Settings, copy it to the new device, then import it and check your events and dates.
+
+</details>
+
+## Build and source
+
+<details>
+<summary><b>Build from source</b></summary>
+
+Windows · PowerShell 7 · JDK 17 · Android SDK Platform 36 · Build Tools 36.0.0
+
+- `JAVA_HOME` → JDK 17
+- `ANDROID_HOME` → Android SDK
+- `cn.rixu.local` · Android 8.0+
 
 ```powershell
 ./build.ps1
@@ -57,17 +75,15 @@ The first build generates local signing credentials. Never commit keys or passwo
 **Interactive demo · Node.js**
 
 ```sh
-node preview.cjs
+node preview.cjs Orbit-4.0.1-preview.html
 ```
-
-</details>
-
-## 📚 History
-
-[History](../HISTORY.md) · [Developer notes](../DEVELOPMENT.md) · [Archive manifest](../archives.json)
 
 Historical tags were reconstructed from archived source snapshots. Commit dates reflect the import.
 
+</details>
+
+[Release & checksums](https://github.com/LeyC/Orbit/releases/tag/v4.0.1) · [History](../HISTORY.md) · [Development and testing](../DEVELOPMENT.md) · [Archive manifest](../archives.json)
+
 ---
 
-Project code © LeyC · [MIT](../LICENSE)
+Project code © [LeyC](https://github.com/LeyC) · [MIT](../LICENSE)

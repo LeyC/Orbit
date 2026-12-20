@@ -218,5 +218,15 @@
     "apk": "Xinghui-4.0.0.apk",
     "apkSha256": "79e16fbf5494dbd0e5f1dc2b776072b75426b44c75df4c64257f17d79131d3f0",
     "count": 127
+  },
+  {
+    "version": "4.0.1",
+    "code": 23,
+    "summary": "新增繁体中文界面、智能输入、提醒与小组件文本",
+    "zip": "Orbit-4.0.1-source.zip",
+    "sha256": "79d5363afc9bf5969556a61418e1a6d0134a3ef17fd5aa3e81ec2df1320114ab",
+    "apk": "Orbit-4.0.1.apk",
+    "apkSha256": "d4e350303aad78f835dbea51c3e04004c380f995ab0732d0448b4e2db780fe3b",
+    "count": 130
   }
 ]
